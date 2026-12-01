@@ -514,7 +514,6 @@
         <button id="saveMenuBtn">セーブ</button>
         <button id="loadMenuBtn">ロード</button>
         <button id="soundToggleBtn">音：ON</button>
-        <button id="imageSettingsBtn">画像設定</button>
       </div>
     </div>
 
@@ -523,7 +522,7 @@
       <div id="placeholderBox" class="placeholder-box">
         <div class="placeholder-slot" id="placeholderSlot">画像枠</div>
         <div class="placeholder-sub" id="placeholderSub">
-          右上の「画像設定」から手元の画像を選ぶと、ここに表示されます。
+          画像ファイルを読み込み中です。表示されない場合はファイル名と配置場所をご確認ください。
         </div>
       </div>
       <div id="peepholeVignette" class="peephole-vignette"></div>
@@ -559,22 +558,6 @@
         <div class="dialogue" id="dialogueText">タイトル画面から開始してください。</div>
       </div>
       <div class="hint" id="hintText">メニューから開始 / 続きから / 日付選択を選べます</div>
-    </div>
-  </div>
-
-  <!-- 画像設定モーダル -->
-  <div class="modal-backdrop" id="imageModal">
-    <div class="modal">
-      <h2>画像スロット設定</h2>
-      <p>
-        スマホ内の画像ファイル（番号.jpg など）を手元からそのまま選べます（ブラウザ内に保存されます）。<br />
-        GitHubに置くときは、コード内の <code>DEFAULT_IMAGE_PATHS</code> にスマホ内の「番号.jpg」を書いておけば最初から紐づけられます。
-      </p>
-      <div id="slotList"></div>
-      <div class="modal-footer">
-        <button id="clearAllImagesBtn">保存画像をクリア</button>
-        <button id="closeImageModalBtn">閉じる</button>
-      </div>
     </div>
   </div>
 
@@ -670,10 +653,8 @@
       { key: "ending_d_defiance", label: "エンディングD：暗闇と異形の圧力に屈せず睨み返す綾人" }
     ];
 
-    const STORAGE_KEY = "furuki_203_proto_images_v10";
     const SAVE_STORAGE_KEY = "furuki_203_save_slots_v3";
 
-    let customImages = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
     let saveDataStore = JSON.parse(localStorage.getItem(SAVE_STORAGE_KEY) || "{}");
     let saveModalMode = "save";
     let isTitleActive = true;
@@ -2763,22 +2744,18 @@
       const { defiance, caution, erosion } = choiceStats;
       const clueCount = day3Clues.length;
 
-      // 1. 侵食・同化傾向が最も強い（壁や異変・声への接触を重ねた場合）
       if (erosion >= 5 && erosion >= defiance && erosion >= caution) {
         return ENDINGS.C;
       }
 
-      // 2. 対峙・抗い傾向が最も強い（正面から見据える・声をぶつける選択を重ねた場合）
       if (defiance >= 6 && defiance > caution) {
         return ENDINGS.D;
       }
 
-      // 3. 3日目の調査手がかりを2つ揃えており、慎重一辺倒ではなく真相に踏み込んでいた場合
       if (clueCount >= 2 && (defiance + erosion) >= caution) {
         return ENDINGS.B;
       }
 
-      // 4. 上記以外は慎重にやり過ごし夜明けを迎え抜く生還・脱出ルート
       return ENDINGS.A;
     }
 
@@ -2809,9 +2786,7 @@
     }
 
     function resolveImageSrc(slotKey) {
-      if (customImages[slotKey]) return customImages[slotKey];
-      if (DEFAULT_IMAGE_PATHS[slotKey]) return DEFAULT_IMAGE_PATHS[slotKey];
-      return "";
+      return DEFAULT_IMAGE_PATHS[slotKey] || "";
     }
 
     function applyVisuals(node) {
@@ -2856,7 +2831,7 @@
         sceneImg.classList.remove("visible");
         placeholderBox.classList.remove("hidden");
         placeholderSlot.textContent = `[${slotInfo ? slotInfo.label : node.slot}]`;
-        placeholderSub.textContent = "右上の「画像設定」からスマホ内の画像（番号.jpg）を選ぶと表示されます。";
+        placeholderSub.textContent = "画像ファイルが見つかりません。リポジトリ内のファイル名と配置場所をご確認ください。";
       }
 
       stageWrap.classList.remove("shake-light", "shake-heavy");
@@ -3314,76 +3289,6 @@
         } else {
           startBGM(targetMode);
         }
-      }
-    });
-
-    const imageModal = document.getElementById("imageModal");
-    const slotList = document.getElementById("slotList");
-
-    function renderSlotList() {
-      slotList.innerHTML = "";
-      IMAGE_SLOTS.forEach((slot) => {
-        const row = document.createElement("div");
-        row.className = "slot-row";
-
-        const title = document.createElement("div");
-        title.className = "slot-title";
-        title.textContent = slot.label;
-
-        const controls = document.createElement("div");
-        controls.className = "slot-controls";
-
-        const fileInput = document.createElement("input");
-        fileInput.type = "file";
-        fileInput.accept = "image/*";
-        fileInput.addEventListener("change", (ev) => {
-          const file = ev.target.files && ev.target.files[0];
-          if (!file) return;
-          const reader = new FileReader();
-          reader.onload = () => {
-            customImages[slot.key] = reader.result;
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(customImages));
-            renderSlotList();
-            if (!isTitleActive && queue[currentIndex] && queue[currentIndex].slot === slot.key) {
-              applyVisuals(queue[currentIndex]);
-            }
-          };
-          reader.readAsDataURL(file);
-        });
-
-        const status = document.createElement("span");
-        status.className = "slot-status";
-        if (customImages[slot.key]) {
-          status.textContent = "設定済み（端末から読込）";
-        } else if (DEFAULT_IMAGE_PATHS[slot.key]) {
-          status.textContent = `デフォルトパス：${DEFAULT_IMAGE_PATHS[slot.key]}`;
-        } else {
-          status.textContent = "未設定";
-        }
-
-        controls.appendChild(fileInput);
-        controls.appendChild(status);
-        row.appendChild(title);
-        row.appendChild(controls);
-        slotList.appendChild(row);
-      });
-    }
-
-    document.getElementById("imageSettingsBtn").addEventListener("click", () => {
-      renderSlotList();
-      imageModal.classList.add("open");
-    });
-
-    document.getElementById("closeImageModalBtn").addEventListener("click", () => {
-      imageModal.classList.remove("open");
-    });
-
-    document.getElementById("clearAllImagesBtn").addEventListener("click", () => {
-      customImages = {};
-      localStorage.removeItem(STORAGE_KEY);
-      renderSlotList();
-      if (!isTitleActive && queue[currentIndex]) {
-        applyVisuals(queue[currentIndex]);
       }
     });
 
