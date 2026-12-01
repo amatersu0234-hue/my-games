@@ -535,7 +535,7 @@
       <div id="titleScreen" class="title-screen active">
         <div class="title-kicker">コーポ古木 203号室</div>
         <h1 class="title-main">古木の入れ物〜203号〜</h1>
-        <p class="title-sub">安さに惹かれて越してきた古いアパート。隣室と管理人、そして『古木』の噂と「七日目の節目」が少しずつ繋がっていく。</p>
+        <p class="title-sub">安さに惹かれて越してきた古いアパート。6日目までの選択が、7日目の結末を静かに決定づける。</p>
         <div class="title-menu">
           <button id="titleStartBtn" class="title-btn primary">スタート</button>
           <button id="titleContinueBtn" class="title-btn">続きから</button>
@@ -671,7 +671,7 @@
     ];
 
     const STORAGE_KEY = "furuki_203_proto_images_v10";
-    const SAVE_STORAGE_KEY = "furuki_203_save_slots_v2";
+    const SAVE_STORAGE_KEY = "furuki_203_save_slots_v3";
 
     let customImages = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
     let saveDataStore = JSON.parse(localStorage.getItem(SAVE_STORAGE_KEY) || "{}");
@@ -688,7 +688,14 @@
     let lastDay2Branch = "d2_c1";
     let day3Explored = [];
     let day3Clues = [];
-    let day6Action = "c2";
+    let day6Action = "d6_c2";
+
+    // 1〜6日目の選択肢で積み上がる内部スコア
+    let choiceStats = {
+      defiance: 0, // 抗い・正面から見据える・声を出す傾向（Ending D）
+      caution: 0,  // 慎重・やり過ごす・隠れて耐える傾向（Ending A）
+      erosion: 0   // 壁や異変への接触・同調傾向（Ending C）
+    };
 
     function showSaveToast(msg) {
       const toast = document.getElementById("saveToast");
@@ -805,7 +812,6 @@
       bgmNodes._mode = mode;
 
       if (mode === "day") {
-        // 昼BGM：静かで少し切ないアルペジオ
         const master = ctx.createGain();
         master.gain.setValueAtTime(0.09, ctx.currentTime);
         master.connect(ctx.destination);
@@ -874,7 +880,6 @@
         playDayBar();
         bgmTimer = setInterval(playDayBar, 1880);
       } else if (mode === "night") {
-        // 夜BGM：重低音を抑え、低いピアノ単音＋静かな不穏パッド中心
         const master = ctx.createGain();
         master.gain.setValueAtTime(0.08, ctx.currentTime);
         master.connect(ctx.destination);
@@ -942,7 +947,6 @@
         playNightPulse();
         bgmTimer = setInterval(playNightPulse, 2500);
       } else if (mode === "memory") {
-        // 回想BGM：オルゴール調メロディ
         const master = ctx.createGain();
         master.gain.setValueAtTime(0.16, ctx.currentTime);
         master.connect(ctx.destination);
@@ -1249,9 +1253,9 @@
         speaker: "如月綾人",
         text: "「……なんだ、この音。引越し初日から落ち着かないな……」",
         choices: [
-          { label: "① ドアスコープから外の様子をうかがう", branchKey: "d1_c1" },
-          { label: "② 壁に耳を澄ませて、隣の音を確かめる", branchKey: "d1_c2" },
-          { label: "③ 布団をかぶって、朝までやり過ごす", branchKey: "d1_c3" }
+          { label: "① ドアスコープから外の様子をうかがう", branchKey: "d1_c1", delta: { defiance: 1 } },
+          { label: "② 壁に耳を澄ませて、隣の音を確かめる", branchKey: "d1_c2", delta: { erosion: 2 } },
+          { label: "③ 布団をかぶって、朝までやり過ごす", branchKey: "d1_c3", delta: { caution: 2 } }
         ]
       }
     ];
@@ -1442,9 +1446,9 @@
         speaker: "如月綾人",
         text: "「……っ、また来たのか……？ 今度はドアの外だ……」",
         choices: [
-          { label: "① ドアスコープから外をうかがう", branchKey: "d2_c1" },
-          { label: "② ドア越しに声をかける／気配を確かめる", branchKey: "d2_c2" },
-          { label: "③ 布団をかぶって、息を潜める", branchKey: "d2_c3" }
+          { label: "① ドアスコープから外をうかがう", branchKey: "d2_c1", delta: { defiance: 2 } },
+          { label: "② ドア越しに声をかける／気配を確かめる", branchKey: "d2_c2", delta: { defiance: 1, erosion: 1 } },
+          { label: "③ 布団をかぶって、息を潜める", branchKey: "d2_c3", delta: { caution: 2 } }
         ]
       }
     ];
@@ -1742,9 +1746,9 @@
         speaker: "如月綾人",
         text: "「……また始まったかよ。隣、本当に誰もいないのか……？ 声が……重なって聞こえる気がする……」",
         choices: [
-          { label: "① ドアスコープを覗いて、廊下の様子を見る", branchKey: "d3_n1" },
-          { label: "② 202号室側の壁に近づき、気配を探る", branchKey: "d3_n2" },
-          { label: "③ 部屋の電気をつけたまま、ドアと壁から離れて様子を見る", branchKey: "d3_n3" }
+          { label: "① ドアスコープを覗いて、廊下の様子を見る", branchKey: "d3_n1", delta: { defiance: 2 } },
+          { label: "② 202号室側の壁に近づき、気配を探る", branchKey: "d3_n2", delta: { erosion: 2 } },
+          { label: "③ 部屋の電気をつけたまま、ドアと壁から離れて様子を見る", branchKey: "d3_n3", delta: { caution: 2 } }
         ]
       }
     ];
@@ -1759,7 +1763,7 @@
           fx: { se: "metal", shake: "light" },
           alertDelta: 2,
           speaker: "",
-          text: "レンズ越しに廊下を見ると、人影はないものの、廊下の奥の照明がチカチカと明滅し、壁や床の影がゆらりと歪んで見える。\n何かが「こちらをうかがっている」気配が濃い。"
+          text: "レンズ越しに廊下を見ると、人影はないものの、廊下の奥の照明がチカチカと明滅し、壁や床の影がゆらりと歪んで見えた。\n何かが「こちらをうかがっている」気配が濃い。"
         },
         {
           dayLabel: "3日目・深夜",
@@ -1878,7 +1882,7 @@
         bgm: "night",
         fx: { se: "wall_drone", shake: "light" },
         speaker: "",
-        text: "深夜、部屋が冷え込む頃。\n202号室側の壁から低い振動が伝わり、やがて玄関のドアのすぐ外で衣擦れの音と、誰かがじっと立っている気配がする。\nノックもチャイムもないのに、ドアの向こうに「何か」がいる。"
+        text: "深夜、部屋が冷え込む頃。\n202号室側の壁から低い振動が伝わり、やがて玄関のドアのすぐ外で衣擦れの音と、誰かがじっと立っている気配がした。\nノックもチャイムもないのに、ドアの向こうに「何か」がいる。"
       },
       {
         dayLabel: "4日目・深夜",
@@ -1887,9 +1891,9 @@
         speaker: "如月綾人",
         text: "「……またかよ。音も立てずに立ってやがる……。……黒川さんか？ それとも……」",
         choices: [
-          { label: "① ドアスコープを覗いて、外を確かめる", branchKey: "d4_c1" },
-          { label: "② ドア越しに「黒川さんですか？」と声をかける", branchKey: "d4_c2" },
-          { label: "③ 電気を消して、壁からもドアからも離れて息を潜める", branchKey: "d4_c3" }
+          { label: "① ドアスコープを覗いて、外を確かめる", branchKey: "d4_c1", delta: { defiance: 2 } },
+          { label: "② ドア越しに「黒川さんですか？」と声をかける", branchKey: "d4_c2", delta: { erosion: 2 } },
+          { label: "③ 電気を消して、壁からもドアからも離れて息を潜める", branchKey: "d4_c3", delta: { caution: 2 } }
         ]
       }
     ];
@@ -2105,9 +2109,9 @@
         speaker: "如月綾人",
         text: "「……っ、なんだ、この気配……！ 黒川さんじゃない……ドアの向こうに、何かいる……っ！」",
         choices: [
-          { label: "① ドアスコープを覗き続け、相手の正体を見極める", branchKey: "d5_c1" },
-          { label: "② ドアから離れ、部屋の中で物音を立てずに身を隠す", branchKey: "d5_c2" },
-          { label: "③ 意を決して、ドア越しに「何が目当てだ！」と声を荒げる", branchKey: "d5_c3" }
+          { label: "① ドアスコープを覗き続け、相手の正体を見極める", branchKey: "d5_c1", delta: { defiance: 2 } },
+          { label: "② ドアから離れ、部屋の中で物音を立てずに身を隠す", branchKey: "d5_c2", delta: { caution: 2 } },
+          { label: "③ 意を決して、ドア越しに「何が目当てだ！」と声を荒げる", branchKey: "d5_c3", delta: { defiance: 1, erosion: 2 } }
         ]
       }
     ];
@@ -2122,7 +2126,7 @@
           fx: { se: "wall_drone", shake: "heavy" },
           alertDelta: 3,
           speaker: "",
-          text: "ドアスコープの向こうに、人間とは思えない歪んだ影が迫っている。\n震える目でレンズを覗き込むと、廊下の闇の中で複数の何かが絡み合ったような異形の影がじっとこちらを見据えている。目が合うか合わないかの瞬間、レンズの向こうで影がゆらりと揺れ、思わず息を呑む。"
+          text: "ドアスコープの向こうに、人間とは思えない歪んだ影が迫っている気配がする。\n震える目でレンズを覗き込むと、廊下の闇の中で複数の何かが絡み合ったような異形の影がじっとこちらを見据えている。目が合うか合わないかの瞬間、レンズの向こうで影がゆらりと揺れ、思わず息を呑む。"
         },
         {
           dayLabel: "5日目・回想",
@@ -2150,7 +2154,7 @@
           blackout: true,
           fx: { se: "heartbeat" },
           speaker: "",
-          text: "覗き続ける危険を感じて、ドアから静かに後ろへ下がる。\n暗闇の中で息を殺していると、ドアの外の異形の気配がわずかに揺れ、やがて202号室の方へと引いていく。"
+          text: "覗き続ける危険を感じて、ドアから静かに後ろへ下がる。\n暗闇の中で息を殺していると、ドアの外の異形の気配がわずかに揺れ、やがて202号室の方へと引いていった。"
         },
         {
           dayLabel: "5日目・回想",
@@ -2204,7 +2208,7 @@
         slot: "day6_kurokawa_cold",
         bgm: "day",
         speaker: "",
-        text: "6日目の昼。廊下で管理人の黒川宗佑と鉢合わせる。\nいつものように穏やかな微笑みを浮かべているが、目の奥にどこか「焦燥」や「試すような冷たさ」が滲み始めているのを俺は見逃さない。"
+        text: "6日目の昼。廊下で管理人の黒川宗佑と鉢合わせる。\nいつものように穏やかな微笑みを浮かべているが、目の奥にどこか「焦燥」や「試すような冷たさ」が滲み始めているのを俺は見逃さなかった。"
       },
       {
         dayLabel: "6日目・昼",
@@ -2255,7 +2259,7 @@
         slot: "day6_wall_afterimage",
         bgm: "night",
         speaker: "",
-        text: "夕方から夜前の薄暗がりの中、203号室に戻った俺が202号室側の壁を見ると、黒ずんだシミはもはや単なる汚れではない。\n輪郭がゆらりと滲み、人の横顔や伸ばしかけた手のような残像が壁の奥から浮かび上がっている。"
+        text: "夕方から夜前の薄暗がりの中、203号室に戻った俺は、202号室側の壁を見ると、黒ずんだシミはもはや単なる汚れではなかった。\n輪郭がゆらりと滲み、人の横顔や伸ばしかけた手のような残像が壁の奥から浮かび上がっていた。"
       },
       {
         dayLabel: "6日目・夕方",
@@ -2309,7 +2313,7 @@
         bgm: "night",
         fx: { se: "fluorescent", shake: "light" },
         speaker: "",
-        text: "深夜。部屋の蛍光灯がジッと鳴ったかと思うと、一瞬プツリと明かりが落ち、再びついたときには空気の重さと影の落ち方が変わっている。\n冷蔵庫や時計の小さな音さえ不規則に歪み、見慣れた自分の部屋が「安心できる場所」ではなくなっていく。"
+        text: "深夜。部屋の蛍光灯がジッと鳴ったかと思うと、一瞬プツリと明かりが落ち、再びついたときには空気の重さと影の落ち方が変わっていた。\n冷蔵庫や時計の小さな音さえ不規則に歪み、見慣れた自分の部屋が「安心できる場所」ではなくなっていく。"
       },
       {
         dayLabel: "6日目・深夜",
@@ -2326,9 +2330,9 @@
         speaker: "如月綾人",
         text: "「……っ、うわっ……！ なんだよ、この空気……！ 後ろに……誰かいるのか……っ！？」",
         choices: [
-          { label: "① 逃げずに気配の正体を見据え、ドアや壁の向こうを確かめる", branchKey: "d6_c1" },
-          { label: "② 部屋の中で息を潜め、やり過ごしながら次の手を考える", branchKey: "d6_c2" },
-          { label: "③ 壁の異形と黒川宗佑の気配に向かって声をぶつける", branchKey: "d6_c3" }
+          { label: "① 逃げずに気配の正体を見据え、ドアや壁の向こうを確かめる", branchKey: "d6_c1", delta: { defiance: 3 } },
+          { label: "② 部屋の中で息を潜め、やり過ごしながら次の手を考える", branchKey: "d6_c2", delta: { caution: 3 } },
+          { label: "③ 壁の異形と黒川宗佑の気配に向かって声をぶつける", branchKey: "d6_c3", delta: { defiance: 1, erosion: 3 } }
         ]
       }
     ];
@@ -2482,7 +2486,7 @@
         slot: "day7_kurokawa_unmasked",
         bgm: "day",
         speaker: "黒川宗佑",
-        text: "「繋ぎ止めているのではありません。……離れられない者たちが、ここで『共にある』だけですよ。\n今夜、境界が完全に開きます。……あなたがどう選ぶか、見届けさせてもらいましょう」"
+        text: "「繋ぎ止めているのではありません。……離れられない者たちが、ここで『共にある』だけですよ。\n今夜、境界が完全に開きます。……あなたがこれまで選び続けてきた答えが、今夜ここで形になりますよ」"
       },
       {
         dayLabel: "7日目・夕方",
@@ -2497,7 +2501,7 @@
         slot: "day7_wall_dusk_full",
         bgm: "night",
         speaker: "如月綾人",
-        text: "「……クソッ、壁一面が真っ黒じゃねえか……！\n今夜が最後の夜だ。……逃げるか、見届けるか、それとも抗うか……俺の腹は決まってる」"
+        text: "「……クソッ、壁一面が真っ黒じゃねえか……！\n今夜が最後の夜だ。……これまで俺が選んできた行動のすべてが、この部屋との決着を決める……」"
       },
       {
         dayLabel: "7日目・深夜",
@@ -2512,13 +2516,8 @@
         slot: "day6_behind_kurokawa",
         bgm: "night",
         speaker: "如月綾人",
-        text: "「……来たな、七日目の節目……！ ここからが、俺の最後の選択だ……！」",
-        choices: [
-          { label: "① 荷物を掴み、夜明けの光へ向かって玄関扉を押し開ける", finalChoice: "escape" },
-          { label: "② 202号室と『古木』の輪郭を見極め、この場所の真相を受け止める", finalChoice: "truth" },
-          { label: "③ 懐かしく甘い声に身を委ね、壁の闇とひとつになる", finalChoice: "erosion" },
-          { label: "④ 一歩も引かず、黒川と壁の異形を真っ直ぐに睨み返す", finalChoice: "defiance" }
-        ]
+        text: "「……来たな、七日目の節目……！ これまで積み重ねてきた俺の選択が、今ここで答えを出す……！」",
+        autoEndingResolve: true
       }
     ];
 
@@ -2529,7 +2528,7 @@
           slot: "ending_a_morning",
           bgm: "day",
           speaker: "",
-          text: "ドアのロックを外し、冷たい鉄扉を力いっぱい押し開ける。\n背後の闇から伸びてくる気配を振り切り、俺は朝日が差し込み始めた2階の外廊下へと飛び出した。"
+          text: "迷わず荷物を掴み、ドアのロックを外して冷たい鉄扉を力いっぱい押し開ける。\n6日間、無茶な深入りを避けて冷静に機を待ち続けた判断が、最後の瞬間に俺の足を一歩前へ押し出した。"
         },
         {
           dayLabel: "Ending A",
@@ -2543,7 +2542,7 @@
           slot: "ending_a_morning",
           bgm: "day",
           speaker: "",
-          text: "階段を降りて振り返ると、朝日を浴びた『コーポ古木』は、何事もなかったかのように静まり返っていた。\n消えた元恋人の言葉も、202号室の秘密も背後に残したまま、俺は新しい朝の中へと歩き出す。"
+          text: "階段を降りて振り返ると、朝日を浴びた『コーポ古木』は、何事もなかったかのように静まり返っていた。\n消えた元恋人の言葉も、202号室の秘密も背後に残したまま、俺は新しい朝の中へと歩き出した。"
         },
         {
           dayLabel: "Ending A【生還・脱出】",
@@ -2560,7 +2559,7 @@
           slot: "ending_b_room202",
           bgm: "day",
           speaker: "",
-          text: "夜明けの薄青い光が差し込む廊下で、俺は閉ざされた202号室の扉の前に静かに立っていた。\nこの7日間で集めた断片と、幾度も肌で感じた異変のすべてが、ひとつの輪郭を結んでいる。"
+          text: "夜明けの薄青い光が差し込む廊下で、俺は閉ざされた202号室の扉の前に静かに立っていた。\nこの7日間で集めた手がかりと、幾度も肌で感じた異変のすべてが、ひとつの輪郭を結んでいる。"
         },
         {
           dayLabel: "Ending B",
@@ -2592,7 +2591,7 @@
           bgm: "memory",
           memory: true,
           speaker: "",
-          text: "ふと視界が温かな光に包まれる。\n懐かしい部屋の窓辺、穏やかに笑い合う元恋人との時間——ずっと取り戻したかったはずの優しい記憶が、すぐ目の前に広がっていた。"
+          text: "ふと視界が温かな光に包まれる。\n壁の気配や異変に触れ続けたことで、部屋の境界はすでに俺の内側まで溶け込んでいた。懐かしい窓辺で穏やかに笑い合う元恋人との時間が、目の前に広がる。"
         },
         {
           dayLabel: "Ending C",
@@ -2633,7 +2632,7 @@
           bgm: "night",
           fx: { se: "shock", shake: "heavy" },
           speaker: "",
-          text: "壁から押し寄せる異形の圧力にも、背後に立つ『番人』の冷たい視線にも、俺は一歩も退かなかった。\n拳を握りしめ、歪み蠢く闇の真正面から、その正体を睨み返す。"
+          text: "6日間、一度も恐怖から目を背けずに直視し続けた俺の足は、最後の瞬間にも一歩も退かなかった。\n拳を握りしめ、押し寄せる異形の圧力と『番人』の視線の真正面から、その正体を睨み返す。"
         },
         {
           dayLabel: "Ending D",
@@ -2759,20 +2758,27 @@
       ];
     }
 
-    function resolveEndingNodes(finalChoiceKey) {
-      if (finalChoiceKey === "erosion") {
+    // 1〜6日目の選択肢の積み重ねからエンディングA〜Dを自動判定
+    function determineEndingByChoices() {
+      const { defiance, caution, erosion } = choiceStats;
+      const clueCount = day3Clues.length;
+
+      // 1. 侵食・同化傾向が最も強い（壁や異変・声への接触を重ねた場合）
+      if (erosion >= 5 && erosion >= defiance && erosion >= caution) {
         return ENDINGS.C;
       }
-      if (finalChoiceKey === "defiance") {
+
+      // 2. 対峙・抗い傾向が最も強い（正面から見据える・声をぶつける選択を重ねた場合）
+      if (defiance >= 6 && defiance > caution) {
         return ENDINGS.D;
       }
-      if (finalChoiceKey === "truth") {
-        // 手がかりを掴んでいるか警戒度が高い場合はEnding Bへ、不足時はEnding Aへ分岐
-        if (day3Clues.length >= 1 || alertLevel >= 8) {
-          return ENDINGS.B;
-        }
-        return ENDINGS.A;
+
+      // 3. 3日目の調査手がかりを2つ揃えており、慎重一辺倒ではなく真相に踏み込んでいた場合
+      if (clueCount >= 2 && (defiance + erosion) >= caution) {
+        return ENDINGS.B;
       }
+
+      // 4. 上記以外は慎重にやり過ごし夜明けを迎え抜く生還・脱出ルート
       return ENDINGS.A;
     }
 
@@ -2953,17 +2959,10 @@
           if (isSequenceLocked) return;
           ensureAudio();
 
-          if (ch.finalChoice) {
-            const endingNodes = resolveEndingNodes(ch.finalChoice);
-            queue = [
-              ...queue.slice(0, currentIndex + 1),
-              ...endingNodes
-            ];
-            awaitingChoice = false;
-            choicesOverlay.classList.remove("active");
-            currentIndex += 1;
-            renderNode();
-            return;
+          if (ch.delta) {
+            choiceStats.defiance += ch.delta.defiance || 0;
+            choiceStats.caution += ch.delta.caution || 0;
+            choiceStats.erosion += ch.delta.erosion || 0;
           }
 
           let branchNodes = [];
@@ -3014,6 +3013,15 @@
         updateAlertUI();
       }
 
+      if (node.autoEndingResolve && !node._resolved) {
+        node._resolved = true;
+        const endingNodes = determineEndingByChoices();
+        queue = [
+          ...queue.slice(0, currentIndex + 1),
+          ...endingNodes
+        ];
+      }
+
       applyVisuals(node);
 
       if (node.flashSequence) {
@@ -3042,7 +3050,7 @@
         awaitingChoice = false;
         choicesOverlay.classList.remove("active");
         hintText.textContent = isEndNode
-          ? "完結 — タイトル画面やロードから別エンディングも試せます"
+          ? "完結 — タイトル画面から別の選択ルートも試せます"
           : "タップ / クリックで次へ";
       }
 
@@ -3082,6 +3090,7 @@
       day3Explored = [];
       day3Clues = [];
       day6Action = "d6_c2";
+      choiceStats = { defiance: 0, caution: 0, erosion: 0 };
       updateAlertUI();
       queue = [...DAY1_INTRO];
       currentIndex = 0;
@@ -3101,32 +3110,45 @@
       isEndNode = false;
       currentIndex = 0;
       bgmMode = "none";
+      choiceStats = { defiance: 0, caution: 0, erosion: 0 };
 
       if (dayNum === 1) {
         alertLevel = 0;
         queue = [...DAY1_INTRO];
       } else if (dayNum === 2) {
         alertLevel = 1;
+        choiceStats = { defiance: 1, caution: 1, erosion: 0 };
         queue = [...DAY1_TO_DAY2.slice(1)];
       } else if (dayNum === 3) {
         alertLevel = 3;
+        choiceStats = { defiance: 2, caution: 2, erosion: 0 };
         queue = [...buildDay3StartNodes(lastDay2Branch)];
       } else if (dayNum === 4) {
         alertLevel = 5;
         day3Clues = ["掲示板の剥がれかけたメモ（七日目の節目と202号室への警告）"];
+        choiceStats = { defiance: 3, caution: 2, erosion: 1 };
         queue = [...DAY4_INTRO];
       } else if (dayNum === 5) {
         alertLevel = 7;
         day3Clues = ["掲示板の剥がれかけたメモ（七日目の節目と202号室への警告）"];
+        choiceStats = { defiance: 4, caution: 3, erosion: 1 };
         queue = [...DAY5_INTRO];
       } else if (dayNum === 6) {
         alertLevel = 9;
-        day3Clues = ["掲示板の剥がれかけたメモ（七日目の節目と202号室への警告）"];
+        day3Clues = [
+          "掲示板の剥がれかけたメモ（七日目の節目と202号室への警告）",
+          "202号室の不自然な封鎖跡と冷気"
+        ];
+        choiceStats = { defiance: 4, caution: 4, erosion: 2 };
         queue = [...DAY6_INTRO];
       } else if (dayNum === 7) {
         alertLevel = 11;
-        day3Clues = ["掲示板の剥がれかけたメモ（七日目の節目と202号室への警告）", "202号室の不自然な封鎖跡と冷気"];
-        queue = [...DAY7_MAIN];
+        day3Clues = [
+          "掲示板の剥がれかけたメモ（七日目の節目と202号室への警告）",
+          "202号室の不自然な封鎖跡と冷気"
+        ];
+        choiceStats = { defiance: 4, caution: 4, erosion: 2 };
+        queue = DAY7_MAIN.map((n) => ({ ...n, _resolved: false }));
       }
 
       updateAlertUI();
@@ -3151,6 +3173,7 @@
         day3Explored: [...day3Explored],
         day3Clues: [...day3Clues],
         day6Action,
+        choiceStats: { ...choiceStats },
         bgmMode: currentNode.bgm || bgmMode || "day"
       };
     }
@@ -3179,6 +3202,13 @@
       day3Explored = Array.isArray(data.day3Explored) ? [...data.day3Explored] : [];
       day3Clues = Array.isArray(data.day3Clues) ? [...data.day3Clues] : [];
       day6Action = data.day6Action || "d6_c2";
+      choiceStats = data.choiceStats
+        ? {
+            defiance: data.choiceStats.defiance || 0,
+            caution: data.choiceStats.caution || 0,
+            erosion: data.choiceStats.erosion || 0
+          }
+        : { defiance: 0, caution: 0, erosion: 0 };
 
       updateAlertUI();
       bgmMode = "none";
@@ -3205,7 +3235,7 @@
         awaitingChoice = false;
         choicesOverlay.classList.remove("active");
         hintText.textContent = isEndNode
-          ? "完結 — タイトル画面やロードから別エンディングも試せます"
+          ? "完結 — タイトル画面から別の選択ルートも試せます"
           : "タップ / クリックで次へ";
       }
 
