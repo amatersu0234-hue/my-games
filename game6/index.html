@@ -1,0 +1,3467 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>古木の入れ物〜203号〜</title>
+  <style>
+    :root {
+      --bg: #08090a;
+      --panel: #111316;
+      --panel-2: #171a1f;
+      --text: #eceae4;
+      --muted: #9a9890;
+      --accent: #b83b3b;
+      --border: rgba(255, 255, 255, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #15181c 0%, var(--bg) 70%);
+      color: var(--text);
+      font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 10px;
+    }
+
+    .game-shell {
+      width: 100%;
+      max-width: 920px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+      position: relative;
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+
+    .status-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .badge.alert {
+      background: rgba(184, 59, 59, 0.25);
+      color: #ff9c9c;
+      border: 1px solid rgba(184, 59, 59, 0.5);
+    }
+
+    .save-toast {
+      font-size: 11px;
+      color: #b7d7c2;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .save-toast.show {
+      opacity: 1;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    button {
+      background: #22262d;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.08s ease;
+    }
+
+    button:hover:not(:disabled) {
+      background: #2d323b;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    button:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      min-height: 245px;
+      background: #040405;
+      overflow: hidden;
+    }
+
+    .scene-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+      transition: opacity 0.2s ease, filter 0.2s ease, transform 0.2s ease;
+    }
+
+    .scene-img.visible {
+      display: block;
+    }
+
+    .scene-img.peephole {
+      transform: scale(1.04);
+      filter: contrast(1.12) brightness(0.92);
+    }
+
+    .scene-img.memory-tint {
+      filter: sepia(0.32) contrast(0.92) brightness(0.75);
+    }
+
+    .scene-img.flash-boost {
+      filter: contrast(1.55) brightness(1.48) saturate(0.85);
+      z-index: 7;
+    }
+
+    .placeholder-box {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 20px;
+      color: var(--muted);
+      background: linear-gradient(135deg, #0d0f12 0%, #16191e 100%);
+    }
+
+    .placeholder-box.hidden {
+      display: none;
+    }
+
+    .placeholder-slot {
+      font-size: 15px;
+      color: var(--text);
+      margin-bottom: 6px;
+      font-weight: 700;
+    }
+
+    .placeholder-sub {
+      font-size: 12px;
+      max-width: 480px;
+      line-height: 1.6;
+    }
+
+    .peephole-vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      background: radial-gradient(circle at center, transparent 42%, rgba(0, 0, 0, 0.88) 72%, #000 84%);
+    }
+
+    .peephole-vignette.active {
+      opacity: 1;
+    }
+
+    .flash-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      background: #000;
+      z-index: 6;
+      transition: opacity 0.3s ease;
+    }
+
+    .flash-overlay.blackout {
+      opacity: 0.92;
+      background: #000;
+    }
+
+    .flash-overlay.memory-veil {
+      opacity: 0.45;
+      background: radial-gradient(circle at center, rgba(22, 24, 30, 0.25) 0%, rgba(0, 0, 0, 0.88) 88%);
+    }
+
+    .flash-overlay.horror-flash {
+      opacity: 0.28;
+      background: rgba(255, 255, 255, 0.14);
+      animation: quickSnapFlash 0.18s steps(2, end) 1;
+    }
+
+    @keyframes quickSnapFlash {
+      0% { opacity: 0.45; }
+      50% { opacity: 0.12; }
+      100% { opacity: 0.32; }
+    }
+
+    .shake-light {
+      animation: shakeLight 0.28s ease-in-out;
+    }
+
+    .shake-heavy {
+      animation: shakeHeavy 0.45s ease-in-out;
+    }
+
+    @keyframes shakeLight {
+      0%, 100% { transform: translate(0, 0); }
+      25% { transform: translate(-3px, 2px); }
+      50% { transform: translate(3px, -2px); }
+      75% { transform: translate(-2px, -1px); }
+    }
+
+    @keyframes shakeHeavy {
+      0%, 100% { transform: translate(0, 0); }
+      15% { transform: translate(-8px, 5px); }
+      30% { transform: translate(8px, -6px); }
+      45% { transform: translate(-7px, -4px); }
+      60% { transform: translate(6px, 5px); }
+      75% { transform: translate(-4px, 2px); }
+    }
+
+    .choices-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.68);
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 14px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      z-index: 8;
+    }
+
+    .choices-overlay.active {
+      display: flex;
+    }
+
+    .choice-btn {
+      width: 100%;
+      max-width: 540px;
+      padding: 10px 14px;
+      font-size: 13px;
+      line-height: 1.45;
+      text-align: left;
+      background: rgba(20, 23, 28, 0.95);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 8px;
+    }
+
+    .choice-btn:hover {
+      background: rgba(45, 50, 60, 0.98);
+      border-color: rgba(255, 255, 255, 0.45);
+    }
+
+    /* タイトル画面オーバーレイ（縦スクロール対応） */
+    .title-screen {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(8, 9, 11, 0.8) 0%, rgba(6, 7, 9, 0.96) 100%);
+      display: none;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: center;
+      text-align: center;
+      padding: 14px 16px 22px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      z-index: 15;
+    }
+
+    .title-screen.active {
+      display: flex;
+    }
+
+    .title-kicker {
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .title-main {
+      font-size: clamp(19px, 3.8vw, 32px);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      margin: 0 0 6px;
+      color: #f3f1eb;
+      line-height: 1.25;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.9);
+    }
+
+    .title-sub {
+      font-size: 11px;
+      color: #b7b4ab;
+      margin: 0 0 12px;
+      max-width: 460px;
+      line-height: 1.45;
+    }
+
+    .title-menu {
+      width: 100%;
+      max-width: 310px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .title-btn {
+      width: 100%;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      background: rgba(25, 29, 36, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 8px;
+      letter-spacing: 0.03em;
+    }
+
+    .title-btn.primary {
+      background: rgba(145, 42, 42, 0.82);
+      border-color: rgba(255, 140, 140, 0.35);
+    }
+
+    .title-btn.primary:hover:not(:disabled) {
+      background: rgba(172, 50, 50, 0.94);
+    }
+
+    .chapter-drawer {
+      display: none;
+      margin-top: 8px;
+      padding: 8px;
+      background: rgba(14, 16, 20, 0.96);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      width: 100%;
+      max-width: 310px;
+    }
+
+    .chapter-drawer.open {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .chapter-btn {
+      padding: 7px 4px;
+      font-size: 11px;
+      text-align: center;
+    }
+
+    .novel-box {
+      padding: 15px 18px 18px;
+      background: var(--panel);
+      cursor: pointer;
+      min-height: 150px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .speaker {
+      font-size: 13px;
+      font-weight: 700;
+      color: #e3b874;
+      margin-bottom: 6px;
+      letter-spacing: 0.04em;
+      min-height: 18px;
+    }
+
+    .speaker.memory-speaker {
+      color: #9bb8d3;
+    }
+
+    .speaker:empty {
+      display: none;
+    }
+
+    .dialogue {
+      font-size: 15px;
+      line-height: 1.8;
+      white-space: pre-line;
+      min-height: 68px;
+    }
+
+    .dialogue.memory-text {
+      color: #cfdbe6;
+      font-style: italic;
+    }
+
+    .hint {
+      margin-top: 10px;
+      font-size: 11px;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 14px;
+      z-index: 30;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 640px;
+      max-height: 85vh;
+      overflow-y: auto;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+
+    .modal h2 {
+      margin: 0 0 8px;
+      font-size: 17px;
+    }
+
+    .modal p {
+      margin: 0 0 14px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .slot-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .slot-title {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .slot-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .slot-status {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="game-shell">
+    <div class="top-bar">
+      <div class="status-group">
+        <span class="badge" id="dayBadge">タイトル</span>
+        <span class="badge alert" id="alertBadge">警戒度：0</span>
+        <span class="save-toast" id="saveToast">保存しました</span>
+      </div>
+      <div class="btn-group">
+        <button id="titleBtn">タイトル</button>
+        <button id="saveMenuBtn">セーブ</button>
+        <button id="loadMenuBtn">ロード</button>
+        <button id="soundToggleBtn">音：ON</button>
+        <button id="imageSettingsBtn">画像設定</button>
+      </div>
+    </div>
+
+    <div class="stage-wrap" id="stageWrap">
+      <img id="sceneImg" class="scene-img" alt="シーン画像" />
+      <div id="placeholderBox" class="placeholder-box">
+        <div class="placeholder-slot" id="placeholderSlot">画像枠</div>
+        <div class="placeholder-sub" id="placeholderSub">
+          右上の「画像設定」から手元の画像を選ぶと、ここに表示されます。
+        </div>
+      </div>
+      <div id="peepholeVignette" class="peephole-vignette"></div>
+      <div id="flashOverlay" class="flash-overlay"></div>
+
+      <div id="choicesOverlay" class="choices-overlay"></div>
+
+      <!-- タイトル画面 -->
+      <div id="titleScreen" class="title-screen active">
+        <div class="title-kicker">コーポ古木 203号室</div>
+        <h1 class="title-main">古木の入れ物〜203号〜</h1>
+        <p class="title-sub">安さに惹かれて越してきた古いアパート。隣室と管理人、そして『古木』の噂と「七日目の節目」が少しずつ繋がっていく。</p>
+        <div class="title-menu">
+          <button id="titleStartBtn" class="title-btn primary">スタート</button>
+          <button id="titleContinueBtn" class="title-btn">続きから</button>
+          <button id="titleChapterBtn" class="title-btn">◯日目からスタート</button>
+        </div>
+        <div id="chapterDrawer" class="chapter-drawer">
+          <button class="chapter-btn" data-day="1">1日目から</button>
+          <button class="chapter-btn" data-day="2">2日目から</button>
+          <button class="chapter-btn" data-day="3">3日目から</button>
+          <button class="chapter-btn" data-day="4">4日目から</button>
+          <button class="chapter-btn" data-day="5">5日目から</button>
+          <button class="chapter-btn" data-day="6">6日目から</button>
+          <button class="chapter-btn" data-day="7">7日目から</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="novel-box" id="novelBox">
+      <div>
+        <div class="speaker" id="speakerText"></div>
+        <div class="dialogue" id="dialogueText">タイトル画面から開始してください。</div>
+      </div>
+      <div class="hint" id="hintText">メニューから開始 / 続きから / 日付選択を選べます</div>
+    </div>
+  </div>
+
+  <!-- 画像設定モーダル -->
+  <div class="modal-backdrop" id="imageModal">
+    <div class="modal">
+      <h2>画像スロット設定</h2>
+      <p>
+        スマホ内の画像ファイル（番号.jpg など）を手元からそのまま選べます（ブラウザ内に保存されます）。<br />
+        GitHubに置くときは、コード内の <code>DEFAULT_IMAGE_PATHS</code> にスマホ内の「番号.jpg」を書いておけば最初から紐づけられます。
+      </p>
+      <div id="slotList"></div>
+      <div class="modal-footer">
+        <button id="clearAllImagesBtn">保存画像をクリア</button>
+        <button id="closeImageModalBtn">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- セーブ／ロードモーダル -->
+  <div class="modal-backdrop" id="saveModal">
+    <div class="modal">
+      <h2 id="saveModalTitle">セーブデータ</h2>
+      <p id="saveModalDesc">進行状況をブラウザ内に保存・読み込みできます。</p>
+      <div id="saveSlotList"></div>
+      <div class="modal-footer">
+        <button id="closeSaveModalBtn">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // スマホ内の画像ファイル名（例: "12345.jpg" や "images/12345.jpg"）をそのまま記入できます
+    const DEFAULT_IMAGE_PATHS = {
+      hallway_day: "",             // 1日目：2階外廊下（昼・導入）
+      kurokawa_key: "",            // 1日目：黒川宗佑・鍵の受け渡し
+      gaze_corridor_day: "",       // 1日目：鍵受け取り直後の変な視線（昼）
+      room_night: "",              // 1日目：203号室・夜の自室
+      peephole_view: "",           // 1日目：ドアスコープ越しの廊下
+      ear_wall: "",                // 1日目：壁に耳を澄ませる
+      futon_cover: "",             // 1日目：布団をかぶる
+      futon_dark: "",              // 1日目・2日目共用：布団の中（暗闇）
+      entity_flash: "",            // 1日目：一瞬フラッシュする怪異
+      morning_room: "",            // 朝日の差し込む部屋（各日の朝・7日目朝共用）
+      day2_kurokawa_talk: "",      // 2日目：昼・外廊下で黒川に相談
+      day2_room_dusk: "",          // 2日目：夕方〜夜前の自室
+      day2_peephole_peek: "",      // 2日目：深夜・ドアスコープを覗き込む直前（綾人）
+      day2_peephole_kurokawa: "",  // 2日目：深夜・ドアスコープの首曲がり黒川
+      day2_room_midnight: "",      // 2日目：深夜・自室（イベント後・余韻）
+      day2_door_tension: "",       // 2日目・4日目共用：ドアノブとU字ロックの緊迫
+      day2_doorknob_shake: "",     // 2日目：深夜・ドアノブが激しく揺れる
+      day3_entrance: "",           // 3日目：昼・1階エントランスの集合ポスト・掲示板
+      day3_room202: "",            // 3日目：昼・202号室のドア周り
+      day3_trash: "",              // 3日目：昼・ゴミ捨て場・共用スペース
+      day3_wall_stain: "",         // 3日目：夕方〜深夜・壁のシミ拡大
+      day3_room_lit: "",           // 3日目：深夜・電気をつけたままの自室
+      day4_peephole_shadow: "",    // 4日目：深夜・ドアスコープ越しの黒い影
+      day5_peephole_aberration: "",// 5日目：深夜・ドアスコープ越しの異形の影
+      day5_door_shout: "",         // 5日目：深夜・玄関ドア越しに声を荒げる綾人
+      day6_kurokawa_cold: "",      // 6日目：昼・焦燥と冷たさが滲む黒川宗佑
+      day6_wall_afterimage: "",    // 6日目：夕方・壁の残像（人の横顔と伸ばしかけた手）
+      day6_behind_kurokawa: "",    // 6日目：深夜・背後に迫る「番人」の気配
+      day6_horror_kurokawa_stain: "", // 6日目：深夜（選択肢③）・壁の黒川異形と叫ぶ綾人
+      day7_kurokawa_unmasked: "",  // 7日目：昼・薄く笑みの仮面を剥がした黒川宗佑
+      day7_wall_dusk_full: "",     // 7日目：夕方・部屋全体を覆うほど濃くなった壁のシミ
+      ending_a_morning: "",        // エンディングA：朝日の差し込む廊下・アパートを後にする綾人
+      ending_b_room202: "",        // エンディングB：202号室と『古木』の輪郭を悟り静かに佇む綾人
+      ending_c_memory: "",         // エンディングC前半：元恋人と過ごした穏やかな記憶（回想）
+      ending_c_erosion: "",        // エンディングC後半：闇と壁のシミに溶け込む綾人
+      ending_d_defiance: ""        // エンディングD：暗闇と異形の圧力に屈せず睨み返す綾人
+    };
+
+    const IMAGE_SLOTS = [
+      { key: "hallway_day", label: "1日目：2階外廊下（昼・導入）" },
+      { key: "kurokawa_key", label: "1日目：黒川宗佑・鍵の受け渡し" },
+      { key: "gaze_corridor_day", label: "1日目：鍵受け取り直後の変な視線（昼）" },
+      { key: "room_night", label: "1日目：203号室・夜の自室" },
+      { key: "peephole_view", label: "1日目：ドアスコープ越しの廊下" },
+      { key: "ear_wall", label: "1日目：壁に耳を澄ませる" },
+      { key: "futon_cover", label: "1日目：布団をかぶる" },
+      { key: "futon_dark", label: "1日目・2日目共用：布団の中（暗闇）" },
+      { key: "entity_flash", label: "1日目：一瞬フラッシュする怪異" },
+      { key: "morning_room", label: "朝日の差し込む部屋（各日の朝・7日目朝共用）" },
+      { key: "day2_kurokawa_talk", label: "2日目：昼・外廊下で黒川に相談" },
+      { key: "day2_room_dusk", label: "2日目：夕方〜夜前の自室" },
+      { key: "day2_peephole_peek", label: "2日目：深夜・ドアスコープを覗き込む直前（綾人）" },
+      { key: "day2_peephole_kurokawa", label: "2日目：深夜・ドアスコープの首曲がり黒川" },
+      { key: "day2_room_midnight", label: "2日目：深夜・自室（イベント後・余韻）" },
+      { key: "day2_door_tension", label: "2日目・4日目共用：ドアノブとU字ロックの緊迫" },
+      { key: "day2_doorknob_shake", label: "2日目：深夜・ドアノブが激しく揺れる" },
+      { key: "day3_entrance", label: "3日目：昼・1階エントランスの集合ポスト・掲示板" },
+      { key: "day3_room202", label: "3日目：昼・202号室のドア周り" },
+      { key: "day3_trash", label: "3日目：昼・ゴミ捨て場・共用スペース" },
+      { key: "day3_wall_stain", label: "3日目：夕方〜深夜・壁のシミ拡大" },
+      { key: "day3_room_lit", label: "3日目：深夜・電気をつけたままの自室" },
+      { key: "day4_peephole_shadow", label: "4日目：深夜・ドアスコープ越しの黒い影" },
+      { key: "day5_peephole_aberration", label: "5日目：深夜・ドアスコープ越しの異形の影" },
+      { key: "day5_door_shout", label: "5日目：深夜・玄関ドア越しに声を荒げる綾人" },
+      { key: "day6_kurokawa_cold", label: "6日目：昼・焦燥と冷たさが滲む黒川宗佑" },
+      { key: "day6_wall_afterimage", label: "6日目：夕方・壁の残像（人の横顔と伸ばしかけた手）" },
+      { key: "day6_behind_kurokawa", label: "6日目：深夜・背後に迫る「番人」の気配" },
+      { key: "day6_horror_kurokawa_stain", label: "6日目：深夜（選択肢③）・壁の黒川異形と叫ぶ綾人" },
+      { key: "day7_kurokawa_unmasked", label: "7日目：昼・薄く笑みの仮面を剥がした黒川宗佑" },
+      { key: "day7_wall_dusk_full", label: "7日目：夕方・部屋全体を覆うほど濃くなった壁のシミ" },
+      { key: "ending_a_morning", label: "エンディングA：朝日の差し込む廊下・アパートを後にする綾人" },
+      { key: "ending_b_room202", label: "エンディングB：202号室と『古木』の輪郭を悟り静かに佇む綾人" },
+      { key: "ending_c_memory", label: "エンディングC前半：元恋人と過ごした穏やかな記憶（回想）" },
+      { key: "ending_c_erosion", label: "エンディングC後半：闇と壁のシミに溶け込む綾人" },
+      { key: "ending_d_defiance", label: "エンディングD：暗闇と異形の圧力に屈せず睨み返す綾人" }
+    ];
+
+    const STORAGE_KEY = "furuki_203_proto_images_v10";
+    const SAVE_STORAGE_KEY = "furuki_203_save_slots_v2";
+
+    let customImages = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    let saveDataStore = JSON.parse(localStorage.getItem(SAVE_STORAGE_KEY) || "{}");
+    let saveModalMode = "save";
+    let isTitleActive = true;
+
+    let soundEnabled = true;
+    let audioCtx = null;
+    let noiseBuffer = null;
+    let bgmMode = "none";
+    let bgmTimer = null;
+    let bgmNodes = [];
+    let isSequenceLocked = false;
+    let lastDay2Branch = "d2_c1";
+    let day3Explored = [];
+    let day3Clues = [];
+    let day6Action = "c2";
+
+    function showSaveToast(msg) {
+      const toast = document.getElementById("saveToast");
+      if (!toast) return;
+      toast.textContent = msg;
+      toast.classList.add("show");
+      clearTimeout(showSaveToast._timer);
+      showSaveToast._timer = setTimeout(() => {
+        toast.classList.remove("show");
+      }, 1800);
+    }
+
+    function ensureAudio() {
+      if (!soundEnabled) return null;
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().then(() => {
+          if (bgmMode !== "none" && bgmNodes.length === 0) {
+            const currentMode = bgmMode;
+            bgmMode = "none";
+            startBGM(currentMode);
+          }
+        }).catch(() => {});
+      }
+      if (audioCtx && !noiseBuffer) {
+        const length = audioCtx.sampleRate * 2;
+        noiseBuffer = audioCtx.createBuffer(1, length, audioCtx.sampleRate);
+        const data = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < length; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+      }
+      return audioCtx;
+    }
+
+    function playMusicBoxNote(ctx, master, freq, startTime, duration, peakGain = 0.24) {
+      const oscMain = ctx.createOscillator();
+      const oscHarm = ctx.createOscillator();
+      const env = ctx.createGain();
+
+      oscMain.type = "sine";
+      oscMain.frequency.setValueAtTime(freq, startTime);
+
+      oscHarm.type = "triangle";
+      oscHarm.frequency.setValueAtTime(freq * 2.0, startTime);
+
+      const harmGain = ctx.createGain();
+      harmGain.gain.setValueAtTime(0.14, startTime);
+      harmGain.gain.exponentialRampToValueAtTime(0.001, startTime + Math.min(0.12, duration * 0.35));
+
+      env.gain.setValueAtTime(0.0001, startTime);
+      env.gain.linearRampToValueAtTime(peakGain, startTime + 0.012);
+      env.gain.exponentialRampToValueAtTime(0.0008, startTime + duration);
+
+      oscMain.connect(env);
+      oscHarm.connect(harmGain);
+      harmGain.connect(env);
+      env.connect(master);
+
+      oscMain.start(startTime);
+      oscHarm.start(startTime);
+      oscMain.stop(startTime + duration + 0.03);
+      oscHarm.stop(startTime + duration + 0.03);
+    }
+
+    function playSoftTone(ctx, master, freq, startTime, duration, peakGain = 0.14, type = "sine") {
+      const osc = ctx.createOscillator();
+      const env = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, startTime);
+
+      env.gain.setValueAtTime(0.0001, startTime);
+      env.gain.linearRampToValueAtTime(peakGain, startTime + 0.04);
+      env.gain.exponentialRampToValueAtTime(0.0006, startTime + duration);
+
+      osc.connect(env);
+      env.connect(master);
+
+      osc.start(startTime);
+      osc.stop(startTime + duration + 0.04);
+    }
+
+    function stopBGM() {
+      if (bgmTimer) {
+        clearInterval(bgmTimer);
+        bgmTimer = null;
+      }
+      bgmNodes.forEach((node) => {
+        try {
+          if (typeof node.stop === "function") node.stop();
+          if (typeof node.disconnect === "function") node.disconnect();
+        } catch (_) {}
+      });
+      bgmNodes = [];
+    }
+
+    function startBGM(mode) {
+      bgmMode = mode;
+      if (!soundEnabled || mode === "none") {
+        stopBGM();
+        return;
+      }
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      if (ctx.state === "suspended") {
+        ctx.resume().catch(() => {});
+      }
+      if (bgmNodes.length > 0 && bgmNodes._mode === mode) return;
+
+      stopBGM();
+      bgmNodes._mode = mode;
+
+      if (mode === "day") {
+        // 昼BGM：静かで少し切ないアルペジオ
+        const master = ctx.createGain();
+        master.gain.setValueAtTime(0.09, ctx.currentTime);
+        master.connect(ctx.destination);
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(1320, ctx.currentTime);
+        filter.connect(master);
+
+        if (noiseBuffer) {
+          const air = ctx.createBufferSource();
+          air.buffer = noiseBuffer;
+          air.loop = true;
+          const airFilter = ctx.createBiquadFilter();
+          airFilter.type = "bandpass";
+          airFilter.frequency.setValueAtTime(520, ctx.currentTime);
+          airFilter.Q.setValueAtTime(0.9, ctx.currentTime);
+          const airGain = ctx.createGain();
+          airGain.gain.setValueAtTime(0.04, ctx.currentTime);
+          air.connect(airFilter);
+          airFilter.connect(airGain);
+          airGain.connect(master);
+          air.start();
+          bgmNodes.push(air, airFilter, airGain);
+        }
+
+        bgmNodes.push(filter, master);
+
+        const dayBars = [
+          [
+            { f: 293.66, t: 0.00, d: 1.45, g: 0.16 },
+            { f: 349.23, t: 0.46, d: 1.25, g: 0.13 },
+            { f: 440.00, t: 0.92, d: 1.25, g: 0.14 },
+            { f: 523.25, t: 1.38, d: 1.35, g: 0.12 }
+          ],
+          [
+            { f: 233.08, t: 0.00, d: 1.50, g: 0.15 },
+            { f: 349.23, t: 0.46, d: 1.25, g: 0.12 },
+            { f: 440.00, t: 0.92, d: 1.25, g: 0.12 },
+            { f: 587.33, t: 1.38, d: 1.35, g: 0.11 }
+          ],
+          [
+            { f: 220.00, t: 0.00, d: 1.45, g: 0.14 },
+            { f: 329.63, t: 0.46, d: 1.25, g: 0.11 },
+            { f: 415.30, t: 0.92, d: 1.25, g: 0.12 },
+            { f: 493.88, t: 1.38, d: 1.25, g: 0.10 }
+          ],
+          [
+            { f: 293.66, t: 0.00, d: 1.75, g: 0.14 },
+            { f: 220.00, t: 0.62, d: 1.35, g: 0.11 },
+            { f: 349.23, t: 1.24, d: 1.55, g: 0.12 }
+          ]
+        ];
+
+        let dayIdx = 0;
+        const playDayBar = () => {
+          if (!soundEnabled || bgmMode !== "day" || !audioCtx) return;
+          const now = audioCtx.currentTime;
+          const bar = dayBars[dayIdx % dayBars.length];
+          bar.forEach((n) => {
+            playSoftTone(ctx, filter, n.f, now + n.t, n.d, n.g, "triangle");
+          });
+          dayIdx += 1;
+        };
+
+        playDayBar();
+        bgmTimer = setInterval(playDayBar, 1880);
+      } else if (mode === "night") {
+        // 夜BGM：重低音を抑え、低いピアノ単音＋静かな不穏パッド中心
+        const master = ctx.createGain();
+        master.gain.setValueAtTime(0.08, ctx.currentTime);
+        master.connect(ctx.destination);
+
+        const padFilter = ctx.createBiquadFilter();
+        padFilter.type = "lowpass";
+        padFilter.frequency.setValueAtTime(210, ctx.currentTime);
+        padFilter.connect(master);
+
+        const pad1 = ctx.createOscillator();
+        const pad2 = ctx.createOscillator();
+        pad1.type = "sine";
+        pad2.type = "sine";
+        pad1.frequency.setValueAtTime(73.42, ctx.currentTime);
+        pad2.frequency.setValueAtTime(103.83, ctx.currentTime);
+
+        const padGain = ctx.createGain();
+        padGain.gain.setValueAtTime(0.075, ctx.currentTime);
+
+        pad1.connect(padFilter);
+        pad2.connect(padFilter);
+        padFilter.connect(padGain);
+        padGain.connect(master);
+
+        pad1.start();
+        pad2.start();
+        bgmNodes.push(pad1, pad2, padFilter, padGain, master);
+
+        const nightLowNotes = [146.83, 138.59, 110.00, 103.83, 155.56, 130.81];
+        let step = 0;
+
+        const playNightPulse = () => {
+          if (!soundEnabled || bgmMode !== "night" || !audioCtx) return;
+          const now = audioCtx.currentTime;
+
+          const noteFreq = nightLowNotes[step % nightLowNotes.length];
+          playSoftTone(ctx, master, noteFreq, now + 0.12, 2.3, 0.19, "sine");
+          playSoftTone(ctx, master, noteFreq * 0.5, now + 0.16, 2.0, 0.08, "triangle");
+
+          if (noiseBuffer && step % 2 === 1) {
+            const creak = ctx.createBufferSource();
+            creak.buffer = noiseBuffer;
+            const bp = ctx.createBiquadFilter();
+            bp.type = "bandpass";
+            const startFreq = 420 + Math.random() * 190;
+            bp.frequency.setValueAtTime(startFreq, now + 0.65);
+            bp.frequency.linearRampToValueAtTime(startFreq * 0.78, now + 1.25);
+            bp.Q.setValueAtTime(7.0, now + 0.65);
+
+            const cGain = ctx.createGain();
+            cGain.gain.setValueAtTime(0.0008, now + 0.65);
+            cGain.gain.linearRampToValueAtTime(0.028, now + 0.78);
+            cGain.gain.exponentialRampToValueAtTime(0.0005, now + 1.3);
+
+            creak.connect(bp);
+            bp.connect(cGain);
+            cGain.connect(audioCtx.destination);
+            creak.start(now + 0.65);
+            creak.stop(now + 1.32);
+          }
+
+          step += 1;
+        };
+
+        playNightPulse();
+        bgmTimer = setInterval(playNightPulse, 2500);
+      } else if (mode === "memory") {
+        // 回想BGM：オルゴール調メロディ
+        const master = ctx.createGain();
+        master.gain.setValueAtTime(0.16, ctx.currentTime);
+        master.connect(ctx.destination);
+
+        const toneFilter = ctx.createBiquadFilter();
+        toneFilter.type = "lowpass";
+        toneFilter.frequency.setValueAtTime(2300, ctx.currentTime);
+        toneFilter.connect(master);
+
+        bgmNodes.push(toneFilter, master);
+
+        const phrases = [
+          [
+            { f: 440.00, t: 0.00, d: 1.45, g: 0.22 },
+            { f: 523.25, t: 0.42, d: 1.15, g: 0.16 },
+            { f: 659.25, t: 0.84, d: 1.25, g: 0.18 },
+            { f: 587.33, t: 1.26, d: 1.10, g: 0.15 }
+          ],
+          [
+            { f: 349.23, t: 0.00, d: 1.50, g: 0.21 },
+            { f: 523.25, t: 0.42, d: 1.15, g: 0.15 },
+            { f: 659.25, t: 0.84, d: 1.20, g: 0.17 },
+            { f: 783.99, t: 1.26, d: 1.25, g: 0.16 }
+          ],
+          [
+            { f: 329.63, t: 0.00, d: 1.45, g: 0.20 },
+            { f: 493.88, t: 0.42, d: 1.10, g: 0.15 },
+            { f: 659.25, t: 0.84, d: 1.15, g: 0.17 },
+            { f: 622.25, t: 1.26, d: 1.20, g: 0.15 }
+          ],
+          [
+            { f: 440.00, t: 0.00, d: 1.75, g: 0.20 },
+            { f: 329.63, t: 0.56, d: 1.35, g: 0.14 },
+            { f: 523.25, t: 1.12, d: 1.55, g: 0.15 }
+          ]
+        ];
+
+        let barIdx = 0;
+        const barDurationMs = 1750;
+
+        const playBar = () => {
+          if (!soundEnabled || bgmMode !== "memory" || !audioCtx) return;
+          const now = audioCtx.currentTime;
+          const bar = phrases[barIdx % phrases.length];
+          bar.forEach((n) => {
+            playMusicBoxNote(ctx, toneFilter, n.f, now + n.t, n.d, n.g);
+          });
+          barIdx += 1;
+        };
+
+        playBar();
+        bgmTimer = setInterval(playBar, barDurationMs);
+      }
+    }
+
+    function playSE(type) {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+
+      if (type === "heartbeat") {
+        [0, 0.22].forEach((offset, idx) => {
+          const t = now + offset;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          const baseFreq = idx === 0 ? 64 : 54;
+          osc.frequency.setValueAtTime(baseFreq, t);
+          osc.frequency.exponentialRampToValueAtTime(28, t + 0.16);
+          gain.gain.setValueAtTime(idx === 0 ? 0.28 : 0.19, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.19);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.2);
+        });
+      } else if (type === "tinnitus") {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(3400, now);
+        osc.frequency.linearRampToValueAtTime(3150, now + 0.65);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.055, now + 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.72);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.75);
+      } else if (type === "metal") {
+        if (noiseBuffer) {
+          const clickSrc = ctx.createBufferSource();
+          clickSrc.buffer = noiseBuffer;
+          const hp = ctx.createBiquadFilter();
+          hp.type = "bandpass";
+          hp.frequency.setValueAtTime(2400, now);
+          hp.Q.setValueAtTime(3.0, now);
+          const nGain = ctx.createGain();
+          nGain.gain.setValueAtTime(0.22, now);
+          nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          clickSrc.connect(hp);
+          hp.connect(nGain);
+          nGain.connect(ctx.destination);
+          clickSrc.start(now);
+          clickSrc.stop(now + 0.1);
+        }
+        const ring = ctx.createOscillator();
+        const rGain = ctx.createGain();
+        ring.type = "sine";
+        ring.frequency.setValueAtTime(980, now);
+        ring.frequency.exponentialRampToValueAtTime(640, now + 0.14);
+        rGain.gain.setValueAtTime(0.06, now);
+        rGain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        ring.connect(rGain);
+        rGain.connect(ctx.destination);
+        ring.start(now);
+        ring.stop(now + 0.16);
+      } else if (type === "wall_drone") {
+        if (noiseBuffer) {
+          const scrape = ctx.createBufferSource();
+          scrape.buffer = noiseBuffer;
+          scrape.loop = true;
+          const lp = ctx.createBiquadFilter();
+          lp.type = "lowpass";
+          lp.frequency.setValueAtTime(340, now);
+          lp.frequency.linearRampToValueAtTime(160, now + 1.1);
+          const sGain = ctx.createGain();
+          sGain.gain.setValueAtTime(0.001, now);
+          sGain.gain.linearRampToValueAtTime(0.24, now + 0.2);
+          sGain.gain.exponentialRampToValueAtTime(0.001, now + 1.15);
+          scrape.connect(lp);
+          lp.connect(sGain);
+          sGain.connect(ctx.destination);
+          scrape.start(now);
+          scrape.stop(now + 1.18);
+        }
+        const sub = ctx.createOscillator();
+        const subGain = ctx.createGain();
+        sub.type = "sine";
+        sub.frequency.setValueAtTime(52, now);
+        sub.frequency.linearRampToValueAtTime(38, now + 1.0);
+        subGain.gain.setValueAtTime(0.16, now);
+        subGain.gain.exponentialRampToValueAtTime(0.001, now + 1.05);
+        sub.connect(subGain);
+        subGain.connect(ctx.destination);
+        sub.start(now);
+        sub.stop(now + 1.08);
+      } else if (type === "fluorescent") {
+        if (noiseBuffer) {
+          const buzz = ctx.createBufferSource();
+          buzz.buffer = noiseBuffer;
+          buzz.loop = true;
+          const bp = ctx.createBiquadFilter();
+          bp.type = "bandpass";
+          bp.frequency.setValueAtTime(1850, now);
+          bp.Q.setValueAtTime(8.0, now);
+          const bGain = ctx.createGain();
+          bGain.gain.setValueAtTime(0.001, now);
+          bGain.gain.linearRampToValueAtTime(0.09, now + 0.08);
+          bGain.gain.setValueAtTime(0.02, now + 0.16);
+          bGain.gain.linearRampToValueAtTime(0.08, now + 0.24);
+          bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+          buzz.connect(bp);
+          bp.connect(bGain);
+          bGain.connect(ctx.destination);
+          buzz.start(now);
+          buzz.stop(now + 0.68);
+        }
+        const hum = ctx.createOscillator();
+        const hGain = ctx.createGain();
+        hum.type = "sine";
+        hum.frequency.setValueAtTime(120, now);
+        hGain.gain.setValueAtTime(0.04, now);
+        hGain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+        hum.connect(hGain);
+        hGain.connect(ctx.destination);
+        hum.start(now);
+        hum.stop(now + 0.68);
+      } else if (type === "shock") {
+        if (noiseBuffer) {
+          const burst = ctx.createBufferSource();
+          burst.buffer = noiseBuffer;
+          const filter = ctx.createBiquadFilter();
+          filter.type = "bandpass";
+          filter.frequency.setValueAtTime(1100, now);
+          filter.frequency.exponentialRampToValueAtTime(220, now + 0.25);
+          filter.Q.setValueAtTime(1.5, now);
+          const bGain = ctx.createGain();
+          bGain.gain.setValueAtTime(0.32, now);
+          bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+          burst.connect(filter);
+          filter.connect(bGain);
+          bGain.connect(ctx.destination);
+          burst.start(now);
+          burst.stop(now + 0.3);
+        }
+        const thud = ctx.createOscillator();
+        const tGain = ctx.createGain();
+        thud.type = "sine";
+        thud.frequency.setValueAtTime(125, now);
+        thud.frequency.exponentialRampToValueAtTime(26, now + 0.34);
+        tGain.gain.setValueAtTime(0.35, now);
+        tGain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+        thud.connect(tGain);
+        tGain.connect(ctx.destination);
+        thud.start(now);
+        thud.stop(now + 0.38);
+      } else if (type === "rattle") {
+        [0, 0.09, 0.17, 0.27, 0.36, 0.45].forEach((offset, idx) => {
+          const t = now + offset;
+          if (noiseBuffer) {
+            const clack = ctx.createBufferSource();
+            clack.buffer = noiseBuffer;
+            const bp = ctx.createBiquadFilter();
+            bp.type = "bandpass";
+            bp.frequency.setValueAtTime(1500 + (idx % 3) * 350, t);
+            bp.Q.setValueAtTime(2.5, t);
+            const cGain = ctx.createGain();
+            cGain.gain.setValueAtTime(0.24, t);
+            cGain.gain.exponentialRampToValueAtTime(0.001, t + 0.065);
+            clack.connect(bp);
+            bp.connect(cGain);
+            cGain.connect(ctx.destination);
+            clack.start(t);
+            clack.stop(t + 0.07);
+          }
+          const knock = ctx.createOscillator();
+          const kGain = ctx.createGain();
+          knock.type = "triangle";
+          knock.frequency.setValueAtTime(190 + (idx % 2) * 45, t);
+          knock.frequency.exponentialRampToValueAtTime(65, t + 0.06);
+          kGain.gain.setValueAtTime(0.14, t);
+          kGain.gain.exponentialRampToValueAtTime(0.001, t + 0.065);
+          knock.connect(kGain);
+          kGain.connect(ctx.destination);
+          knock.start(t);
+          knock.stop(t + 0.07);
+        });
+      }
+    }
+
+    const DAY1_INTRO = [
+      {
+        dayLabel: "1日目",
+        slot: "hallway_day",
+        bgm: "day",
+        speaker: "",
+        text: "『コーポ古木』203号室。\n家賃の安さに惹かれて決めた、古びたアパートの2階だ。手元にすぐ引っ越せるほどの余裕がないこともあって、ここを選んだ。"
+      },
+      {
+        dayLabel: "1日目",
+        slot: "hallway_day",
+        bgm: "day",
+        speaker: "如月綾人",
+        text: "「『コーポ古木』か……。昔、あいつが『古木付近は七日目に節目が来る』とか妙な噂話をしていたのを思い出すが、金欠で背に腹は代えられねえし、まずは落ち着いて様子を見るか」"
+      },
+      {
+        dayLabel: "1日目",
+        slot: "kurokawa_key",
+        bgm: "day",
+        speaker: "黒川宗佑",
+        text: "「はい、こちらが203号室の鍵です。如月さんですね。古い建物ですが、静かですよ。……七日という節目を越える頃には、この場所の空気にもすっかり馴染まれるでしょう」"
+      },
+      {
+        dayLabel: "1日目",
+        slot: "kurokawa_key",
+        bgm: "day",
+        speaker: "如月綾人",
+        text: "「ありがとうございます。管理人の黒川さんですよね。今日からお世話になります」"
+      },
+      {
+        dayLabel: "1日目",
+        slot: "gaze_corridor_day",
+        bgm: "day",
+        speaker: "",
+        text: "黒川は丁寧にお辞儀をすると、階段の方へと降りていく。\n音がスーッと消えたあと——なぜか、まだどこからか見られているような感覚が残った。",
+        fx: { se: "heartbeat", shake: "light" }
+      },
+      {
+        dayLabel: "1日目",
+        slot: "gaze_corridor_day",
+        bgm: "day",
+        speaker: "如月綾人",
+        text: "「……ん？ 誰か見てるか……？\n……気のせいか。誰もいないし、上の階も202号室も静かなままだ……」"
+      },
+      {
+        dayLabel: "1日目",
+        slot: "room_night",
+        bgm: "night",
+        speaker: "",
+        text: "夜が更け、203号室の室内は薄暗い。\n古い木造の壁には、202号室と接するあたりにうっすらと雨漏りのような黒ずんだシミが浮いている。"
+      },
+      {
+        dayLabel: "1日目",
+        slot: "room_night",
+        bgm: "night",
+        speaker: "",
+        text: "外からの微かな音だけが耳につく。\n廊下側、あるいは隣の202号室の方から、何か気配がした気がした。"
+      },
+      {
+        dayLabel: "1日目",
+        slot: "room_night",
+        bgm: "night",
+        speaker: "如月綾人",
+        text: "「……なんだ、この音。引越し初日から落ち着かないな……」",
+        choices: [
+          { label: "① ドアスコープから外の様子をうかがう", branchKey: "d1_c1" },
+          { label: "② 壁に耳を澄ませて、隣の音を確かめる", branchKey: "d1_c2" },
+          { label: "③ 布団をかぶって、朝までやり過ごす", branchKey: "d1_c3" }
+        ]
+      }
+    ];
+
+    const DAY1_BRANCHES = {
+      d1_c1: [
+        {
+          dayLabel: "1日目",
+          slot: "peephole_view",
+          bgm: "night",
+          peephole: true,
+          fx: { se: "metal" },
+          speaker: "如月綾人",
+          text: "「廊下に出てるのか……？ ちょっと覗いてみるか」"
+        },
+        {
+          dayLabel: "1日目",
+          slot: "peephole_view",
+          bgm: "night",
+          peephole: true,
+          fx: { se: "heartbeat", shake: "light" },
+          alertDelta: 1,
+          speaker: "",
+          text: "丸いレンズ越しに見えるのは、薄暗く静まり返った廊下。\n誰もいないように見える……が、レンズの縁や奥の影で、何かがわずかに揺れたようにも見えた。"
+        },
+        {
+          dayLabel: "1日目",
+          slot: "peephole_view",
+          bgm: "night",
+          peephole: true,
+          speaker: "如月綾人",
+          text: "「……誰もいない、か。じゃあ、あの音はどこから……？\n……いや、待てよ。外に人がいないなら、あの音は……っ」"
+        }
+      ],
+      d1_c2: [
+        {
+          dayLabel: "1日目",
+          slot: "ear_wall",
+          bgm: "night",
+          fx: { se: "wall_drone" },
+          speaker: "如月綾人",
+          text: "「壁の向こうから聞こえるのか……？ ちょっと耳を近づけてみるか」"
+        },
+        {
+          dayLabel: "1日目",
+          slot: "ear_wall",
+          bgm: "night",
+          fx: { se: "wall_drone", shake: "light" },
+          alertDelta: 2,
+          speaker: "",
+          text: "202号室と接する壁に耳を押し付けると、引きずる音に混じり、人間とは思えない声が聞こえてきた。\n言葉のようで言葉にならず、喉の奥を擦り合わせるような掠れた声と、複数の何かが重なったような不気味な響き。"
+        },
+        {
+          dayLabel: "1日目",
+          slot: "ear_wall",
+          bgm: "night",
+          speaker: "如月綾人",
+          text: "「……っ、嘘だろ、おい。今の、人間の声か……？\n……なんか、声になってない……っ！」"
+        },
+        {
+          dayLabel: "1日目",
+          slot: "ear_wall",
+          bgm: "night",
+          speaker: "如月綾人",
+          text: "「……やべ、耳を離せ。これ、近づいちゃいけないやつだ……」"
+        }
+      ],
+      d1_c3: [
+        {
+          dayLabel: "1日目",
+          slot: "futon_cover",
+          bgm: "night",
+          speaker: "如月綾人",
+          text: "「……よし、もう寝ちまおう。朝になれば明るくなるし、こんなの引越し初日の気のせいってことにしとく……」"
+        },
+        {
+          dayLabel: "1日目",
+          slot: "futon_dark",
+          bgm: "night",
+          blackout: true,
+          speaker: "",
+          text: "布団を頭まで被り、じっと耳を塞ぐ。\nしばらくして、音が遠のいたように感じた。"
+        },
+        {
+          dayLabel: "1日目",
+          slot: "futon_dark",
+          bgm: "night",
+          blackout: true,
+          speaker: "如月綾人",
+          text: "「……ふぅ、静かになったな。そろそろ朝かな……」"
+        },
+        {
+          dayLabel: "1日目",
+          slot: "entity_flash",
+          bgm: "night",
+          alertDelta: 2,
+          flashSequence: {
+            flashMs: 360,
+            delayAfterFlashMs: 420,
+            se: "shock",
+            shake: "heavy",
+            speaker: "如月綾人",
+            text: "「……っ、えっ……！？ ……な、なんだ……今のは……！？」"
+          },
+          speaker: "",
+          text: ""
+        },
+        {
+          dayLabel: "1日目",
+          slot: "futon_dark",
+          bgm: "night",
+          blackout: true,
+          speaker: "",
+          text: "息を荒げながらあたりを見回すが、そこにあるのは薄暗い闇だけ。\n心臓が激しく脈打っている。"
+        }
+      ]
+    };
+
+    const DAY1_TO_DAY2 = [
+      {
+        dayLabel: "1日目",
+        slot: "morning_room",
+        bgm: "none",
+        speaker: "如月綾人",
+        text: "「……クソッ、なんだこの部屋は……。\n安さに釣られたツケが、初日から回ってきたってのかよ。……とはいえ、今すぐ引っ越す金もねえし、あいつが残した『古木』の引っかかりも気になる。……七日目の節目まで、まずは踏ん張ってみるか」"
+      },
+      {
+        dayLabel: "2日目・昼",
+        slot: "day2_kurokawa_talk",
+        bgm: "day",
+        speaker: "",
+        text: "翌日、廊下。\n見回りをしていた管理人の黒川宗佑と顔を合わせ、昨夜の物音について聞いてみることにした。"
+      },
+      {
+        dayLabel: "2日目・昼",
+        slot: "day2_kurokawa_talk",
+        bgm: "day",
+        speaker: "黒川宗佑",
+        text: "「おはようございます、如月さん。よく眠れましたか？\n隣の音ですか……うーん、古い建物ですからね。きしみや配管の音かもしれませんよ」"
+      },
+      {
+        dayLabel: "2日目・昼",
+        slot: "day2_kurokawa_talk",
+        bgm: "day",
+        speaker: "如月綾人",
+        text: "「……そうですよね。やっぱり気のせいかな……。ありがとうございます、黒川さん」"
+      },
+      {
+        dayLabel: "2日目・昼",
+        slot: "day2_kurokawa_talk",
+        bgm: "day",
+        speaker: "",
+        text: "黒川は穏やかな笑みを崩さず、丁寧にお辞儀をして去っていく。\n少し肩の荷が下りたはずなのに、その笑顔がどこか「型にはまったように整いすぎている」気もした。"
+      },
+      {
+        dayLabel: "2日目・夕方",
+        slot: "day2_room_dusk",
+        bgm: "day",
+        speaker: "",
+        text: "夕方から夜前にかけて、203号室に西日の鈍い光が差し込む。\n薄暗がりの中で、202号室側の壁にある黒ずんだシミも、どこか湿り気を帯びて見えた。"
+      },
+      {
+        dayLabel: "2日目・夕方",
+        slot: "day2_room_dusk",
+        bgm: "day",
+        speaker: "如月綾人",
+        text: "「『古木』の近くは妙な話が多いし、七日目に何かが満ちるなんて……昔、あいつが冗談みたいに言ってたのを思い出すな。\n……まさか、ただの尾ひれだろ。配管の音にしても、妙に生々しかっただけだ……」"
+      },
+      {
+        dayLabel: "2日目・夕方",
+        slot: "day2_room_dusk",
+        bgm: "day",
+        speaker: "如月綾人",
+        text: "「……っ、まただ。日が落ちると、空気が変わる……」"
+      },
+      {
+        dayLabel: "2日目・深夜",
+        slot: "day2_room_midnight",
+        bgm: "night",
+        fx: { se: "heartbeat", shake: "light" },
+        speaker: "",
+        text: "やがて深夜。\n静まり返った廊下から、かすかな気配が近づいてくる。"
+      },
+      {
+        dayLabel: "2日目・深夜",
+        slot: "day2_room_midnight",
+        bgm: "night",
+        speaker: "如月綾人",
+        text: "「……っ、また来たのか……？ 今度はドアの外だ……」",
+        choices: [
+          { label: "① ドアスコープから外をうかがう", branchKey: "d2_c1" },
+          { label: "② ドア越しに声をかける／気配を確かめる", branchKey: "d2_c2" },
+          { label: "③ 布団をかぶって、息を潜める", branchKey: "d2_c3" }
+        ]
+      }
+    ];
+
+    const DAY2_BRANCHES = {
+      d2_c1: [
+        {
+          dayLabel: "2日目・深夜",
+          slot: "day2_peephole_peek",
+          bgm: "night",
+          fx: { se: "metal" },
+          speaker: "",
+          text: "息を殺して玄関まで忍び寄り、冷たい鉄扉のドアスコープへそっと目を近づける。"
+        },
+        {
+          dayLabel: "2日目・深夜",
+          slot: "day2_peephole_peek",
+          bgm: "night",
+          speaker: "如月綾人",
+          text: "「誰だ。管理人さんか……？ ちょっと覗いてみるか」"
+        },
+        {
+          dayLabel: "2日目・深夜",
+          slot: "day2_peephole_kurokawa",
+          bgm: "night",
+          peephole: true,
+          fx: { se: "shock", shake: "heavy" },
+          alertDelta: 3,
+          speaker: "",
+          text: "ドアスコープに顔を寄せて外を覗いた瞬間、強い衝撃とともに息が止まった。\n廊下の薄明かりの中に立っているのは、昼間と同じ黒川宗佑。\n穏やかな笑みを浮かべたまま、首だけが不自然な角度に傾き、こちらを真っ直ぐ見据えている。"
+        },
+        {
+          dayLabel: "2日目・深夜",
+          slot: "day2_peephole_kurokawa",
+          bgm: "night",
+          peephole: true,
+          speaker: "如月綾人",
+          text: "「……っ、は……？ な、なんだよそれ……首、どうなってんだよ……っ！」"
+        },
+        {
+          dayLabel: "2日目・深夜",
+          slot: "day2_room_midnight",
+          bgm: "night",
+          speaker: "",
+          text: "ドアスコープから慌てて体を離し、深夜の自室へと後ずさる。\n冷や汗が背中を伝い、先ほど目撃した光景が網膜に焼き付いて離れない。"
+        },
+        {
+          dayLabel: "2日目・深夜",
+          slot: "day2_room_midnight",
+          bgm: "night",
+          speaker: "如月綾人",
+          text: "「……なんで黒川さんが、あんな首の曲げ方で突っ立ってたんだ……？\n……そもそも、あいつは本当にただの管理人なのか……？」"
+        },
+        {
+          dayLabel: "2日目・深夜",
+          slot: "day2_room_midnight",
+          bgm: "night",
+          speaker: "",
+          text: "この部屋やアパートで起きている怪異の正体もわからないまま、管理人である黒川宗佑への疑念だけが深く沈んでいく。\n眠れない長い夜が、さらに重くのしかかってきた。"
+        }
+      ],
+      d2_c2: [
+        {
+          dayLabel: "2日目・深夜",
+          slot: "day2_door_tension",
+          bgm: "night",
+          fx: { se: "metal" },
+          speaker: "如月綾人",
+          text: "「……おい。外にいるのか……？ 何か用ですか？」"
+        },
+        {
+          dayLabel: "2日目・深夜",
+          slot: "day2_door_tension",
+          bgm: "night",
+          fx: { se: "wall_drone", shake: "light" },
+          alertDelta: 2,
+          speaker: "",
+          text: "返事はない。\nただ、ドアの隙間と古びたロックの向こうで、何かがじっと耳を澄ませているような気配だけが濃くなる。"
+        },
+        {
+          dayLabel: "2日目・深夜",
+          slot: "day2_door_tension",
+          bgm: "night",
+          speaker: "如月綾人",
+          text: "「……っ、返事しろよ……。\n……やべ、向こうもこっちの息遣いを聞いてる……！」"
+        },
+        {
+          dayLabel: "2日目・深夜",
+          slot: "day2_room_midnight",
+          bgm: "night",
+          speaker: "",
+          text: "ドアから一歩下がり、深夜の自室で静まり返った闇を見つめる。\n声を出したことで、かえってこちらが「そこにいる」と気づかれたような感覚が消えない。"
+        },
+        {
+          dayLabel: "2日目・深夜",
+          slot: "day2_room_midnight",
+          bgm: "night",
+          speaker: "如月綾人",
+          text: "「……あの気配、人間のものとは思えなかった……。\nそれに、昼間あんなに何食わぬ顔をしていた黒川さんも、何か隠してるんじゃないのか……？」"
+        },
+        {
+          dayLabel: "2日目・深夜",
+          slot: "day2_room_midnight",
+          bgm: "night",
+          speaker: "",
+          text: "正体不明の現象への恐怖と、黒川宗佑に対する拭えない不信感。\n二つの影が重なるように頭の中で渦巻き、朝が来るまで眠れそうにない。"
+        }
+      ],
+      d2_c3: [
+        {
+          dayLabel: "2日目・深夜",
+          slot: "futon_dark",
+          bgm: "night",
+          blackout: true,
+          fx: { se: "heartbeat" },
+          speaker: "",
+          text: "布団を頭まで引き上げ、声を殺して息を潜めた。\n自分の鼓動だけが耳の奥で大きく響いている。"
+        },
+        {
+          dayLabel: "2日目・深夜",
+          slot: "futon_dark",
+          bgm: "night",
+          blackout: true,
+          speaker: "如月綾人",
+          text: "「……頼む、通り過ぎてくれ……何も聞こえない、寝る……っ」"
+        },
+        {
+          dayLabel: "2日目・深夜",
+          slot: "day2_doorknob_shake",
+          bgm: "night",
+          fx: { se: "rattle", shake: "heavy" },
+          alertDelta: 3,
+          speaker: "",
+          text: "少しだけ肩の力を抜いた、その数分後——。\nガチャッ、ガチャガチャガチャッ！！\n金属のドアノブが乱暴に回され、激しく揺さぶられた。"
+        },
+        {
+          dayLabel: "2日目・深夜",
+          slot: "day2_doorknob_shake",
+          bgm: "night",
+          speaker: "如月綾人",
+          text: "「……っ、うわっ……！？ 鍵、鍵かかってるよな……っ！？」"
+        },
+        {
+          dayLabel: "2日目・深夜",
+          slot: "futon_dark",
+          bgm: "night",
+          blackout: true,
+          speaker: "",
+          text: "ドアの揺れが収まったあとも、深夜の自室で布団を被ったまま身動きがとれない。\n鍵を回そうとしていたあの力強さは、単なるイタズラや風とは思えなかった。"
+        },
+        {
+          dayLabel: "2日目・深夜",
+          slot: "futon_dark",
+          bgm: "night",
+          blackout: true,
+          speaker: "如月綾人",
+          text: "「……なんで俺の部屋のドアノブをあんなに揺らしたんだ……。\n……黒川さんは合鍵だって持ってるはずなのに、一体何を知ってるんだ……？」"
+        },
+        {
+          dayLabel: "2日目・深夜",
+          slot: "futon_dark",
+          bgm: "night",
+          blackout: true,
+          speaker: "",
+          text: "部屋に潜む怪異の正体への疑問と、管理人・黒川宗佑への疑念が胸の中で膨らんでいく。\n重苦しい沈黙の中、時計の針だけがゆっくりと進んだ。"
+        }
+      ]
+    };
+
+    const DAY3_EXPLORE_OPTIONS = [
+      { id: "exp_entrance", label: "① 1階エントランスの集合ポスト・掲示板" },
+      { id: "exp_202", label: "② 202号室のドア周り・廊下の気配" },
+      { id: "exp_trash", label: "③ ゴミ捨て場・共用スペースの残り物" }
+    ];
+
+    const DAY3_EXPLORE_EVENTS = {
+      exp_entrance: {
+        clueName: "掲示板の剥がれかけたメモ（七日目の節目と202号室への警告）",
+        nodes: [
+          {
+            dayLabel: "3日目・昼",
+            slot: "day3_entrance",
+            bgm: "day",
+            speaker: "",
+            text: "1階エントランスへ降り、錆びた集合ポストと色褪せて剥がれかけた掲示板の張り紙を確認する。\n古い「不審者注意」「夜間の騒音について」といった紙の端に、ボールペンで走り書きされた小さなメモ跡が見つかった。『202のドアには近づくな』『七日目に満ちる』といった文字が薄く残っている。"
+          },
+          {
+            dayLabel: "3日目・昼",
+            slot: "day3_entrance",
+            bgm: "day",
+            speaker: "如月綾人",
+            text: "「……随分前から、こういう張り紙だらけだな。……『七日目に満ちる』ってなんだよ、これ。あいつが言ってた七日目の話と繋がってるのか……？」"
+          },
+          {
+            dayLabel: "3日目・昼",
+            slot: "day3_entrance",
+            bgm: "day",
+            fx: { se: "metal" },
+            speaker: "",
+            text: "【手がかり獲得：掲示板の剥がれかけたメモ（七日目の節目と202号室への警告）】"
+          }
+        ]
+      },
+      exp_202: {
+        clueName: "202号室の不自然な封鎖跡と冷気",
+        nodes: [
+          {
+            dayLabel: "3日目・昼",
+            slot: "day3_room202",
+            bgm: "day",
+            speaker: "",
+            text: "隣の202号室に近づいてみる。表札はなく、郵便受けの隙間もテープか何かで塞がれたような跡がある。\nドアの縁からは、昼間なのにわずかに湿った冷気と、どこか鉄錆びや古い薬品・埃が混ざったような独特の匂いが漂う。"
+          },
+          {
+            dayLabel: "3日目・昼",
+            slot: "day3_room202",
+            bgm: "day",
+            speaker: "如月綾人",
+            text: "「……空き部屋って割には、なんか空気が重いな。ドアの隙間、塞がれてるのか……？ 誰か閉じ込めてるわけじゃないだろうけど、気味が悪いな」"
+          },
+          {
+            dayLabel: "3日目・昼",
+            slot: "day3_room202",
+            bgm: "day",
+            fx: { se: "heartbeat" },
+            speaker: "",
+            text: "【手がかり獲得：202号室の不自然な封鎖跡と冷気】"
+          }
+        ]
+      },
+      exp_trash: {
+        clueName: "共用部に残された古い痕跡",
+        nodes: [
+          {
+            dayLabel: "3日目・昼",
+            slot: "day3_trash",
+            bgm: "day",
+            speaker: "",
+            text: "共用スペースやゴミ置き場周辺を確認すると、黒川が管理している割に、妙に古びたビニール袋や、破れた書類の切れ端、金属片のようなものが目に入る。"
+          },
+          {
+            dayLabel: "3日目・昼",
+            slot: "day3_trash",
+            bgm: "day",
+            speaker: "如月綾人",
+            text: "「……管理人さん、昼間はあんなにキッチリしてるのに、こういうところは妙に雑だな。……いや、隠す気がないのか、それとも……」"
+          },
+          {
+            dayLabel: "3日目・昼",
+            slot: "day3_trash",
+            bgm: "day",
+            fx: { se: "metal" },
+            speaker: "",
+            text: "【手がかり獲得：共用部に残された古い痕跡】"
+          }
+        ]
+      }
+    };
+
+    const DAY3_AFTERNOON_TO_NIGHT = [
+      {
+        dayLabel: "3日目・夕方",
+        slot: "day3_wall_stain",
+        bgm: "night",
+        fx: { se: "fluorescent" },
+        speaker: "",
+        text: "調査を終えて203号室へ戻り、ふと202号室と接する壁に目をやった瞬間——足が止まった。\n1日目に見たときよりも、黒ずんだシミが明らかに広がっている。金欠で今すぐ部屋を変えることもできず、気づけばこの部屋の空気にも引き寄せられている気がする。"
+      },
+      {
+        dayLabel: "3日目・夕方",
+        slot: "day3_wall_stain",
+        bgm: "night",
+        speaker: "如月綾人",
+        text: "「……おい、嘘だろ。このシミ、昨日より広がってないか……？ 水漏れにしては、乾いてるように見えるし……」"
+      },
+      {
+        dayLabel: "3日目・夕方",
+        slot: "day3_wall_stain",
+        bgm: "night",
+        speaker: "如月綾人",
+        text: "「……『古木』の噂って、まさかこういうことかよ。……まだ決めつけるな、まずは落ち着け、俺」"
+      },
+      {
+        dayLabel: "3日目・深夜",
+        slot: "room_night",
+        bgm: "night",
+        fx: { se: "wall_drone", shake: "light" },
+        speaker: "",
+        text: "深夜、部屋が冷え込む頃。\n隣の202号室から、今度は壁を叩く音だけでなく、何かが這うような音や、複数の気配が重なり合うような不穏な響きが聞こえてくる。\nさらに、ドアスコープの方からも妙な冷気が漂う。"
+      },
+      {
+        dayLabel: "3日目・深夜",
+        slot: "room_night",
+        bgm: "night",
+        speaker: "如月綾人",
+        text: "「……また始まったかよ。隣、本当に誰もいないのか……？ 声が……重なって聞こえる気がする……」",
+        choices: [
+          { label: "① ドアスコープを覗いて、廊下の様子を見る", branchKey: "d3_n1" },
+          { label: "② 202号室側の壁に近づき、気配を探る", branchKey: "d3_n2" },
+          { label: "③ 部屋の電気をつけたまま、ドアと壁から離れて様子を見る", branchKey: "d3_n3" }
+        ]
+      }
+    ];
+
+    const DAY3_NIGHT_BRANCHES = {
+      d3_n1: [
+        {
+          dayLabel: "3日目・深夜",
+          slot: "peephole_view",
+          bgm: "night",
+          peephole: true,
+          fx: { se: "metal", shake: "light" },
+          alertDelta: 2,
+          speaker: "",
+          text: "レンズ越しに廊下を見ると、人影はないものの、廊下の奥の照明がチカチカと明滅し、壁や床の影がゆらりと歪んで見える。\n何かが「こちらをうかがっている」気配が濃い。"
+        },
+        {
+          dayLabel: "3日目・深夜",
+          slot: "peephole_view",
+          bgm: "night",
+          peephole: true,
+          speaker: "如月綾人",
+          text: "「……誰もいねえのに、なんで影が揺れるんだよ……。こっちを見てる……気がするな、これ」"
+        }
+      ],
+      d3_n2: [
+        {
+          dayLabel: "3日目・深夜",
+          slot: "day3_wall_stain",
+          bgm: "night",
+          fx: { se: "wall_drone", shake: "heavy" },
+          alertDelta: 3,
+          speaker: "",
+          text: "壁に近づくと、黒ずんだシミのすぐ向こうから、ザラついた呼吸音や、何かが壁を撫でるような気配が伝わる。\n下手に刺激すると危ないと感じ、思わず一歩後ろへ下がった。"
+        },
+        {
+          dayLabel: "3日目・深夜",
+          slot: "day3_wall_stain",
+          bgm: "night",
+          speaker: "如月綾人",
+          text: "「……っ、壁の向こうに、何かいる。これ、絶対『人間』じゃない……。近づきすぎた、離れろ……！」"
+        }
+      ],
+      d3_n3: [
+        {
+          dayLabel: "3日目・深夜",
+          slot: "day3_room_lit",
+          bgm: "night",
+          fx: { se: "fluorescent" },
+          speaker: "",
+          text: "闇に飲まれないように部屋の電気をつけたまま、壁からもドアからも距離をとって座り込む。\n物音や気配は続くものの、白い蛍光灯の光の下では、直接的な恐怖の直撃は少しだけ抑えられた。"
+        },
+        {
+          dayLabel: "3日目・深夜",
+          slot: "day3_room_lit",
+          bgm: "night",
+          speaker: "如月綾人",
+          text: "「……電気つけっぱなしじゃ電気代がもったいないとか、そんなこと言ってる場合じゃねえな……。とりあえず、今は動かない方がいい」"
+        }
+      ]
+    };
+
+    const DAY4_INTRO = [
+      {
+        dayLabel: "4日目・昼",
+        slot: "day2_kurokawa_talk",
+        bgm: "day",
+        speaker: "",
+        text: "3日目の調査と夜の異変を経たあと、廊下で管理人の黒川宗佑と鉢合わせる。\nいつものように丁寧で穏やかな笑顔を向けられるが、俺の目にはそれが妙に張り付いた仮面のように映り始めていた。"
+      },
+      {
+        dayLabel: "4日目・昼",
+        slot: "day2_kurokawa_talk",
+        bgm: "day",
+        speaker: "黒川宗佑",
+        text: "「おや、如月さん。お出かけですか？ 最近は夜、よく眠れていますか？」"
+      },
+      {
+        dayLabel: "4日目・昼",
+        slot: "day2_kurokawa_talk",
+        bgm: "day",
+        speaker: "如月綾人",
+        text: "「……まあ、ボロアパートにしては刺激的で退屈しないですよ。……ところで黒川さん、隣の202号室って、本当にずっと空き部屋なんですか？ なんか、昼間でも妙な気配とか……いや、何でもないです」"
+      },
+      {
+        dayLabel: "4日目・昼",
+        slot: "day2_kurokawa_talk",
+        bgm: "day",
+        speaker: "黒川宗佑",
+        text: "「ふふっ、202号室ですか。あそこは『特別な場所』ですから、あまり気にされない方がいいですよ。……それに如月さんは、この建物にとてもよく馴染んでいます。七日目の節目まで、すぐに落ち着きますよ」"
+      },
+      {
+        dayLabel: "4日目・昼",
+        slot: "day2_kurokawa_talk",
+        bgm: "day",
+        speaker: "如月綾人",
+        text: "「……『七日目の節目』とか、また妙なことを言うな。……まあ、黒川さんがそう言うなら、そういうことにしておきますよ」"
+      },
+      {
+        dayLabel: "4日目・昼",
+        slot: "day2_kurokawa_talk",
+        bgm: "day",
+        fx: { se: "tinnitus" },
+        speaker: "",
+        text: "黒川は「何かあれば、いつでも」と穏やかに言い残して立ち去る。\nその背中を見送りながら、管理人というより何かを見張っている番人のような冷たい圧力を感じた。"
+      },
+      {
+        dayLabel: "4日目・昼",
+        slot: "day2_kurokawa_talk",
+        bgm: "day",
+        speaker: "如月綾人",
+        text: "「……なんだよ、今の言い回し。……『古木』の噂といい、あの男の笑顔といい、皮肉の一つでも言いたくなるが……笑えねえな、これ」"
+      },
+      {
+        dayLabel: "4日目・夕方",
+        slot: "day3_wall_stain",
+        bgm: "night",
+        speaker: "",
+        text: "部屋に戻って202号室側の壁に目をやると、黒ずんだシミはさらに輪郭が濃くなり、何かが染み出すような不気味さを帯びている。\n金欠の事情も、元恋人が残した「古木」の引っかかりも重なり、気づけばここから抜け出すタイミングを逃したまま部屋に引き寄せられている気がする。"
+      },
+      {
+        dayLabel: "4日目・夕方",
+        slot: "day3_wall_stain",
+        bgm: "night",
+        speaker: "如月綾人",
+        text: "「……安さに釣られただけのはずなのに、なんでこんなところに引き寄せられたんだ……。……いや、考えすぎだ。七日目までやり過ごせば、何か見えてくるだろ」"
+      },
+      {
+        dayLabel: "4日目・深夜",
+        slot: "room_night",
+        bgm: "night",
+        fx: { se: "wall_drone", shake: "light" },
+        speaker: "",
+        text: "深夜、部屋が冷え込む頃。\n202号室側の壁から低い振動が伝わり、やがて玄関のドアのすぐ外で衣擦れの音と、誰かがじっと立っている気配がする。\nノックもチャイムもないのに、ドアの向こうに「何か」がいる。"
+      },
+      {
+        dayLabel: "4日目・深夜",
+        slot: "room_night",
+        bgm: "night",
+        speaker: "如月綾人",
+        text: "「……またかよ。音も立てずに立ってやがる……。……黒川さんか？ それとも……」",
+        choices: [
+          { label: "① ドアスコープを覗いて、外を確かめる", branchKey: "d4_c1" },
+          { label: "② ドア越しに「黒川さんですか？」と声をかける", branchKey: "d4_c2" },
+          { label: "③ 電気を消して、壁からもドアからも離れて息を潜める", branchKey: "d4_c3" }
+        ]
+      }
+    ];
+
+    const DAY4_BRANCHES = {
+      d4_c1: [
+        {
+          dayLabel: "4日目・深夜",
+          slot: "day4_peephole_shadow",
+          bgm: "night",
+          peephole: true,
+          fx: { se: "metal", shake: "light" },
+          alertDelta: 2,
+          speaker: "",
+          text: "レンズを覗くと、薄暗い廊下に黒い影が立っている。\n顔ははっきり見えないが、こちらを真っ直ぐ見つめていることだけはわかる。\nふと、影の輪郭が人間離れした細さや揺らぎを見せ、思わず息を呑んだ。"
+        },
+        {
+          dayLabel: "4日目・深夜",
+          slot: "day4_peephole_shadow",
+          bgm: "night",
+          peephole: true,
+          speaker: "如月綾人",
+          text: "「……っ、見られてる。……おい、誰だそこ。……人か、それとも……」"
+        }
+      ],
+      d4_c2: [
+        {
+          dayLabel: "4日目・深夜",
+          slot: "day2_door_tension",
+          bgm: "night",
+          fx: { se: "wall_drone", shake: "light" },
+          alertDelta: 2,
+          speaker: "",
+          text: "思い切って声をかけると、外で一瞬だけ動きが止まる。\nやがて、低い、どこか抑揚のない声で「……如月さん……まだ、そこにいるんですね……」と返ってきた。\n昼間の黒川の声に似ているようで、どこかこちらを試すような冷たさが混じっている。"
+        },
+        {
+          dayLabel: "4日目・深夜",
+          slot: "day2_door_tension",
+          bgm: "night",
+          speaker: "如月綾人",
+          text: "「……『まだ、そこにいるんですね』ってなんだよ、それ。……まるで俺が出ていくのを待ってるみたいな言い方しやがって……」"
+        }
+      ],
+      d4_c3: [
+        {
+          dayLabel: "4日目・深夜",
+          slot: "futon_dark",
+          bgm: "night",
+          blackout: true,
+          fx: { se: "heartbeat" },
+          speaker: "如月綾人",
+          text: "「……だめだ、出るな。こんな時間に妙な気配があるのに、安易に開けるもんじゃない……」"
+        },
+        {
+          dayLabel: "4日目・深夜",
+          slot: "futon_dark",
+          bgm: "night",
+          blackout: true,
+          speaker: "",
+          text: "照明を落とし、壁からもドアからも距離をとってじっと待つ。\nドアの外の気配はゆっくりと202号室の方へ流れていくように感じられた。直接の接触は避けられた。"
+        },
+        {
+          dayLabel: "4日目・深夜",
+          slot: "futon_dark",
+          bgm: "night",
+          blackout: true,
+          speaker: "如月綾人",
+          text: "「……隣へ行ったのか……？ クソ、いちいち心臓を削りに来るなよ……」"
+        },
+        {
+          dayLabel: "4日目・回想",
+          slot: "hallway_day",
+          bgm: "memory",
+          memory: true,
+          speaker: "",
+          text: "暗闇の中で息を整えていると、ふいにあの時の記憶が蘇る。\nいなくなる前、元恋人が妙に真剣な顔で口にしていた言葉——。"
+        },
+        {
+          dayLabel: "4日目・回想",
+          slot: "hallway_day",
+          bgm: "memory",
+          memory: true,
+          speaker: "元恋人（回想）",
+          text: "「『古木』の近くは、鍵をかけたつもりでも境界が薄くなるんだよ、綾人。……もし『番人』が笑って近づいてきたら、絶対に目を逸らしちゃダメだからね……」"
+        },
+        {
+          dayLabel: "4日目・深夜",
+          slot: "futon_dark",
+          bgm: "night",
+          blackout: true,
+          fx: { se: "heartbeat" },
+          speaker: "如月綾人",
+          text: "「……っ、なんだよ、急にそんなこと思い出しやがって……。……『番人』って、まさか……」"
+        },
+        {
+          dayLabel: "4日目・深夜",
+          slot: "futon_dark",
+          bgm: "night",
+          blackout: true,
+          speaker: "",
+          text: "あのときはただの変な噂や寝言だと思って聞き流していた言葉が、今の黒川の顔や202号室の気配と嫌な形で重なり、背筋を冷たいものが駆け抜けた。"
+        }
+      ]
+    };
+
+    const DAY5_INTRO = [
+      {
+        dayLabel: "5日目・昼",
+        slot: "hallway_day",
+        bgm: "day",
+        speaker: "",
+        text: "5日目の昼。203号室を出た俺の目に、隣の202号室のドアのわずかな異変が飛び込む。\n塞いでいたはずの隙間から、かすかに黒い何かが滲み出しているように見える——。"
+      },
+      {
+        dayLabel: "5日目・昼",
+        slot: "day3_room202",
+        bgm: "day",
+        speaker: "如月綾人",
+        text: "「……黒川さん。ここ、やっぱり空き部屋じゃないですよね？ なんか、ドアの隙間から妙な匂いと気配が……」"
+      },
+      {
+        dayLabel: "5日目・昼",
+        slot: "day2_kurokawa_talk",
+        bgm: "day",
+        speaker: "黒川宗佑",
+        text: "「……おや。如月さんには、見えてしまうのですね。……202号室は『境界』の向こう側と繋がっています。あそこは、人が足を踏み入れていい場所ではありません」"
+      },
+      {
+        dayLabel: "5日目・昼",
+        slot: "day2_kurokawa_talk",
+        bgm: "day",
+        speaker: "如月綾人",
+        text: "「……境界、ってなんですか。あんた、管理人っていうより……まるで何かを飼ってるみたいな言い方しますね」"
+      },
+      {
+        dayLabel: "5日目・昼",
+        slot: "day2_kurokawa_talk",
+        bgm: "day",
+        speaker: "黒川宗佑",
+        text: "「飼っている、のではありません。……共にある、のですよ。私と、あの中の『何か』はね。……七日目の節目が来れば、如月さんもわかります。あなたがここへ来た理由も」"
+      },
+      {
+        dayLabel: "5日目・昼",
+        slot: "day2_kurokawa_talk",
+        bgm: "day",
+        fx: { se: "heartbeat", shake: "light" },
+        speaker: "",
+        text: "黒川はそれだけ言うと、静かに階段を降りていく。\n俺の背中に冷たい汗が伝う。"
+      },
+      {
+        dayLabel: "5日目・昼",
+        slot: "day2_kurokawa_talk",
+        bgm: "day",
+        speaker: "如月綾人",
+        text: "「……『ここへ来た理由』かよ。……皮肉も出ねえな、おい。……待てよ、あの言い方……」"
+      },
+      {
+        dayLabel: "5日目・夕方",
+        slot: "day3_wall_stain",
+        bgm: "night",
+        speaker: "",
+        text: "部屋に戻ると、壁の黒ずんだシミがさらに広がっている。\n金欠で今すぐ別の場所へ移る余裕もないし、元恋人が残した「古木」の引っかかりも中途半端なまま逃げたくない——。"
+      },
+      {
+        dayLabel: "5日目・夕方",
+        slot: "day3_wall_stain",
+        bgm: "night",
+        speaker: "如月綾人",
+        text: "「……これ、ただの汚れじゃねえな。じわじわ広がってやがる。……金欠で今すぐ別の場所へ移る余裕もないし、あいつが残した『古木』の引っかかりも中途半端なまま逃げたくねえ……クソ、あと2日、なんとか持ちこたえるしかねえか」"
+      },
+      {
+        dayLabel: "5日目・回想",
+        slot: "day3_wall_stain",
+        bgm: "memory",
+        memory: true,
+        speaker: "",
+        text: "薄暗がりの中でシミを見つめていると、ふと消えた元恋人の声が頭の中で響く。"
+      },
+      {
+        dayLabel: "5日目・回想",
+        slot: "day3_wall_stain",
+        bgm: "memory",
+        memory: true,
+        speaker: "元恋人（回想）",
+        text: "「あそこはね、ただ人が住む場所じゃないんだって。……何かと何かがくっついちゃって、離れられなくなった『入れ物』みたいなものらしいよ」"
+      },
+      {
+        dayLabel: "5日目・夕方",
+        slot: "day3_wall_stain",
+        bgm: "night",
+        speaker: "如月綾人",
+        text: "「……『入れ物』……。……まさか、202号室のことか……？ 昔、あいつが言ってたのって……」"
+      },
+      {
+        dayLabel: "5日目・夕方",
+        slot: "day3_wall_stain",
+        bgm: "night",
+        speaker: "如月綾人",
+        text: "「……あいつが残した『入れ物』って言葉と、黒川さんの話と、隣の気配。……嫌な点と点が繋がりやがったな、クソ……」"
+      },
+      {
+        dayLabel: "5日目・深夜",
+        slot: "room_night",
+        bgm: "night",
+        fx: { se: "wall_drone", shake: "light" },
+        speaker: "",
+        text: "深夜、部屋全体を重たい冷気が包む。\n202号室側の壁から低い振動が響き、やがて玄関のドアの前で、黒川宗佑ではない「何か」が蠢く気配がする。"
+      },
+      {
+        dayLabel: "5日目・深夜",
+        slot: "room_night",
+        bgm: "night",
+        speaker: "如月綾人",
+        text: "「……っ、なんだ、この気配……！ 黒川さんじゃない……ドアの向こうに、何かいる……っ！」",
+        choices: [
+          { label: "① ドアスコープを覗き続け、相手の正体を見極める", branchKey: "d5_c1" },
+          { label: "② ドアから離れ、部屋の中で物音を立てずに身を隠す", branchKey: "d5_c2" },
+          { label: "③ 意を決して、ドア越しに「何が目当てだ！」と声を荒げる", branchKey: "d5_c3" }
+        ]
+      }
+    ];
+
+    const DAY5_BRANCHES = {
+      d5_c1: [
+        {
+          dayLabel: "5日目・深夜",
+          slot: "day5_peephole_aberration",
+          bgm: "night",
+          peephole: true,
+          fx: { se: "wall_drone", shake: "heavy" },
+          alertDelta: 3,
+          speaker: "",
+          text: "ドアスコープの向こうに、人間とは思えない歪んだ影が迫っている。\n震える目でレンズを覗き込むと、廊下の闇の中で複数の何かが絡み合ったような異形の影がじっとこちらを見据えている。目が合うか合わないかの瞬間、レンズの向こうで影がゆらりと揺れ、思わず息を呑む。"
+        },
+        {
+          dayLabel: "5日目・回想",
+          slot: "day5_peephole_aberration",
+          bgm: "memory",
+          peephole: true,
+          memory: true,
+          speaker: "元恋人（回想）",
+          text: "「……もし『番人』が笑って近づいてきたら、絶対に目を逸らしちゃダメだからね……」"
+        },
+        {
+          dayLabel: "5日目・深夜",
+          slot: "day5_peephole_aberration",
+          bgm: "night",
+          peephole: true,
+          speaker: "如月綾人",
+          text: "「……っ、な、なんだあれ……！ こんなの、人間じゃねえ……っ！ ……クソ、目、逸らすなよ……いや、見ちゃダメだ、これ……っ！」"
+        }
+      ],
+      d5_c2: [
+        {
+          dayLabel: "5日目・深夜",
+          slot: "futon_dark",
+          bgm: "night",
+          blackout: true,
+          fx: { se: "heartbeat" },
+          speaker: "",
+          text: "覗き続ける危険を感じて、ドアから静かに後ろへ下がる。\n暗闇の中で息を殺していると、ドアの外の異形の気配がわずかに揺れ、やがて202号室の方へと引いていく。"
+        },
+        {
+          dayLabel: "5日目・回想",
+          slot: "futon_dark",
+          bgm: "memory",
+          blackout: true,
+          memory: true,
+          speaker: "元恋人（回想）",
+          text: "「……気配を立てると向こうに気づかれるよ。静かにやり過ごすしかない時もあるんだから」"
+        },
+        {
+          dayLabel: "5日目・深夜",
+          slot: "futon_dark",
+          bgm: "night",
+          blackout: true,
+          speaker: "如月綾人",
+          text: "「……『気配を立てるな』かよ……っ。……とにかく、今は助かった……のか？」"
+        }
+      ],
+      d5_c3: [
+        {
+          dayLabel: "5日目・深夜",
+          slot: "day5_door_shout",
+          bgm: "night",
+          fx: { se: "shock", shake: "light" },
+          speaker: "如月綾人",
+          text: "「……おい、何が目当てだ！ こんな夜中に人の家の前で……っ！」"
+        },
+        {
+          dayLabel: "5日目・深夜",
+          slot: "day5_door_shout",
+          bgm: "night",
+          fx: { se: "wall_drone", shake: "heavy" },
+          alertDelta: 3,
+          speaker: "",
+          text: "一瞬、外がピタリと静まり返ったあと、ドアの向こうから低い、何かを引きずるような音と、冷たい気配が俺の方に押し寄せる。"
+        },
+        {
+          dayLabel: "5日目・深夜",
+          slot: "day5_door_shout",
+          bgm: "night",
+          speaker: "如月綾人",
+          text: "「……っ、やべ、反応しやがった……！ 冗談じゃねえ、これ、マジでヤバいやつだ……！」"
+        }
+      ]
+    };
+
+    const DAY6_INTRO = [
+      {
+        dayLabel: "6日目・昼",
+        slot: "day6_kurokawa_cold",
+        bgm: "day",
+        speaker: "",
+        text: "6日目の昼。廊下で管理人の黒川宗佑と鉢合わせる。\nいつものように穏やかな微笑みを浮かべているが、目の奥にどこか「焦燥」や「試すような冷たさ」が滲み始めているのを俺は見逃さない。"
+      },
+      {
+        dayLabel: "6日目・昼",
+        slot: "day6_kurokawa_cold",
+        bgm: "day",
+        speaker: "如月綾人",
+        text: "「……おはようございます、黒川さん。昨日も隣が賑やかでしたけど、あんたが言う『特別な場所』ってのは、ずいぶん騒がしいんですね」"
+      },
+      {
+        dayLabel: "6日目・昼",
+        slot: "day6_kurokawa_cold",
+        bgm: "day",
+        speaker: "黒川宗佑",
+        text: "「……如月さん。あなたはもう、気づき始めていますね。……202号室にあったものも、この建物が『古木』と呼ばれてきた理由も」"
+      },
+      {
+        dayLabel: "6日目・昼",
+        slot: "day6_kurokawa_cold",
+        bgm: "day",
+        speaker: "如月綾人",
+        text: "「……はぐらかすなよ。消えたあいつが残した『古木』や『番人』の話……あんた、全部知ってるんだろう？」"
+      },
+      {
+        dayLabel: "6日目・昼",
+        slot: "day6_kurokawa_cold",
+        bgm: "day",
+        speaker: "黒川宗佑",
+        text: "「知っているも何も、私が守っているのですよ。……共にある者同士、離れられないようにね。……七日目の節目が来れば、如月さんもすべてがわかります」"
+      },
+      {
+        dayLabel: "6日目・昼",
+        slot: "day6_kurokawa_cold",
+        bgm: "day",
+        fx: { se: "tinnitus" },
+        speaker: "",
+        text: "黒川はそれだけ言うと、ふいと視線を外し、どこか急ぐように階段を下りていく。\n耳鳴りのような高音とともに、俺の心臓が「ドクン」と重く跳ねた。"
+      },
+      {
+        dayLabel: "6日目・昼",
+        slot: "day6_kurokawa_cold",
+        bgm: "day",
+        fx: { se: "heartbeat" },
+        speaker: "如月綾人",
+        text: "「……『七日目の節目』かよ。……まるで、俺が明日までここにいるのが当たり前みたいな言い方しやがる……」"
+      },
+      {
+        dayLabel: "6日目・夕方",
+        slot: "day6_wall_afterimage",
+        bgm: "night",
+        speaker: "",
+        text: "夕方から夜前の薄暗がりの中、203号室に戻った俺が202号室側の壁を見ると、黒ずんだシミはもはや単なる汚れではない。\n輪郭がゆらりと滲み、人の横顔や伸ばしかけた手のような残像が壁の奥から浮かび上がっている。"
+      },
+      {
+        dayLabel: "6日目・夕方",
+        slot: "day6_wall_afterimage",
+        bgm: "night",
+        fx: { se: "heartbeat", shake: "light" },
+        speaker: "如月綾人",
+        text: "「……っ、嘘だろ、これ……！ シミじゃねえ……！ なんか、形になってやがる……！」"
+      },
+      {
+        dayLabel: "6日目・回想",
+        slot: "day6_wall_afterimage",
+        bgm: "memory",
+        memory: true,
+        speaker: "",
+        text: "ゾッとして息を呑む俺の頭の中で、ふいに元恋人の声が響く。"
+      },
+      {
+        dayLabel: "6日目・回想",
+        slot: "day6_wall_afterimage",
+        bgm: "memory",
+        memory: true,
+        speaker: "元恋人（回想）",
+        text: "「あそこはね、ただ人が住む場所じゃないんだって。……何かと何かがくっついちゃって、離れられなくなった『入れ物』みたいなものらしいよ」"
+      },
+      {
+        dayLabel: "6日目・夕方",
+        slot: "day6_wall_afterimage",
+        bgm: "night",
+        fx: { se: "wall_drone" },
+        speaker: "",
+        text: "だがその声の余韻が消えきらないうちに、壁の向こう——いや、部屋の内側から、同じような掠れた息遣いと低い声が重なって聞こえてくる。\n過去の記憶なのか、今この部屋で鳴っている声なのか、境界が曖昧になっていく。"
+      },
+      {
+        dayLabel: "6日目・夕方",
+        slot: "day6_wall_afterimage",
+        bgm: "night",
+        speaker: "如月綾人",
+        text: "「……っ、待てよ……！ 今のは、あいつの声か……？ いや、壁の向こうから……っ！？」"
+      },
+      {
+        dayLabel: "6日目・夕方",
+        slot: "day6_wall_afterimage",
+        bgm: "night",
+        speaker: "如月綾人",
+        text: "「……クソ、頭がおかしくなりそうだが、幻聴じゃねえ……！ 202号室と、この部屋が……繋がり始めてるのか……！？」"
+      },
+      {
+        dayLabel: "6日目・深夜",
+        slot: "day6_behind_kurokawa",
+        bgm: "night",
+        fx: { se: "fluorescent", shake: "light" },
+        speaker: "",
+        text: "深夜。部屋の蛍光灯がジッと鳴ったかと思うと、一瞬プツリと明かりが落ち、再びついたときには空気の重さと影の落ち方が変わっている。\n冷蔵庫や時計の小さな音さえ不規則に歪み、見慣れた自分の部屋が「安心できる場所」ではなくなっていく。"
+      },
+      {
+        dayLabel: "6日目・深夜",
+        slot: "day6_behind_kurokawa",
+        bgm: "night",
+        fx: { se: "wall_drone", shake: "heavy" },
+        speaker: "",
+        text: "さらに、ドアや壁だけでなく、まるで黒川宗佑がすぐ後ろに立っているかのような冷たい気配と、張り付いたような笑みの気配が俺の背筋を撫でる。"
+      },
+      {
+        dayLabel: "6日目・深夜",
+        slot: "day6_behind_kurokawa",
+        bgm: "night",
+        speaker: "如月綾人",
+        text: "「……っ、うわっ……！ なんだよ、この空気……！ 後ろに……誰かいるのか……っ！？」",
+        choices: [
+          { label: "① 逃げずに気配の正体を見据え、ドアや壁の向こうを確かめる", branchKey: "d6_c1" },
+          { label: "② 部屋の中で息を潜め、やり過ごしながら次の手を考える", branchKey: "d6_c2" },
+          { label: "③ 壁の異形と黒川宗佑の気配に向かって声をぶつける", branchKey: "d6_c3" }
+        ]
+      }
+    ];
+
+    const DAY6_BRANCHES = {
+      d6_c1: [
+        {
+          dayLabel: "6日目・深夜",
+          slot: "day5_peephole_aberration",
+          bgm: "night",
+          peephole: true,
+          fx: { se: "shock", shake: "heavy" },
+          alertDelta: 3,
+          speaker: "",
+          text: "後ろを振り返りたい衝動と恐怖を押し殺し、俺は目を逸らさずに気配の向こうを見据える。\n闇の中で蠢く異形の輪郭と、その奥に重なる黒川の「番人」としての冷たい気配、そして壁の残像がはっきりと浮かび上がる。"
+        },
+        {
+          dayLabel: "6日目・回想",
+          slot: "day5_peephole_aberration",
+          bgm: "memory",
+          peephole: true,
+          memory: true,
+          speaker: "元恋人（回想）",
+          text: "「……もし『番人』が笑って近づいてきたら、絶対に目を逸らしちゃダメだからね……」"
+        },
+        {
+          dayLabel: "6日目・深夜",
+          slot: "day5_peephole_aberration",
+          bgm: "night",
+          peephole: true,
+          speaker: "如月綾人",
+          text: "「……っ、見えた……！ これが、202号室と『番人』の正体か……！ ……クソ、目が離せねえ……」"
+        },
+        {
+          dayLabel: "6日目・深夜",
+          slot: "day2_room_midnight",
+          bgm: "night",
+          fx: { se: "heartbeat" },
+          speaker: "",
+          text: "どれくらいの間、息を詰めて睨み合っていただろうか。\n夜明け前のわずかな気配が差し始めた瞬間、レンズの向こうの影と背後の冷たい圧力が、霧が引くようにゆっくりと遠のいていく。"
+        },
+        {
+          dayLabel: "6日目・深夜",
+          slot: "day2_room_midnight",
+          bgm: "night",
+          speaker: "如月綾人",
+          text: "「……はぁ、はぁ……消えた、のか……？ 冗談じゃねえ、あんなもん見ちまったら……目が焼き付いて離れねえよ……っ」"
+        }
+      ],
+      d6_c2: [
+        {
+          dayLabel: "6日目・深夜",
+          slot: "futon_dark",
+          bgm: "night",
+          blackout: true,
+          fx: { se: "heartbeat" },
+          speaker: "",
+          text: "ここで無理に動けば呑まれると判断した俺は、壁からもドアからも、そして背後の気配からも距離をとるように息を殺す。\n照明が揺れ、背後に冷たい圧が張り付いたまま時間が過ぎるが、俺はじっと耐え抜く。"
+        },
+        {
+          dayLabel: "6日目・深夜",
+          slot: "futon_dark",
+          bgm: "night",
+          blackout: true,
+          speaker: "如月綾人",
+          text: "「……今は耐えるしかない……。……ここで潰れたら、あいつが残した引っかかりも、俺の人生も終わりだ……」"
+        }
+      ],
+      d6_c3: [
+        {
+          dayLabel: "6日目・深夜",
+          slot: "day6_horror_kurokawa_stain",
+          bgm: "night",
+          fx: { se: "shock", shake: "light" },
+          speaker: "如月綾人",
+          text: "「……『共にある』だかなんだか知らねえが、俺まで勝手に巻き込まれる筋合いはねえんだよ……っ！」"
+        },
+        {
+          dayLabel: "6日目・深夜",
+          slot: "day6_horror_kurokawa_stain",
+          bgm: "night",
+          fx: { se: "wall_drone", shake: "heavy" },
+          alertDelta: 2,
+          speaker: "",
+          text: "壁に浮かび上がった黒川宗佑の異形と、部屋を包む冷たい気配に向かって、俺は壁の方を向き直して皮肉と意地を込めた声をぶつける。\n壁の異形がゆらりと蠢き、強い圧力が押し寄せるが、俺は目を逸らさずに踏みとどまる。"
+        },
+        {
+          dayLabel: "6日目・深夜",
+          slot: "day6_horror_kurokawa_stain",
+          bgm: "night",
+          speaker: "如月綾人",
+          text: "「……っ、うわっ……！ 壁のあいつ、反応しやがった……！ けど、ここで引くかよ……！」"
+        },
+        {
+          dayLabel: "6日目・深夜",
+          slot: "day2_room_midnight",
+          bgm: "night",
+          fx: { se: "heartbeat" },
+          speaker: "",
+          text: "自分の叫び声が薄暗い部屋に反響したあと、一瞬だけ音が吸い込まれるような重い静寂が落ちる。\n壁に浮かんでいた異形の輪郭がじわっと滲んで奥へ引っ込み、張り詰めていた空気がわずかに緩んだ。"
+        },
+        {
+          dayLabel: "6日目・深夜",
+          slot: "day2_room_midnight",
+          bgm: "night",
+          speaker: "如月綾人",
+          text: "「……はぁ、はぁ……喉がヒリつく……。おさまったのか、これ……？ ……だが、まだ終わっちゃいねえな……」"
+        }
+      ]
+    };
+
+    const DAY7_MAIN = [
+      {
+        dayLabel: "7日目・朝",
+        slot: "morning_room",
+        bgm: "none",
+        speaker: "如月綾人",
+        text: "「……やっと朝が来たか。長くて重い、6日目の夜だったな……。\n金欠も『安物買いの銭失い』っていう皮肉も、あいつが残した言葉も、部屋のヤバさも、黒川さんの冷たい目も——全部抱えたまま、最後の1日に踏み出すしかねえ」"
+      },
+      {
+        dayLabel: "7日目・朝",
+        slot: "morning_room",
+        bgm: "none",
+        speaker: "如月綾人",
+        text: "「……七日目の節目。……ここまで来たんだ、最後まで見届けてやるよ。……絶対に、生き延びてな」"
+      },
+      {
+        dayLabel: "7日目・昼",
+        slot: "day7_kurokawa_unmasked",
+        bgm: "day",
+        fx: { se: "heartbeat" },
+        speaker: "",
+        text: "7日目の昼。\n廊下へ出ると、そこに立っていた管理人の黒川宗佑は、もういつもの穏やかな微笑みの仮面をつけていなかった。\n冷たく淀んだ瞳が、真っ直ぐに俺を見据えている。"
+      },
+      {
+        dayLabel: "7日目・昼",
+        slot: "day7_kurokawa_unmasked",
+        bgm: "day",
+        speaker: "黒川宗佑",
+        text: "「……おはようございます、如月さん。ついに七日目ですね。\nもう、私が取り繕う必要もないでしょう。……202号室も、この『古木』の入れ物も、今夜で満ちます」"
+      },
+      {
+        dayLabel: "7日目・昼",
+        slot: "day7_kurokawa_unmasked",
+        bgm: "day",
+        speaker: "如月綾人",
+        text: "「……やっぱりな、黒川さん。あんたがこのアパートの『番人』ってわけか。\n消えたあいつが言ってた『古木の入れ物』も、隣の202号室も……全部、あんたが繋ぎ止めてるんだろ」"
+      },
+      {
+        dayLabel: "7日目・昼",
+        slot: "day7_kurokawa_unmasked",
+        bgm: "day",
+        speaker: "黒川宗佑",
+        text: "「繋ぎ止めているのではありません。……離れられない者たちが、ここで『共にある』だけですよ。\n今夜、境界が完全に開きます。……あなたがどう選ぶか、見届けさせてもらいましょう」"
+      },
+      {
+        dayLabel: "7日目・夕方",
+        slot: "day7_wall_dusk_full",
+        bgm: "night",
+        fx: { se: "wall_drone", shake: "light" },
+        speaker: "",
+        text: "夕方。203号室へ戻ると、202号室側の壁はもはや原型をとどめないほど黒ずんだシミと人の輪郭のような影に覆われていた。\n日が沈むにつれて、部屋そのものが202号室の「入れ物」とひとつに溶け合おうとしている。"
+      },
+      {
+        dayLabel: "7日目・夕方",
+        slot: "day7_wall_dusk_full",
+        bgm: "night",
+        speaker: "如月綾人",
+        text: "「……クソッ、壁一面が真っ黒じゃねえか……！\n今夜が最後の夜だ。……逃げるか、見届けるか、それとも抗うか……俺の腹は決まってる」"
+      },
+      {
+        dayLabel: "7日目・深夜",
+        slot: "day6_behind_kurokawa",
+        bgm: "night",
+        fx: { se: "wall_drone", shake: "heavy" },
+        speaker: "",
+        text: "そして7日目の深夜——時計の針が節目を超えた瞬間、203号室の空気が大きく軋んだ。\n壁の奥から這い出してくる無数の気配と、玄関の向こうに立つ黒川宗佑の冷たい圧力が、四方から俺を押し潰そうと迫ってくる。"
+      },
+      {
+        dayLabel: "7日目・深夜",
+        slot: "day6_behind_kurokawa",
+        bgm: "night",
+        speaker: "如月綾人",
+        text: "「……来たな、七日目の節目……！ ここからが、俺の最後の選択だ……！」",
+        choices: [
+          { label: "① 荷物を掴み、夜明けの光へ向かって玄関扉を押し開ける", finalChoice: "escape" },
+          { label: "② 202号室と『古木』の輪郭を見極め、この場所の真相を受け止める", finalChoice: "truth" },
+          { label: "③ 懐かしく甘い声に身を委ね、壁の闇とひとつになる", finalChoice: "erosion" },
+          { label: "④ 一歩も引かず、黒川と壁の異形を真っ直ぐに睨み返す", finalChoice: "defiance" }
+        ]
+      }
+    ];
+
+    const ENDINGS = {
+      A: [
+        {
+          dayLabel: "Ending A",
+          slot: "ending_a_morning",
+          bgm: "day",
+          speaker: "",
+          text: "ドアのロックを外し、冷たい鉄扉を力いっぱい押し開ける。\n背後の闇から伸びてくる気配を振り切り、俺は朝日が差し込み始めた2階の外廊下へと飛び出した。"
+        },
+        {
+          dayLabel: "Ending A",
+          slot: "ending_a_morning",
+          bgm: "day",
+          speaker: "如月綾人",
+          text: "「……はぁ、はぁ……出た……！ 外の空気だ……！\n『安物買いの銭失い』どころの騒ぎじゃなかったが……命まで置いていくわけにはいかねえんだよ」"
+        },
+        {
+          dayLabel: "Ending A",
+          slot: "ending_a_morning",
+          bgm: "day",
+          speaker: "",
+          text: "階段を降りて振り返ると、朝日を浴びた『コーポ古木』は、何事もなかったかのように静まり返っていた。\n消えた元恋人の言葉も、202号室の秘密も背後に残したまま、俺は新しい朝の中へと歩き出す。"
+        },
+        {
+          dayLabel: "Ending A【生還・脱出】",
+          slot: "ending_a_morning",
+          bgm: "none",
+          speaker: "",
+          text: "Ending A【生還・脱出】『夜明けの廊下を抜けて』\n—— 完 ——",
+          isEnd: true
+        }
+      ],
+      B: [
+        {
+          dayLabel: "Ending B",
+          slot: "ending_b_room202",
+          bgm: "day",
+          speaker: "",
+          text: "夜明けの薄青い光が差し込む廊下で、俺は閉ざされた202号室の扉の前に静かに立っていた。\nこの7日間で集めた断片と、幾度も肌で感じた異変のすべてが、ひとつの輪郭を結んでいる。"
+        },
+        {
+          dayLabel: "Ending B",
+          slot: "ending_b_room202",
+          bgm: "day",
+          speaker: "如月綾人",
+          text: "「……そうか。『古木』ってのは建物そのものじゃない。離れられなくなった記憶と想いを閉じ込める『入れ物』で、黒川さんはその境界が壊れないように見張る『番人』だったんだな……」"
+        },
+        {
+          dayLabel: "Ending B",
+          slot: "ending_b_room202",
+          bgm: "day",
+          speaker: "",
+          text: "飲み込まれることも、ただ目を背けて逃げ出すこともなく、俺はその真実を胸の奥に刻みつけた。\n202号室の扉はもう二度と開かない。けれど、その向こうにあるものの正体を、俺だけは確かに知っている。"
+        },
+        {
+          dayLabel: "Ending B【真相究明・刻印】",
+          slot: "ending_b_room202",
+          bgm: "none",
+          speaker: "",
+          text: "Ending B【真相究明・刻印】『古木の輪郭を知る者』\n—— 完 ——",
+          isEnd: true
+        }
+      ],
+      C: [
+        {
+          dayLabel: "Ending C",
+          slot: "ending_c_memory",
+          bgm: "memory",
+          memory: true,
+          speaker: "",
+          text: "ふと視界が温かな光に包まれる。\n懐かしい部屋の窓辺、穏やかに笑い合う元恋人との時間——ずっと取り戻したかったはずの優しい記憶が、すぐ目の前に広がっていた。"
+        },
+        {
+          dayLabel: "Ending C",
+          slot: "ending_c_memory",
+          bgm: "memory",
+          memory: true,
+          speaker: "元恋人（幻視）",
+          text: "「おかえり、綾人。……もう、どこにも行かなくていいんだよ。ここではずっと一緒だから……」"
+        },
+        {
+          dayLabel: "Ending C",
+          slot: "ending_c_erosion",
+          bgm: "night",
+          fx: { se: "wall_drone" },
+          speaker: "",
+          text: "甘い声に導かれるまま力を抜くと、温かい光はゆっくりと黒いシミへと溶けていく。\n203号室の壁と闇が俺の輪郭を優しく包み込み、境界そのものが消えていく。"
+        },
+        {
+          dayLabel: "Ending C",
+          slot: "ending_c_erosion",
+          bgm: "night",
+          speaker: "如月綾人",
+          text: "「……ああ、そうだな……。……ここなら、もう離れなくて済むのか……」"
+        },
+        {
+          dayLabel: "Ending C【侵食・同化】",
+          slot: "ending_c_erosion",
+          bgm: "none",
+          speaker: "",
+          text: "Ending C【侵食・同化】『共にある入れ物へ』\n—— 完 ——",
+          isEnd: true
+        }
+      ],
+      D: [
+        {
+          dayLabel: "Ending D",
+          slot: "ending_d_defiance",
+          bgm: "night",
+          fx: { se: "shock", shake: "heavy" },
+          speaker: "",
+          text: "壁から押し寄せる異形の圧力にも、背後に立つ『番人』の冷たい視線にも、俺は一歩も退かなかった。\n拳を握りしめ、歪み蠢く闇の真正面から、その正体を睨み返す。"
+        },
+        {
+          dayLabel: "Ending D",
+          slot: "ending_d_defiance",
+          bgm: "night",
+          speaker: "如月綾人",
+          text: "「……ふざけるなよ。俺は誰かの身代わりでも、この部屋の『入れ物』の部品でもねえ。\n目を逸らさねえぞ……お前らが何だろうと、俺は俺のままでここに立ってやる……！」"
+        },
+        {
+          dayLabel: "Ending D",
+          slot: "ending_d_defiance",
+          bgm: "night",
+          speaker: "",
+          text: "元恋人が残した『絶対に目を逸らしちゃダメ』という言葉を胸に、俺は最後の瞬間まで屈することなく闇と対峙し続けた。\n七日目の夜が明けるその時まで、203号室の境界は決して俺を飲み込むことができなかった。"
+        },
+        {
+          dayLabel: "Ending D【対峙・抗い】",
+          slot: "ending_d_defiance",
+          bgm: "none",
+          speaker: "",
+          text: "Ending D【対峙・抗い】『目を逸らさぬ者』\n—— 完 ——",
+          isEnd: true
+        }
+      ]
+    };
+
+    const DAY4_ENDING = [
+      {
+        dayLabel: "4日目・深夜",
+        slot: "day2_room_midnight",
+        bgm: "night",
+        speaker: "",
+        text: "4日目の夜が更けていく。\n黒川宗佑の「親切」の裏にある冷たい計算と、202号室の底知れない気配が少しずつ繋がり始めているのを肌で感じる。"
+      },
+      {
+        dayLabel: "4日目・深夜",
+        slot: "day2_room_midnight",
+        bgm: "night",
+        speaker: "如月綾人",
+        text: "「……ただの空き部屋と、優しい管理人。……そんなわけ、あるかよ。……七日目の節目まであと3日、どう切り抜けるか……」"
+      },
+      {
+        dayLabel: "4日目・朝",
+        slot: "morning_room",
+        bgm: "none",
+        speaker: "如月綾人",
+        text: "「……長い夜を越えて、5日目の朝が来たか。……まだ終わらねえな」"
+      },
+      ...DAY5_INTRO
+    ];
+
+    const DAY5_ENDING = [
+      {
+        dayLabel: "5日目・深夜",
+        slot: "day2_room_midnight",
+        bgm: "night",
+        speaker: "",
+        text: "5日目の夜が明けようとする頃。\n安さに釣られて来たはずなのに、いつの間にかずぶずぶ引きずり込まれてやがる——202号室と黒川宗佑が守る「境界」のすぐそばに自分がいることを肌で思い知る。"
+      },
+      {
+        dayLabel: "5日目・深夜",
+        slot: "day2_room_midnight",
+        bgm: "night",
+        speaker: "如月綾人",
+        text: "「……安さに釣られたツケにしちゃ、重すぎるだろ……。……七日目まであと2日。ここで折れたら、俺はどうなるんだ……？」"
+      },
+      {
+        dayLabel: "5日目・朝",
+        slot: "morning_room",
+        bgm: "none",
+        speaker: "如月綾人",
+        text: "「……5日目の夜を越えて、6日目の朝か。……もう引き返せる空気じゃねえな、こりゃ」"
+      },
+      ...DAY6_INTRO
+    ];
+
+    function buildDay3StartNodes(branchKey) {
+      const bridgeTextByBranch = {
+        d2_c1: "首を不自然に曲げたままこちらを見ていた黒川宗佑の姿が頭から離れないまま、ようやく夜が白み始めた。\n昨夜の出来事で「やっぱりここ、ただのボロアパートじゃない」と確信し、建物の中と周辺を探ってみることにした。",
+        d2_c2: "ドア越しに呼びかけたあとに感じた、あの張り詰めた気配と違和感を抱えたまま朝を迎えた。\n昨夜の出来事で「やっぱりここ、ただのボロアパートじゃない」と確信し、建物の中と周辺を探ってみることにした。",
+        d2_c3: "深夜にドアノブを激しく揺さぶられた恐怖と、黒川宗佑への疑念を抱えたまま長い夜が明けた。\n昨夜の出来事で「やっぱりここ、ただのボロアパートじゃない」と確信し、建物の中と周辺を探ってみることにした。"
+      };
+
+      return [
+        {
+          dayLabel: "2日目→3日目",
+          slot: "day2_room_midnight",
+          bgm: "night",
+          speaker: "",
+          text: bridgeTextByBranch[branchKey] || bridgeTextByBranch.d2_c1
+        },
+        {
+          dayLabel: "3日目・昼",
+          slot: "day3_entrance",
+          bgm: "day",
+          speaker: "如月綾人",
+          text: "「……ただ怯えてるだけじゃ、気が休まらないな。ちょっとだけ、このアパートの周りを探ってみるか。……2箇所くらいなら、怪しまれないだろ」",
+          exploreStep: 1
+        }
+      ];
+    }
+
+    function buildDay3ToDay4Nodes() {
+      const clueSummary = day3Clues.length > 0
+        ? `昼に掴んだ【${day3Clues.join("】と【")}】の記憶、そして`
+        : "";
+      return [
+        {
+          dayLabel: "3日目・朝",
+          slot: "morning_room",
+          bgm: "none",
+          speaker: "",
+          text: `夜が明けても、${clueSummary}部屋に残る「シミの広がり」と「202号室の気配」は消えない。\n自分が足を踏み入れてしまった場所の重さを、少しずつ噛み締める。`
+        },
+        {
+          dayLabel: "3日目・朝",
+          slot: "morning_room",
+          bgm: "none",
+          speaker: "如月綾人",
+          text: "「……安さに釣られて来たはずなのに、なんかとんでもないものに引っかかった気がするな……。……クソ、今日で3日目かよ」"
+        },
+        ...DAY4_INTRO
+      ];
+    }
+
+    function resolveEndingNodes(finalChoiceKey) {
+      if (finalChoiceKey === "erosion") {
+        return ENDINGS.C;
+      }
+      if (finalChoiceKey === "defiance") {
+        return ENDINGS.D;
+      }
+      if (finalChoiceKey === "truth") {
+        // 手がかりを掴んでいるか警戒度が高い場合はEnding Bへ、不足時はEnding Aへ分岐
+        if (day3Clues.length >= 1 || alertLevel >= 8) {
+          return ENDINGS.B;
+        }
+        return ENDINGS.A;
+      }
+      return ENDINGS.A;
+    }
+
+    let queue = [];
+    let currentIndex = 0;
+    let alertLevel = 0;
+    let awaitingChoice = false;
+    let isEndNode = false;
+
+    const dayBadge = document.getElementById("dayBadge");
+    const sceneImg = document.getElementById("sceneImg");
+    const placeholderBox = document.getElementById("placeholderBox");
+    const placeholderSlot = document.getElementById("placeholderSlot");
+    const placeholderSub = document.getElementById("placeholderSub");
+    const peepholeVignette = document.getElementById("peepholeVignette");
+    const flashOverlay = document.getElementById("flashOverlay");
+    const choicesOverlay = document.getElementById("choicesOverlay");
+    const speakerText = document.getElementById("speakerText");
+    const dialogueText = document.getElementById("dialogueText");
+    const hintText = document.getElementById("hintText");
+    const alertBadge = document.getElementById("alertBadge");
+    const stageWrap = document.getElementById("stageWrap");
+    const titleScreen = document.getElementById("titleScreen");
+    const chapterDrawer = document.getElementById("chapterDrawer");
+
+    function updateAlertUI() {
+      alertBadge.textContent = `警戒度：${alertLevel}`;
+    }
+
+    function resolveImageSrc(slotKey) {
+      if (customImages[slotKey]) return customImages[slotKey];
+      if (DEFAULT_IMAGE_PATHS[slotKey]) return DEFAULT_IMAGE_PATHS[slotKey];
+      return "";
+    }
+
+    function applyVisuals(node) {
+      const slotInfo = IMAGE_SLOTS.find((s) => s.key === node.slot);
+      const src = resolveImageSrc(node.slot);
+
+      if (node.dayLabel) {
+        dayBadge.textContent = node.dayLabel;
+      }
+
+      if (node.bgm && !isTitleActive) {
+        startBGM(node.bgm);
+      }
+
+      sceneImg.classList.remove("peephole", "memory-tint", "flash-boost");
+      peepholeVignette.classList.remove("active");
+      flashOverlay.classList.remove("blackout", "horror-flash", "memory-veil");
+      speakerText.classList.remove("memory-speaker");
+      dialogueText.classList.remove("memory-text");
+
+      if (node.peephole) {
+        sceneImg.classList.add("peephole");
+        peepholeVignette.classList.add("active");
+      }
+
+      if (node.memory) {
+        sceneImg.classList.add("memory-tint");
+        flashOverlay.classList.add("memory-veil");
+        speakerText.classList.add("memory-speaker");
+        dialogueText.classList.add("memory-text");
+      }
+
+      if (node.blackout) {
+        flashOverlay.classList.add("blackout");
+      }
+
+      if (src) {
+        sceneImg.src = src;
+        sceneImg.classList.add("visible");
+        placeholderBox.classList.add("hidden");
+      } else {
+        sceneImg.classList.remove("visible");
+        placeholderBox.classList.remove("hidden");
+        placeholderSlot.textContent = `[${slotInfo ? slotInfo.label : node.slot}]`;
+        placeholderSub.textContent = "右上の「画像設定」からスマホ内の画像（番号.jpg）を選ぶと表示されます。";
+      }
+
+      stageWrap.classList.remove("shake-light", "shake-heavy");
+      void stageWrap.offsetWidth;
+
+      if (node.fx && !isTitleActive) {
+        if (node.fx.se) playSE(node.fx.se);
+        if (node.fx.shake === "light") stageWrap.classList.add("shake-light");
+        if (node.fx.shake === "heavy") stageWrap.classList.add("shake-heavy");
+      }
+    }
+
+    function runFlashThenDialogue(seq) {
+      isSequenceLocked = true;
+      speakerText.textContent = "";
+      dialogueText.textContent = "";
+      hintText.textContent = "……";
+
+      if (seq.se) playSE(seq.se);
+      if (seq.shake === "heavy") {
+        stageWrap.classList.remove("shake-light", "shake-heavy");
+        void stageWrap.offsetWidth;
+        stageWrap.classList.add("shake-heavy");
+      }
+
+      sceneImg.classList.add("flash-boost");
+      flashOverlay.classList.remove("blackout", "horror-flash", "memory-veil");
+      void flashOverlay.offsetWidth;
+      flashOverlay.classList.add("horror-flash");
+
+      const flashMs = seq.flashMs || 360;
+      const delayAfterFlashMs = seq.delayAfterFlashMs || 420;
+
+      setTimeout(() => {
+        sceneImg.classList.remove("flash-boost");
+        flashOverlay.classList.remove("horror-flash");
+        flashOverlay.classList.add("blackout");
+
+        setTimeout(() => {
+          speakerText.textContent = seq.speaker || "";
+          dialogueText.textContent = seq.text || "";
+          hintText.textContent = "タップ / クリックで次へ";
+          isSequenceLocked = false;
+        }, delayAfterFlashMs);
+      }, flashMs);
+    }
+
+    function renderExploreChoices(stepNum) {
+      choicesOverlay.innerHTML = "";
+      const remaining = DAY3_EXPLORE_OPTIONS.filter((opt) => !day3Explored.includes(opt.id));
+      remaining.forEach((opt) => {
+        const btn = document.createElement("button");
+        btn.className = "choice-btn";
+        btn.textContent = `${opt.label}（${stepNum}/2箇所目）`;
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (isSequenceLocked) return;
+          ensureAudio();
+          day3Explored.push(opt.id);
+          const evData = DAY3_EXPLORE_EVENTS[opt.id];
+          if (evData && evData.clueName) {
+            day3Clues.push(evData.clueName);
+          }
+
+          let nextNodes = [...(evData ? evData.nodes : [])];
+          if (day3Explored.length < 2) {
+            nextNodes.push({
+              dayLabel: "3日目・昼",
+              slot: "day3_entrance",
+              bgm: "day",
+              speaker: "如月綾人",
+              text: "「……よし、あと1箇所だけ見ておくか。どこを調べる？」",
+              exploreStep: 2
+            });
+          } else {
+            nextNodes = [...nextNodes, ...DAY3_AFTERNOON_TO_NIGHT];
+          }
+
+          queue = [
+            ...queue.slice(0, currentIndex + 1),
+            ...nextNodes
+          ];
+          awaitingChoice = false;
+          choicesOverlay.classList.remove("active");
+          currentIndex += 1;
+          renderNode();
+        });
+        choicesOverlay.appendChild(btn);
+      });
+    }
+
+    function renderChoices(choices) {
+      choicesOverlay.innerHTML = "";
+      choices.forEach((ch) => {
+        const btn = document.createElement("button");
+        btn.className = "choice-btn";
+        btn.textContent = ch.label;
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (isSequenceLocked) return;
+          ensureAudio();
+
+          if (ch.finalChoice) {
+            const endingNodes = resolveEndingNodes(ch.finalChoice);
+            queue = [
+              ...queue.slice(0, currentIndex + 1),
+              ...endingNodes
+            ];
+            awaitingChoice = false;
+            choicesOverlay.classList.remove("active");
+            currentIndex += 1;
+            renderNode();
+            return;
+          }
+
+          let branchNodes = [];
+          let tailNodes = [];
+
+          if (ch.branchKey.startsWith("d1_")) {
+            branchNodes = DAY1_BRANCHES[ch.branchKey] || [];
+            tailNodes = DAY1_TO_DAY2;
+          } else if (ch.branchKey.startsWith("d2_")) {
+            lastDay2Branch = ch.branchKey;
+            branchNodes = DAY2_BRANCHES[ch.branchKey] || [];
+            tailNodes = buildDay3StartNodes(ch.branchKey);
+          } else if (ch.branchKey.startsWith("d3_")) {
+            branchNodes = DAY3_NIGHT_BRANCHES[ch.branchKey] || [];
+            tailNodes = buildDay3ToDay4Nodes();
+          } else if (ch.branchKey.startsWith("d4_")) {
+            branchNodes = DAY4_BRANCHES[ch.branchKey] || [];
+            tailNodes = DAY4_ENDING;
+          } else if (ch.branchKey.startsWith("d5_")) {
+            branchNodes = DAY5_BRANCHES[ch.branchKey] || [];
+            tailNodes = DAY5_ENDING;
+          } else if (ch.branchKey.startsWith("d6_")) {
+            day6Action = ch.branchKey;
+            branchNodes = DAY6_BRANCHES[ch.branchKey] || [];
+            tailNodes = DAY7_MAIN;
+          }
+
+          queue = [
+            ...queue.slice(0, currentIndex + 1),
+            ...branchNodes,
+            ...tailNodes
+          ];
+          awaitingChoice = false;
+          choicesOverlay.classList.remove("active");
+          currentIndex += 1;
+          renderNode();
+        });
+        choicesOverlay.appendChild(btn);
+      });
+    }
+
+    function renderNode() {
+      const node = queue[currentIndex];
+      if (!node) return;
+
+      if (typeof node.alertDelta === "number") {
+        alertLevel += node.alertDelta;
+        updateAlertUI();
+      }
+
+      applyVisuals(node);
+
+      if (node.flashSequence) {
+        awaitingChoice = false;
+        isEndNode = false;
+        choicesOverlay.classList.remove("active");
+        runFlashThenDialogue(node.flashSequence);
+        return;
+      }
+
+      speakerText.textContent = node.speaker || "";
+      dialogueText.textContent = node.text || "";
+      isEndNode = Boolean(node.isEnd);
+
+      if (typeof node.exploreStep === "number") {
+        awaitingChoice = true;
+        renderExploreChoices(node.exploreStep);
+        choicesOverlay.classList.add("active");
+        hintText.textContent = `調査する場所を選んでください（${node.exploreStep}/2箇所目）`;
+      } else if (Array.isArray(node.choices) && node.choices.length > 0) {
+        awaitingChoice = true;
+        renderChoices(node.choices);
+        choicesOverlay.classList.add("active");
+        hintText.textContent = "選択肢を選んでください";
+      } else {
+        awaitingChoice = false;
+        choicesOverlay.classList.remove("active");
+        hintText.textContent = isEndNode
+          ? "完結 — タイトル画面やロードから別エンディングも試せます"
+          : "タップ / クリックで次へ";
+      }
+
+      if (!isTitleActive) {
+        writeSaveSlot("auto", true);
+      }
+    }
+
+    function hideTitleScreen() {
+      isTitleActive = false;
+      titleScreen.classList.remove("active");
+      chapterDrawer.classList.remove("open");
+    }
+
+    function showTitleScreen() {
+      isTitleActive = true;
+      isSequenceLocked = false;
+      awaitingChoice = false;
+      choicesOverlay.classList.remove("active");
+      chapterDrawer.classList.remove("open");
+      dayBadge.textContent = "タイトル";
+      speakerText.textContent = "";
+      dialogueText.textContent = "タイトル画面から開始してください。";
+      hintText.textContent = "「スタート」「続きから」「◯日目からスタート」を選べます";
+      stopBGM();
+      bgmMode = "none";
+      titleScreen.classList.add("active");
+      titleScreen.scrollTop = 0;
+      refreshContinueButton();
+    }
+
+    function startFromBeginning() {
+      ensureAudio();
+      hideTitleScreen();
+      isSequenceLocked = false;
+      alertLevel = 0;
+      day3Explored = [];
+      day3Clues = [];
+      day6Action = "d6_c2";
+      updateAlertUI();
+      queue = [...DAY1_INTRO];
+      currentIndex = 0;
+      awaitingChoice = false;
+      isEndNode = false;
+      bgmMode = "none";
+      renderNode();
+    }
+
+    function startFromDay(dayNum) {
+      ensureAudio();
+      hideTitleScreen();
+      isSequenceLocked = false;
+      day3Explored = [];
+      day3Clues = [];
+      awaitingChoice = false;
+      isEndNode = false;
+      currentIndex = 0;
+      bgmMode = "none";
+
+      if (dayNum === 1) {
+        alertLevel = 0;
+        queue = [...DAY1_INTRO];
+      } else if (dayNum === 2) {
+        alertLevel = 1;
+        queue = [...DAY1_TO_DAY2.slice(1)];
+      } else if (dayNum === 3) {
+        alertLevel = 3;
+        queue = [...buildDay3StartNodes(lastDay2Branch)];
+      } else if (dayNum === 4) {
+        alertLevel = 5;
+        day3Clues = ["掲示板の剥がれかけたメモ（七日目の節目と202号室への警告）"];
+        queue = [...DAY4_INTRO];
+      } else if (dayNum === 5) {
+        alertLevel = 7;
+        day3Clues = ["掲示板の剥がれかけたメモ（七日目の節目と202号室への警告）"];
+        queue = [...DAY5_INTRO];
+      } else if (dayNum === 6) {
+        alertLevel = 9;
+        day3Clues = ["掲示板の剥がれかけたメモ（七日目の節目と202号室への警告）"];
+        queue = [...DAY6_INTRO];
+      } else if (dayNum === 7) {
+        alertLevel = 11;
+        day3Clues = ["掲示板の剥がれかけたメモ（七日目の節目と202号室への警告）", "202号室の不自然な封鎖跡と冷気"];
+        queue = [...DAY7_MAIN];
+      }
+
+      updateAlertUI();
+      renderNode();
+    }
+
+    function serializeState() {
+      const currentNode = queue[currentIndex] || {};
+      return {
+        savedAt: new Date().toLocaleString("ja-JP", {
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit"
+        }),
+        dayLabel: currentNode.dayLabel || dayBadge.textContent || "1日目",
+        previewText: (currentNode.text || "").replace(/\n/g, " ").slice(0, 28),
+        queue,
+        currentIndex,
+        alertLevel,
+        lastDay2Branch,
+        day3Explored: [...day3Explored],
+        day3Clues: [...day3Clues],
+        day6Action,
+        bgmMode: currentNode.bgm || bgmMode || "day"
+      };
+    }
+
+    function writeSaveSlot(slotId, silent = false) {
+      if (isTitleActive || queue.length === 0) return;
+      saveDataStore[slotId] = serializeState();
+      localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(saveDataStore));
+      refreshContinueButton();
+      if (!silent) {
+        showSaveToast("セーブしました");
+      }
+    }
+
+    function loadSaveSlot(slotId) {
+      const data = saveDataStore[slotId];
+      if (!data || !Array.isArray(data.queue) || data.queue.length === 0) return false;
+
+      ensureAudio();
+      hideTitleScreen();
+      isSequenceLocked = false;
+      queue = [...data.queue];
+      currentIndex = Math.min(Math.max(0, data.currentIndex || 0), queue.length - 1);
+      alertLevel = typeof data.alertLevel === "number" ? data.alertLevel : 0;
+      lastDay2Branch = data.lastDay2Branch || "d2_c1";
+      day3Explored = Array.isArray(data.day3Explored) ? [...data.day3Explored] : [];
+      day3Clues = Array.isArray(data.day3Clues) ? [...data.day3Clues] : [];
+      day6Action = data.day6Action || "d6_c2";
+
+      updateAlertUI();
+      bgmMode = "none";
+      const node = queue[currentIndex];
+      const targetBgm = (node && node.bgm) || data.bgmMode || "day";
+      applyVisuals(node);
+      startBGM(targetBgm);
+
+      speakerText.textContent = node.speaker || "";
+      dialogueText.textContent = node.text || "";
+      isEndNode = Boolean(node.isEnd);
+
+      if (typeof node.exploreStep === "number") {
+        awaitingChoice = true;
+        renderExploreChoices(node.exploreStep);
+        choicesOverlay.classList.add("active");
+        hintText.textContent = `調査する場所を選んでください（${node.exploreStep}/2箇所目）`;
+      } else if (Array.isArray(node.choices) && node.choices.length > 0) {
+        awaitingChoice = true;
+        renderChoices(node.choices);
+        choicesOverlay.classList.add("active");
+        hintText.textContent = "選択肢を選んでください";
+      } else {
+        awaitingChoice = false;
+        choicesOverlay.classList.remove("active");
+        hintText.textContent = isEndNode
+          ? "完結 — タイトル画面やロードから別エンディングも試せます"
+          : "タップ / クリックで次へ";
+      }
+
+      showSaveToast("ロードしました");
+      return true;
+    }
+
+    function getLatestSaveSlotId() {
+      if (saveDataStore.auto) return "auto";
+      for (const id of ["slot1", "slot2", "slot3"]) {
+        if (saveDataStore[id]) return id;
+      }
+      return null;
+    }
+
+    function refreshContinueButton() {
+      const contBtn = document.getElementById("titleContinueBtn");
+      const latestId = getLatestSaveSlotId();
+      if (!contBtn) return;
+      if (latestId && saveDataStore[latestId]) {
+        const info = saveDataStore[latestId];
+        contBtn.disabled = false;
+        contBtn.textContent = `続きから（${info.dayLabel}）`;
+      } else {
+        contBtn.disabled = true;
+        contBtn.textContent = "続きから（データなし）";
+      }
+    }
+
+    function advance() {
+      if (isTitleActive || isSequenceLocked) return;
+      ensureAudio();
+      if (awaitingChoice || isEndNode) return;
+      if (currentIndex + 1 < queue.length) {
+        currentIndex += 1;
+        renderNode();
+      }
+    }
+
+    document.getElementById("novelBox").addEventListener("click", advance);
+    document.getElementById("titleBtn").addEventListener("click", showTitleScreen);
+    document.getElementById("titleStartBtn").addEventListener("click", startFromBeginning);
+
+    document.getElementById("titleContinueBtn").addEventListener("click", () => {
+      const latestId = getLatestSaveSlotId();
+      if (latestId) {
+        loadSaveSlot(latestId);
+      }
+    });
+
+    document.getElementById("titleChapterBtn").addEventListener("click", () => {
+      chapterDrawer.classList.toggle("open");
+      titleScreen.scrollTop = titleScreen.scrollHeight;
+    });
+
+    document.querySelectorAll(".chapter-btn").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const dayNum = Number(btn.getAttribute("data-day"));
+        if (dayNum) startFromDay(dayNum);
+      });
+    });
+
+    const soundToggleBtn = document.getElementById("soundToggleBtn");
+    soundToggleBtn.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      soundToggleBtn.textContent = soundEnabled ? "音：ON" : "音：OFF";
+      if (!soundEnabled) {
+        stopBGM();
+      } else if (!isTitleActive) {
+        const currentNode = queue[currentIndex];
+        const targetMode = (currentNode && currentNode.bgm) || bgmMode || "day";
+        bgmMode = "none";
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume().then(() => startBGM(targetMode)).catch(() => startBGM(targetMode));
+        } else {
+          startBGM(targetMode);
+        }
+      }
+    });
+
+    const imageModal = document.getElementById("imageModal");
+    const slotList = document.getElementById("slotList");
+
+    function renderSlotList() {
+      slotList.innerHTML = "";
+      IMAGE_SLOTS.forEach((slot) => {
+        const row = document.createElement("div");
+        row.className = "slot-row";
+
+        const title = document.createElement("div");
+        title.className = "slot-title";
+        title.textContent = slot.label;
+
+        const controls = document.createElement("div");
+        controls.className = "slot-controls";
+
+        const fileInput = document.createElement("input");
+        fileInput.type = "file";
+        fileInput.accept = "image/*";
+        fileInput.addEventListener("change", (ev) => {
+          const file = ev.target.files && ev.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            customImages[slot.key] = reader.result;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(customImages));
+            renderSlotList();
+            if (!isTitleActive && queue[currentIndex] && queue[currentIndex].slot === slot.key) {
+              applyVisuals(queue[currentIndex]);
+            }
+          };
+          reader.readAsDataURL(file);
+        });
+
+        const status = document.createElement("span");
+        status.className = "slot-status";
+        if (customImages[slot.key]) {
+          status.textContent = "設定済み（端末から読込）";
+        } else if (DEFAULT_IMAGE_PATHS[slot.key]) {
+          status.textContent = `デフォルトパス：${DEFAULT_IMAGE_PATHS[slot.key]}`;
+        } else {
+          status.textContent = "未設定";
+        }
+
+        controls.appendChild(fileInput);
+        controls.appendChild(status);
+        row.appendChild(title);
+        row.appendChild(controls);
+        slotList.appendChild(row);
+      });
+    }
+
+    document.getElementById("imageSettingsBtn").addEventListener("click", () => {
+      renderSlotList();
+      imageModal.classList.add("open");
+    });
+
+    document.getElementById("closeImageModalBtn").addEventListener("click", () => {
+      imageModal.classList.remove("open");
+    });
+
+    document.getElementById("clearAllImagesBtn").addEventListener("click", () => {
+      customImages = {};
+      localStorage.removeItem(STORAGE_KEY);
+      renderSlotList();
+      if (!isTitleActive && queue[currentIndex]) {
+        applyVisuals(queue[currentIndex]);
+      }
+    });
+
+    const saveModal = document.getElementById("saveModal");
+    const saveModalTitle = document.getElementById("saveModalTitle");
+    const saveModalDesc = document.getElementById("saveModalDesc");
+    const saveSlotList = document.getElementById("saveSlotList");
+
+    const SAVE_SLOT_DEFS = [
+      { id: "slot1", label: "セーブスロット 1" },
+      { id: "slot2", label: "セーブスロット 2" },
+      { id: "slot3", label: "セーブスロット 3" },
+      { id: "auto", label: "オートセーブ" }
+    ];
+
+    function renderSaveModalList() {
+      saveSlotList.innerHTML = "";
+      SAVE_SLOT_DEFS.forEach((sDef) => {
+        const row = document.createElement("div");
+        row.className = "slot-row";
+
+        const title = document.createElement("div");
+        title.className = "slot-title";
+        title.textContent = sDef.label;
+
+        const saved = saveDataStore[sDef.id];
+        const status = document.createElement("div");
+        status.className = "slot-status";
+        if (saved) {
+          status.textContent = `${saved.savedAt} ／ ${saved.dayLabel}（警戒度:${saved.alertLevel}）— ${saved.previewText || "記録あり"}`;
+        } else {
+          status.textContent = "データなし";
+        }
+
+        const controls = document.createElement("div");
+        controls.className = "slot-controls";
+
+        if (saveModalMode === "save") {
+          if (sDef.id !== "auto") {
+            const saveBtn = document.createElement("button");
+            saveBtn.textContent = saved ? "上書きセーブ" : "ここにセーブ";
+            saveBtn.disabled = isTitleActive;
+            saveBtn.addEventListener("click", () => {
+              writeSaveSlot(sDef.id, false);
+              renderSaveModalList();
+            });
+            controls.appendChild(saveBtn);
+          } else {
+            const note = document.createElement("span");
+            note.className = "slot-status";
+            note.textContent = "※進行時に自動保存されます";
+            controls.appendChild(note);
+          }
+        } else {
+          const loadBtn = document.createElement("button");
+          loadBtn.textContent = "ロードする";
+          loadBtn.disabled = !saved;
+          loadBtn.addEventListener("click", () => {
+            if (loadSaveSlot(sDef.id)) {
+              saveModal.classList.remove("open");
+            }
+          });
+          controls.appendChild(loadBtn);
+        }
+
+        if (saved) {
+          const delBtn = document.createElement("button");
+          delBtn.textContent = "削除";
+          delBtn.addEventListener("click", () => {
+            delete saveDataStore[sDef.id];
+            localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(saveDataStore));
+            refreshContinueButton();
+            renderSaveModalList();
+          });
+          controls.appendChild(delBtn);
+        }
+
+        row.appendChild(title);
+        row.appendChild(status);
+        row.appendChild(controls);
+        saveSlotList.appendChild(row);
+      });
+    }
+
+    document.getElementById("saveMenuBtn").addEventListener("click", () => {
+      saveModalMode = "save";
+      saveModalTitle.textContent = "セーブ";
+      saveModalDesc.textContent = isTitleActive
+        ? "タイトル画面中はセーブできません。ゲーム開始後に保存できます。"
+        : "スロットを選んで現在の進行状況を保存できます。";
+      renderSaveModalList();
+      saveModal.classList.add("open");
+    });
+
+    document.getElementById("loadMenuBtn").addEventListener("click", () => {
+      saveModalMode = "load";
+      saveModalTitle.textContent = "ロード";
+      saveModalDesc.textContent = "保存したデータから続きを再開できます。";
+      renderSaveModalList();
+      saveModal.classList.add("open");
+    });
+
+    document.getElementById("closeSaveModalBtn").addEventListener("click", () => {
+      saveModal.classList.remove("open");
+    });
+
+    refreshContinueButton();
+    showTitleScreen();
+  </script>
+</body>
+</html>
