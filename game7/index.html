@@ -1,0 +1,1680 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>クルクル！古代遺跡の黄金キューブ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #0d3b34 0%, #051c19 55%, #020b0a 100%);
+      font-family: 'Zen Maru Gothic', sans-serif;
+      color: #fef3c7;
+      touch-action: none;
+    }
+    .font-mincho {
+      font-family: 'Shippori Mincho', serif;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    /* 古代遺跡の黄金フレームパネル */
+    .ruin-panel {
+      background: linear-gradient(160deg, rgba(10, 44, 39, 0.92) 0%, rgba(4, 22, 19, 0.96) 100%);
+      border: 1.5px solid rgba(251, 191, 36, 0.55);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7), inset 0 0 18px rgba(251, 191, 36, 0.12);
+      backdrop-filter: blur(8px);
+    }
+    /* 黄金ボタン */
+    .gold-btn {
+      background: linear-gradient(180deg, #fde68a 0%, #f59e0b 52%, #b45309 100%);
+      color: #1c1303;
+      border: 1.5px solid #fef3c7;
+      box-shadow: 0 4px 15px rgba(245, 158, 11, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.7);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+    .gold-btn:active {
+      transform: scale(0.95);
+      filter: brightness(0.95);
+    }
+    /* エメラルドボタン */
+    .emerald-btn {
+      background: linear-gradient(180deg, #10b981 0%, #047857 100%);
+      color: #ecfdf5;
+      border: 1.5px solid #6ee7b7;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+      transition: transform 0.12s ease;
+    }
+    .emerald-btn:active {
+      transform: scale(0.95);
+    }
+    /* アニメーション */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 14px rgba(253, 224, 71, 0.45); }
+      50% { box-shadow: 0 0 28px rgba(253, 224, 71, 0.9); }
+    }
+    @keyframes chestBounce {
+      0%, 100% { transform: scale(1) rotate(0deg); }
+      25% { transform: scale(1.06) rotate(-3deg); }
+      50% { transform: scale(1.1) rotate(3deg); }
+      75% { transform: scale(1.05) rotate(-2deg); }
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.5); opacity: 0; }
+      75% { transform: scale(1.08); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes rainbowBorder {
+      0% { border-color: #f472b6; box-shadow: 0 0 16px rgba(244, 114, 182, 0.6); }
+      33% { border-color: #fde047; box-shadow: 0 0 16px rgba(253, 224, 71, 0.6); }
+      66% { border-color: #38bdf8; box-shadow: 0 0 16px rgba(56, 189, 248, 0.6); }
+      100% { border-color: #f472b6; box-shadow: 0 0 16px rgba(244, 114, 182, 0.6); }
+    }
+    .animate-float { animation: floatSlow 3.2s ease-in-out infinite; }
+    .animate-glow { animation: pulseGlow 2s infinite; }
+    .animate-chest { animation: chestBounce 1.4s ease-in-out infinite; }
+    .animate-pop { animation: popIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .ur-card-glow { animation: rainbowBorder 3s linear infinite; }
+
+    /* カスタムスクロールバー（図鑑用） */
+    .relic-scroll {
+      overflow-y: auto;
+      touch-action: pan-y;
+      -webkit-overflow-scrolling: touch;
+    }
+    .relic-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .relic-scroll::-webkit-scrollbar-thumb {
+      background: rgba(251, 191, 36, 0.45);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 3Dキャンバス背景 -->
+  <div id="canvas-container"></div>
+
+  <!-- 常時表示：右上のサウンドON/OFFボタン -->
+  <div class="fixed top-3 right-3 z-30 flex items-center gap-2">
+    <button id="audio-toggle-btn" class="ruin-panel px-3 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 text-amber-200 active:scale-95 transition">
+      <span id="audio-icon">🔇</span>
+      <span id="audio-label">音: OFF</span>
+    </button>
+  </div>
+
+  <!-- ==================== 1. タイトル画面 ==================== -->
+  <div id="title-screen" class="fixed inset-0 z-20 flex flex-col justify-between items-center px-5 py-8 pointer-events-none">
+    <!-- 上部タイトルロゴ -->
+    <div class="text-center mt-4 pointer-events-auto animate-float">
+      <div class="inline-block px-3.5 py-1 rounded-full bg-amber-500/20 border border-amber-300/40 text-amber-200 text-xs tracking-widest mb-2">
+        ✦ 3D 古代遺跡タイムアタック ✦
+      </div>
+      <h1 class="font-mincho text-3xl sm:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-b from-amber-100 via-amber-300 to-amber-600 drop-shadow-[0_4px_12px_rgba(0,0,0,0.9)] leading-tight">
+        クルクル！<br>古代遺跡の黄金キューブ
+      </h1>
+      <p class="text-xs sm:text-sm text-emerald-200/90 mt-2 tracking-wide">
+        指で360度回して、光る封印石をタップせよ
+      </p>
+    </div>
+
+    <!-- 中央：操作ガイドチップ（背景の3Dキューブを邪魔しない高さ） -->
+    <div class="mt-auto mb-4 px-4 py-1.5 rounded-full bg-black/50 border border-amber-400/30 text-[11px] text-amber-100/90">
+      👆 スワイプで回転 ／ ✨ 光る宝石をタップで解除
+    </div>
+
+    <!-- ボタン群＆ハイスコア -->
+    <div class="w-full max-w-sm flex flex-col gap-3 pointer-events-auto mb-2">
+      <div class="flex justify-between items-center px-4 py-2 rounded-2xl ruin-panel text-xs">
+        <span class="text-emerald-200">最高スコア: <strong id="title-highscore" class="text-amber-300 text-sm">0</strong></span>
+        <span class="text-emerald-200">図鑑発見: <strong id="title-collection-count" class="text-amber-300 text-sm">0 / 30</strong></span>
+      </div>
+
+      <button id="start-btn" class="gold-btn w-full py-4 rounded-2xl text-lg font-black tracking-wider flex items-center justify-center gap-2">
+        <span>✨ 封印解除を始める</span>
+      </button>
+
+      <button id="open-dex-title-btn" class="emerald-btn w-full py-3.5 rounded-2xl text-sm font-bold tracking-wider flex items-center justify-center gap-2">
+        <span>📜 古代の秘宝図鑑（全30種）</span>
+        <span id="dex-badge-dot" class="hidden w-2.5 h-2.5 rounded-full bg-rose-400 animate-ping"></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 2. ゲームプレイHUD ==================== -->
+  <div id="game-hud" class="hidden fixed inset-0 z-20 pointer-events-none flex flex-col justify-between p-4">
+    <!-- 上部ステータスバー -->
+    <div class="w-full max-w-md mx-auto pt-8 sm:pt-2">
+      <div class="ruin-panel rounded-2xl p-3 flex items-center justify-between gap-2">
+        <!-- ステージ＆ノルマ -->
+        <div class="flex flex-col">
+          <span class="text-[10px] text-emerald-300 font-bold tracking-wider">STAGE <span id="hud-stage" class="text-amber-300 text-sm">1</span></span>
+          <div class="flex items-center gap-1.5 mt-0.5">
+            <span class="text-xs text-amber-100">封印解除:</span>
+            <span id="hud-quota" class="text-base font-black text-amber-300">0 / 5</span>
+          </div>
+        </div>
+
+        <!-- 残り時間（中央強調） -->
+        <div class="flex flex-col items-center">
+          <span class="text-[10px] text-amber-200/80">TIME</span>
+          <div id="hud-timer" class="text-2xl font-black text-white tabular-nums tracking-tight">
+            30.0
+          </div>
+        </div>
+
+        <!-- スコア＆コンボ -->
+        <div class="flex flex-col items-end">
+          <span class="text-[10px] text-emerald-300">SCORE</span>
+          <span id="hud-score" class="text-base font-black text-amber-300 tabular-nums">0</span>
+          <span id="hud-combo" class="text-[11px] font-bold text-cyan-300 h-4"></span>
+        </div>
+      </div>
+
+      <!-- タイムゲージバー -->
+      <div class="w-full h-2 bg-black/60 rounded-full overflow-hidden mt-2 border border-amber-500/30">
+        <div id="hud-time-bar" class="h-full bg-gradient-to-r from-emerald-400 via-amber-300 to-amber-500 transition-all duration-100" style="width: 100%;"></div>
+      </div>
+    </div>
+
+    <!-- 中央ポップアップ通知（ステージクリア・ボーナス等） -->
+    <div id="center-banner" class="hidden self-center text-center pointer-events-none">
+      <div id="center-banner-text" class="font-mincho text-2xl sm:text-3xl font-extrabold text-amber-200 drop-shadow-[0_0_16px_rgba(251,191,36,0.9)] px-6 py-3 rounded-2xl bg-black/65 border border-amber-400/60">
+        STAGE CLEAR!
+      </div>
+    </div>
+
+    <!-- 下部ヒント -->
+    <div class="text-center pb-2">
+      <span class="inline-block px-3.5 py-1 rounded-full bg-black/45 text-[11px] text-emerald-200/90 border border-emerald-500/25">
+        キューブを回して光る宝石をすべてタップ！
+      </span>
+    </div>
+  </div>
+
+  <!-- ==================== 3. リザルト＆宝箱開封モーダル ==================== -->
+  <div id="result-modal" class="hidden fixed inset-0 z-30 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="ruin-panel w-full max-w-sm rounded-3xl p-5 text-center flex flex-col items-center animate-pop">
+      <div class="text-xs tracking-widest text-emerald-300 font-bold">TIME UP — 探索終了</div>
+      <h2 class="font-mincho text-2xl font-extrabold text-amber-300 mt-1">古代遺跡の探索記録</h2>
+
+      <!-- スコア詳細 -->
+      <div class="w-full grid grid-cols-2 gap-2.5 my-4">
+        <div class="bg-black/40 border border-amber-400/30 rounded-2xl py-2.5 px-3">
+          <div class="text-[11px] text-emerald-200">到達ステージ</div>
+          <div id="res-stage" class="text-xl font-black text-white mt-0.5">1</div>
+        </div>
+        <div class="bg-black/40 border border-amber-400/30 rounded-2xl py-2.5 px-3">
+          <div class="text-[11px] text-emerald-200">最終スコア</div>
+          <div id="res-score" class="text-xl font-black text-amber-300 mt-0.5">0</div>
+        </div>
+      </div>
+
+      <!-- 宝箱・獲得秘宝エリア -->
+      <div class="w-full bg-gradient-to-b from-amber-950/60 to-black/60 border border-amber-400/50 rounded-2xl p-4 mb-5 min-h-[190px] flex flex-col items-center justify-center">
+        <!-- 未開封状態 -->
+        <div id="chest-closed-view" class="flex flex-col items-center">
+          <div id="chest-tier-badge" class="px-2.5 py-0.5 rounded-full bg-amber-500/25 border border-amber-300/50 text-[10px] font-black text-amber-200 mb-1.5">
+            ✨ 遺跡の宝箱
+          </div>
+          <div class="text-5xl mb-2 animate-chest cursor-pointer" id="open-chest-trigger">🎁</div>
+          <p id="chest-hint-text" class="text-xs text-amber-200 mb-3">古代の宝箱を発見しました！</p>
+          <button id="open-chest-btn" class="gold-btn px-6 py-2.5 rounded-full text-sm font-black">
+            ✨ 宝箱を開ける
+          </button>
+        </div>
+
+        <!-- 開封後（秘宝お披露目） -->
+        <div id="chest-opened-view" class="hidden flex flex-col items-center animate-pop">
+          <div class="flex items-center gap-1.5 mb-1">
+            <span id="reward-rarity-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-400 text-black">RARE</span>
+            <span id="reward-new-badge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-500 text-white">NEW!</span>
+          </div>
+          <div id="reward-art" class="w-20 h-20 my-1 flex items-center justify-center"></div>
+          <div id="reward-name" class="font-mincho text-lg font-extrabold text-amber-200">太陽の琥珀</div>
+          <p id="reward-dup-msg" class="text-[11px] text-emerald-300 mt-1"></p>
+        </div>
+      </div>
+
+      <!-- アクションボタン -->
+      <div class="w-full flex flex-col gap-2.5">
+        <button id="retry-btn" class="gold-btn w-full py-3.5 rounded-2xl text-base font-black">
+          🔄 もう一度挑戦する
+        </button>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="open-dex-res-btn" class="emerald-btn py-3 rounded-xl text-xs font-bold">
+            📜 秘宝図鑑を見る
+          </button>
+          <button id="back-title-btn" class="bg-white/10 border border-amber-300/30 text-amber-100 py-3 rounded-xl text-xs font-bold active:scale-95 transition">
+            🏠 タイトルへ
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 4. 秘宝図鑑モーダル（全30種） ==================== -->
+  <div id="dex-modal" class="hidden fixed inset-0 z-40 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5">
+    <div class="ruin-panel w-full max-w-md h-[90vh] rounded-3xl p-4 sm:p-5 flex flex-col">
+      <!-- ヘッダー -->
+      <div class="flex items-center justify-between pb-2.5 border-b border-amber-400/30">
+        <div>
+          <h2 class="font-mincho text-xl font-extrabold text-amber-300">📜 古代の秘宝図鑑</h2>
+          <p class="text-[11px] text-emerald-200">収集率: <strong id="dex-progress-text" class="text-white">0 / 30</strong> 種</p>
+        </div>
+        <button id="close-dex-btn" class="w-9 h-9 rounded-full bg-white/10 border border-amber-300/40 text-amber-200 font-bold flex items-center justify-center active:scale-90">
+          ✕
+        </button>
+      </div>
+
+      <!-- 古代の魔力（重複救済・確定召喚バー） -->
+      <div class="my-2.5 p-2.5 rounded-2xl bg-black/45 border border-amber-400/35 flex items-center justify-between gap-2">
+        <div>
+          <div class="text-[10px] text-emerald-300">古代の魔力（被り変換）</div>
+          <div class="text-sm font-black text-amber-300">✨ <span id="dex-magic-points">0</span> / 100 MP</div>
+        </div>
+        <button id="summon-relic-btn" class="gold-btn px-3 py-2 rounded-xl text-xs font-black disabled:opacity-40 disabled:pointer-events-none">
+          未所持を確定召喚
+        </button>
+      </div>
+
+      <!-- レアリティ絞り込みタブ -->
+      <div id="dex-filter-tabs" class="grid grid-cols-5 gap-1.5 mb-2.5">
+        <button data-filter="ALL" class="dex-tab-btn py-1.5 rounded-xl text-[11px] font-black bg-amber-400 text-slate-950 transition">すべて</button>
+        <button data-filter="N" class="dex-tab-btn py-1.5 rounded-xl text-[11px] font-bold bg-black/50 text-emerald-200 border border-emerald-400/30 transition">N (12)</button>
+        <button data-filter="R" class="dex-tab-btn py-1.5 rounded-xl text-[11px] font-bold bg-black/50 text-cyan-200 border border-cyan-400/30 transition">R (10)</button>
+        <button data-filter="SR" class="dex-tab-btn py-1.5 rounded-xl text-[11px] font-bold bg-black/50 text-amber-200 border border-amber-400/30 transition">SR (5)</button>
+        <button data-filter="UR" class="dex-tab-btn py-1.5 rounded-xl text-[11px] font-bold bg-black/50 text-rose-200 border border-rose-400/30 transition">UR (3)</button>
+      </div>
+
+      <!-- 図鑑グリッド（スクロール可能） -->
+      <div id="dex-grid" class="relic-scroll flex-1 grid grid-cols-3 gap-2 pr-1 content-start">
+        <!-- JSで30種のカードを生成 -->
+      </div>
+
+      <!-- 選択中の秘宝詳細パネル -->
+      <div id="dex-detail-box" class="mt-2.5 p-3 rounded-2xl bg-emerald-950/80 border border-amber-400/40 min-h-[82px] flex items-center gap-3">
+        <div id="dex-detail-icon" class="w-14 h-14 shrink-0 flex items-center justify-center rounded-xl bg-black/40 border border-amber-300/20 text-2xl">
+          ❓
+        </div>
+        <div class="flex-1 text-left">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="dex-detail-name" class="font-mincho font-bold text-sm text-amber-200">秘宝をタップして詳細表示</span>
+            <span id="dex-detail-rarity" class="text-[10px] px-2 py-0.5 rounded-full hidden"></span>
+          </div>
+          <p id="dex-detail-desc" class="text-[11px] text-emerald-100/85 mt-1 leading-relaxed">
+            遺跡の黄金キューブの封印を解き、全30種類の秘宝を集めましょう。
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * 1. 秘宝図鑑データ（全30種類：N 12種 / R 10種 / SR 5種 / UR 3種）
+     * ============================================================================
+     */
+    const RELICS_DATA = [
+      // ==================== ノーマル N (12種：遺跡の守護石) ====================
+      { id: 'amber', name: '太陽の琥珀', rarity: 'N', rarityLabel: 'NORMAL', color1: '#ffbe3b', color2: '#d96b00', shape: 'oval', desc: '太古の樹液が黄金の光を閉じ込めた石。触れると陽だまりのように温かい。' },
+      { id: 'jade', name: '森の翡翠', rarity: 'N', rarityLabel: 'NORMAL', color1: '#34d399', color2: '#065f46', shape: 'hex', desc: '深い神殿の泉から採掘された霊石。心を静め、迷いを払う力を持つ。' },
+      { id: 'lapis', name: '蒼海のラピスラズリ', rarity: 'N', rarityLabel: 'NORMAL', color1: '#38bdf8', color2: '#1e3a8a', shape: 'diamond', desc: '夜空に金粉を散らしたような群青の石。古代の航海士たちが羅針盤に用いた。' },
+      { id: 'pearl', name: '月の真珠', rarity: 'N', rarityLabel: 'NORMAL', color1: '#fdf4ff', color2: '#cbd5e1', shape: 'circle', desc: '満月の夜にのみ貝から生まれる聖なる真珠。淡い虹色のオーラを纏う。' },
+      { id: 'garnet', name: '大地のガーネット', rarity: 'N', rarityLabel: 'NORMAL', color1: '#fb7185', color2: '#881337', shape: 'octa', desc: '地底のマグマの記憶を宿す紅蓮の宝石。持ち主に揺るぎない勇気を与える。' },
+      { id: 'amethyst', name: '風のアメジスト', rarity: 'N', rarityLabel: 'NORMAL', color1: '#c084fc', color2: '#581c87', shape: 'crystal', desc: '天空の神殿に吹く風を結晶化させた紫水晶。澄んだ音色で共鳴する。' },
+      { id: 'ruby', name: '紅蓮のルビー', rarity: 'N', rarityLabel: 'NORMAL', color1: '#f43f5e', color2: '#9f1239', shape: 'diamond', desc: '太陽の炎を封じ込めた深紅の宝石。闇夜でも赤く脈動する。' },
+      { id: 'citrine', name: '暁のシトリン', rarity: 'N', rarityLabel: 'NORMAL', color1: '#fef08a', color2: '#ca8a04', shape: 'crystal', desc: '夜明けの最初の光線を閉じ込めた黄水晶。暗闇を照らす灯火となる。' },
+      { id: 'aquamarine', name: '深海のアクアマリン', rarity: 'N', rarityLabel: 'NORMAL', color1: '#7dd3fc', color2: '#0369a1', shape: 'oval', desc: '海底神殿の柱に埋め込まれていた水色の宝石。波のせせらぎが聞こえる。' },
+      { id: 'rosequartz', name: '夜明けのローズクォーツ', rarity: 'N', rarityLabel: 'NORMAL', color1: '#fbcfe8', color2: '#be185d', shape: 'heart', desc: '古代の庭園に咲く幻の花びらから生まれた薄紅色の水晶。' },
+      { id: 'bronze_coin', name: '古代の青銅貨', rarity: 'N', rarityLabel: 'NORMAL', color1: '#fbbf24', color2: '#78350f', shape: 'coin', desc: '失われた王朝の紋章が刻まれた古銭。旅の安全を祈るお守りとして使われた。' },
+      { id: 'spirit_drop', name: '精霊の雫石', rarity: 'N', rarityLabel: 'NORMAL', color1: '#6ee7b7', color2: '#0f766e', shape: 'drop', desc: '聖なる泉の霧が長い年月をかけて結晶化したしずく型の霊石。' },
+
+      // ==================== レア R (10種：古代王の秘宝) ====================
+      { id: 'opal', name: '星屑のオパール', rarity: 'R', rarityLabel: 'RARE', color1: '#67e8f9', color2: '#f472b6', shape: 'oval', desc: '見る角度によって七色の銀河が浮かび上がる奇跡の宝石。' },
+      { id: 'scarab', name: '黄金のスカラベ', rarity: 'R', rarityLabel: 'RARE', color1: '#fde047', color2: '#b45309', shape: 'scarab', desc: '純金とトルコ石で精巧に彫られた守護の護符。再生と繁栄を象徴する。' },
+      { id: 'astrolabe', name: '賢者の天球儀', rarity: 'R', rarityLabel: 'RARE', color1: '#fcd34d', color2: '#0f766e', shape: 'ring', desc: '星々の運行と運命を刻んだ古代の観測儀。今も微かに回転し続けている。' },
+      { id: 'hourglass', name: '時空の砂時計', rarity: 'R', rarityLabel: 'RARE', color1: '#f9a8d4', color2: '#7e22ce', shape: 'hourglass', desc: '逆さまにしても重力に逆らい黄金の砂が舞い上がる不思議な法具。' },
+      { id: 'owl_idol', name: '黄金のフクロウ像', rarity: 'R', rarityLabel: 'RARE', color1: '#fde68a', color2: '#92400e', shape: 'owl', desc: 'エメラルドの瞳を持つ小さな黄金像。暗闇の中でも真実を見通すという。' },
+      { id: 'sun_necklace', name: '太陽神の首飾り', rarity: 'R', rarityLabel: 'RARE', color1: '#fef08a', color2: '#d97706', shape: 'necklace', desc: '太陽の光輪を模した黄金の装飾品。身につける者に王の威厳を授ける。' },
+      { id: 'grimoire', name: '封印の魔導書', rarity: 'R', rarityLabel: 'RARE', color1: '#c4b5fd', color2: '#312e81', shape: 'book', desc: '金色の留め具で閉ざされた古文書。ページを開くと光の文字が浮かび上がる。' },
+      { id: 'sky_key', name: '天空の鍵', rarity: 'R', rarityLabel: 'RARE', color1: '#bae6fd', color2: '#2563eb', shape: 'key', desc: '雲の上に浮かぶ忘れられた聖域の扉を開くと伝えられる銀と金の鍵。' },
+      { id: 'dragon_scale', name: '竜の鱗の護符', rarity: 'R', rarityLabel: 'RARE', color1: '#34d399', color2: '#064e3b', shape: 'scale', desc: '太古の守護竜が授けたとされる虹色に輝く鱗。あらゆる災厄を跳ね返す。' },
+      { id: 'silver_mirror', name: '月影の銀鏡', rarity: 'R', rarityLabel: 'RARE', color1: '#e2e8f0', color2: '#475569', shape: 'mirror', desc: '古代の巫女が神託を受ける際に用いた聖鏡。月光を浴びると淡く発光する。' },
+
+      // ==================== スーパーレア SR (5種：伝説の神器) ====================
+      { id: 'prism', name: '創世のプリズム・コア', rarity: 'SR', rarityLabel: 'SUPER RARE', color1: '#ffffff', color2: '#38bdf8', shape: 'star', desc: '黄金キューブの中枢に眠っていた光の核。あらゆる闇を浄化する輝きを放つ。' },
+      { id: 'eden', name: '永遠なるエデン・クリスタル', rarity: 'SR', rarityLabel: 'SUPER RARE', color1: '#fef08a', color2: '#10b981', shape: 'crown', desc: '古代文明の叡智すべてが結晶化した最高位の秘宝。神々の祝福が宿る。' },
+      { id: 'grail', name: '星詠みの聖杯', rarity: 'SR', rarityLabel: 'SUPER RARE', color1: '#fde047', color2: '#ec4899', shape: 'grail', desc: '夜空の雫を満たすと無限の魔力が湧き出すとされる伝説の黄金杯。' },
+      { id: 'phoenix_feather', name: '不死鳥の羽根ペン', rarity: 'SR', rarityLabel: 'SUPER RARE', color1: '#fed7aa', color2: '#ea580c', shape: 'feather', desc: '決して消えない温かい炎を纏う聖鳥の羽根。歴史の真実を記す力を持つ。' },
+      { id: 'kaleidoscope', name: '幻影の万華鏡', rarity: 'SR', rarityLabel: 'SUPER RARE', color1: '#a5f3fc', color2: '#c084fc', shape: 'kaleido', desc: '覗き込むと無数の平行世界と星々の誕生が映し出される神秘の筒。' },
+
+      // ==================== ウルトラレア UR (3種：神話の遺物・高ステージで出現率UP) ====================
+      { id: 'cosmic_egg', name: '宇宙の卵（コズミック・エッグ）', rarity: 'UR', rarityLabel: 'ULTRA RARE', color1: '#f0abfc', color2: '#312e81', shape: 'cosmic', desc: '一つの小さな銀河を丸ごと内包した神話時代の遺物。鼓動のように脈動している。' },
+      { id: 'chronos_crown', name: '時の支配者の王冠', rarity: 'UR', rarityLabel: 'ULTRA RARE', color1: '#fef9c3', color2: '#b45309', shape: 'ur_crown', desc: '過去・現在・未来のすべてを見通す神々が戴いたとされる至高の王冠。' },
+      { id: 'arcana_cube', name: '叡智のアルカナ・キューブ', rarity: 'UR', rarityLabel: 'ULTRA RARE', color1: '#ffffff', color2: '#f43f5e', shape: 'ark', desc: '黄金キューブの原典たる神話の立方体。無限の魔力と創造の光を放ち続ける。' }
+    ];
+
+    // 秘宝ごとの美しいプロシージャルSVGアートを生成
+    function createRelicSVG(relic, size = 64) {
+      const uid = relic.id + '_' + Math.random().toString(36).slice(2, 6);
+      const glow = relic.rarity === 'UR' ? '#f472b6' : relic.rarity === 'SR' ? '#fde047' : relic.rarity === 'R' ? '#67e8f9' : '#a7f3d0';
+      let innerShape = '';
+
+      switch (relic.shape) {
+        case 'diamond':
+          innerShape = `<polygon points="50,12 84,50 50,88 16,50" fill="url(#g_${uid})" stroke="#fff" stroke-width="2.5"/>
+                        <polygon points="50,24 72,50 50,76 28,50" fill="rgba(255,255,255,0.28)"/>`;
+          break;
+        case 'hex':
+          innerShape = `<polygon points="50,12 83,31 83,69 50,88 17,69 17,31" fill="url(#g_${uid})" stroke="#fff" stroke-width="2.5"/>
+                        <polygon points="50,24 71,36 71,64 50,76 29,64 29,36" fill="rgba(255,255,255,0.25)"/>`;
+          break;
+        case 'circle':
+          innerShape = `<circle cx="50" cy="50" r="34" fill="url(#g_${uid})" stroke="#fff" stroke-width="2.5"/>
+                        <ellipse cx="38" cy="36" rx="11" ry="7" transform="rotate(-25 38 36)" fill="rgba(255,255,255,0.65)"/>`;
+          break;
+        case 'octa':
+          innerShape = `<polygon points="35,14 65,14 86,35 86,65 65,86 35,86 14,65 14,35" fill="url(#g_${uid})" stroke="#fff" stroke-width="2.5"/>
+                        <rect x="30" y="30" width="40" height="40" rx="6" fill="rgba(255,255,255,0.22)"/>`;
+          break;
+        case 'crystal':
+          innerShape = `<polygon points="50,8 74,30 68,85 32,85 26,30" fill="url(#g_${uid})" stroke="#fff" stroke-width="2.5"/>
+                        <line x1="50" y1="8" x2="50" y2="85" stroke="rgba(255,255,255,0.5)" stroke-width="2"/>`;
+          break;
+        case 'heart':
+          innerShape = `<path d="M50,84 C50,84 16,60 16,36 C16,22 27,14 38,14 C44,14 48,18 50,22 C52,18 56,14 62,14 C73,14 84,22 84,36 C84,60 50,84 50,84 Z" fill="url(#g_${uid})" stroke="#fff" stroke-width="2.5"/>`;
+          break;
+        case 'coin':
+          innerShape = `<circle cx="50" cy="50" r="34" fill="url(#g_${uid})" stroke="#fde047" stroke-width="4"/>
+                        <circle cx="50" cy="50" r="24" fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="1.5" stroke-dasharray="4 3"/>
+                        <rect x="42" y="42" width="16" height="16" fill="#062925" stroke="#fde047" stroke-width="2"/>`;
+          break;
+        case 'drop':
+          innerShape = `<path d="M50,12 C50,12 78,46 78,64 C78,79 65,90 50,90 C35,90 22,79 22,64 C22,46 50,12 50,12 Z" fill="url(#g_${uid})" stroke="#fff" stroke-width="2.5"/>
+                        <ellipse cx="40" cy="58" rx="6" ry="12" transform="rotate(-15 40 58)" fill="rgba(255,255,255,0.5)"/>`;
+          break;
+        case 'scarab':
+          innerShape = `<ellipse cx="50" cy="54" rx="24" ry="30" fill="url(#g_${uid})" stroke="#fff" stroke-width="2.5"/>
+                        <circle cx="50" cy="24" r="11" fill="#fde047" stroke="#fff" stroke-width="2"/>
+                        <path d="M26,42 Q12,30 18,18 M74,42 Q88,30 82,18 M24,62 Q10,68 14,80 M76,62 Q90,68 86,80" stroke="#fde047" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+          break;
+        case 'ring':
+          innerShape = `<circle cx="50" cy="50" r="35" fill="none" stroke="#fde047" stroke-width="5"/>
+                        <ellipse cx="50" cy="50" rx="35" ry="15" transform="rotate(30 50 50)" fill="none" stroke="#fff" stroke-width="2.5"/>
+                        <circle cx="50" cy="50" r="14" fill="url(#g_${uid})" stroke="#fff" stroke-width="2"/>`;
+          break;
+        case 'hourglass':
+          innerShape = `<polygon points="24,16 76,16 54,50 76,84 24,84 46,50" fill="url(#g_${uid})" stroke="#fde047" stroke-width="3"/>
+                        <line x1="20" y1="16" x2="80" y2="16" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+                        <line x1="20" y1="84" x2="80" y2="84" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`;
+          break;
+        case 'owl':
+          innerShape = `<ellipse cx="50" cy="54" rx="26" ry="30" fill="url(#g_${uid})" stroke="#fff" stroke-width="2.5"/>
+                        <polygon points="28,28 36,16 44,26" fill="#fde047"/>
+                        <polygon points="72,28 64,16 56,26" fill="#fde047"/>
+                        <circle cx="40" cy="44" r="7" fill="#10b981" stroke="#fff" stroke-width="2"/>
+                        <circle cx="60" cy="44" r="7" fill="#10b981" stroke="#fff" stroke-width="2"/>
+                        <polygon points="46,52 54,52 50,60" fill="#fde047"/>`;
+          break;
+        case 'necklace':
+          innerShape = `<path d="M22,22 Q50,68 78,22" fill="none" stroke="#fde047" stroke-width="4" stroke-linecap="round"/>
+                        <circle cx="50" cy="64" r="18" fill="url(#g_${uid})" stroke="#fff" stroke-width="2.5"/>
+                        <circle cx="50" cy="64" r="8" fill="#fff" opacity="0.7"/>`;
+          break;
+        case 'key':
+          innerShape = `<circle cx="50" cy="28" r="16" fill="none" stroke="url(#g_${uid})" stroke-width="6"/>
+                        <circle cx="50" cy="28" r="16" fill="none" stroke="#fff" stroke-width="1.5"/>
+                        <rect x="46" y="44" width="8" height="42" rx="3" fill="url(#g_${uid})" stroke="#fff" stroke-width="1.5"/>
+                        <rect x="54" y="66" width="14" height="6" rx="2" fill="#fde047"/>
+                        <rect x="54" y="76" width="10" height="6" rx="2" fill="#fde047"/>`;
+          break;
+        case 'scale':
+          innerShape = `<path d="M50,12 C74,24 82,54 50,88 C18,54 26,24 50,12 Z" fill="url(#g_${uid})" stroke="#fde047" stroke-width="3"/>
+                        <path d="M50,24 C64,34 68,54 50,76 C32,54 36,34 50,24 Z" fill="rgba(255,255,255,0.3)"/>`;
+          break;
+        case 'mirror':
+          innerShape = `<circle cx="50" cy="40" r="24" fill="url(#g_${uid})" stroke="#fde047" stroke-width="5"/>
+                        <rect x="46" y="64" width="8" height="24" rx="4" fill="#fde047"/>
+                        <line x1="38" y1="30" x2="54" y2="46" stroke="rgba(255,255,255,0.75)" stroke-width="3" stroke-linecap="round"/>`;
+          break;
+        case 'book':
+          innerShape = `<rect x="24" y="16" width="52" height="68" rx="6" fill="url(#g_${uid})" stroke="#fde047" stroke-width="3"/>
+                        <line x1="32" y1="16" x2="32" y2="84" stroke="#fde047" stroke-width="2.5"/>
+                        <polygon points="54,38 58,48 68,50 60,57 62,67 54,62 46,67 48,57 40,50 50,48" fill="#fde047"/>`;
+          break;
+        case 'star':
+          innerShape = `<polygon points="50,6 62,36 94,38 69,58 77,90 50,72 23,90 31,58 6,38 38,36" fill="url(#g_${uid})" stroke="#fff" stroke-width="2.5"/>
+                        <circle cx="50" cy="50" r="14" fill="#fff" opacity="0.8"/>`;
+          break;
+        case 'crown':
+          innerShape = `<polygon points="16,74 22,28 38,48 50,18 62,48 78,28 84,74" fill="url(#g_${uid})" stroke="#fff" stroke-width="2.5"/>
+                        <rect x="16" y="72" width="68" height="10" rx="4" fill="#fde047" stroke="#fff" stroke-width="1.5"/>
+                        <circle cx="50" cy="54" r="8" fill="#fff"/>`;
+          break;
+        case 'grail':
+          innerShape = `<path d="M26,20 L74,20 L66,52 Q50,62 34,52 Z" fill="url(#g_${uid})" stroke="#fff" stroke-width="2.5"/>
+                        <rect x="46" y="56" width="8" height="22" fill="#fde047"/>
+                        <ellipse cx="50" cy="80" rx="22" ry="6" fill="#fde047" stroke="#fff" stroke-width="1.5"/>`;
+          break;
+        case 'feather':
+          innerShape = `<path d="M24,82 Q30,30 78,16 Q72,62 24,82 Z" fill="url(#g_${uid})" stroke="#fff" stroke-width="2"/>
+                        <line x1="20" y1="86" x2="74" y2="20" stroke="#fef08a" stroke-width="3" stroke-linecap="round"/>`;
+          break;
+        case 'kaleido':
+          innerShape = `<circle cx="50" cy="50" r="34" fill="url(#g_${uid})" stroke="#fde047" stroke-width="3.5"/>
+                        <polygon points="50,20 76,65 24,65" fill="none" stroke="#fff" stroke-width="2"/>
+                        <polygon points="50,80 76,35 24,35" fill="none" stroke="#fff" stroke-width="2"/>
+                        <circle cx="50" cy="50" r="9" fill="#fff"/>`;
+          break;
+        case 'cosmic':
+          innerShape = `<ellipse cx="50" cy="50" rx="26" ry="35" fill="url(#g_${uid})" stroke="#fde047" stroke-width="3"/>
+                        <ellipse cx="50" cy="50" rx="42" ry="12" transform="rotate(-25 50 50)" fill="none" stroke="#f0abfc" stroke-width="3"/>
+                        <circle cx="50" cy="50" r="10" fill="#fff"/>`;
+          break;
+        case 'ur_crown':
+          innerShape = `<polygon points="14,76 18,24 36,46 50,12 64,46 82,24 86,76" fill="url(#g_${uid})" stroke="#fff" stroke-width="2.5"/>
+                        <rect x="14" y="74" width="72" height="12" rx="5" fill="#fde047" stroke="#fff" stroke-width="2"/>
+                        <circle cx="50" cy="12" r="5" fill="#f43f5e" stroke="#fff" stroke-width="1.5"/>
+                        <circle cx="50" cy="54" r="9" fill="#38bdf8" stroke="#fff" stroke-width="2"/>`;
+          break;
+        case 'ark':
+          innerShape = `<polygon points="50,6 82,36 72,88 28,88 18,36" fill="url(#g_${uid})" stroke="#fde047" stroke-width="3"/>
+                        <polygon points="50,20 70,40 62,76 38,76 30,40" fill="rgba(255,255,255,0.45)"/>
+                        <circle cx="50" cy="50" r="10" fill="#fff"/>`;
+          break;
+        default: // oval
+          innerShape = `<ellipse cx="50" cy="50" rx="28" ry="36" fill="url(#g_${uid})" stroke="#fff" stroke-width="2.5"/>
+                        <ellipse cx="42" cy="36" rx="8" ry="13" transform="rotate(-15 42 36)" fill="rgba(255,255,255,0.45)"/>`;
+      }
+
+      return `
+        <svg width="${size}" height="${size}" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="g_${uid}" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="${relic.color1}"/>
+              <stop offset="100%" stop-color="${relic.color2}"/>
+            </linearGradient>
+            <filter id="glow_${uid}" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="3.5" result="blur"/>
+              <feMerge>
+                <feMergeNode in="blur"/>
+                <feMergeNode in="SourceGraphic"/>
+              </feMerge>
+            </filter>
+          </defs>
+          <g filter="url(#glow_${uid})">
+            ${innerShape}
+            <path d="M78,16 L80,22 L86,24 L80,26 L78,32 L76,26 L70,24 L76,22 Z" fill="${glow}"/>
+          </g>
+        </svg>
+      `;
+    }
+
+    /**
+     * ============================================================================
+     * 2. セーブデータ管理（localStorage）
+     * ============================================================================
+     */
+    const SAVE_KEY = 'ancient_golden_cube_save_v1';
+    let saveData = {
+      unlocked: {}, // { amber: 2, jade: 1, ... }
+      magicPoints: 0,
+      highScore: 0
+    };
+    let currentDexFilter = 'ALL';
+
+    function loadSaveData() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          saveData = {
+            unlocked: parsed.unlocked || {},
+            magicPoints: parsed.magicPoints || 0,
+            highScore: parsed.highScore || 0
+          };
+        }
+      } catch (e) {
+        console.warn('Save data load skipped:', e);
+      }
+      refreshTitleStats();
+    }
+
+    function persistSaveData() {
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
+      } catch (e) {
+        console.warn('Save data write skipped:', e);
+      }
+    }
+
+    function refreshTitleStats() {
+      const unlockedCount = Object.keys(saveData.unlocked).length;
+      document.getElementById('title-highscore').textContent = saveData.highScore.toLocaleString();
+      document.getElementById('title-collection-count').textContent = `${unlockedCount} / ${RELICS_DATA.length}`;
+      const badgeDot = document.getElementById('dex-badge-dot');
+      if (saveData.magicPoints >= 100 && unlockedCount < RELICS_DATA.length) {
+        badgeDot.classList.remove('hidden');
+      } else {
+        badgeDot.classList.add('hidden');
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 3. 神秘的Web Audio API サウンドエンジン（ピコピコ音ゼロ・クリスタル＆ハープ）
+     * ============================================================================
+     */
+    class MysticalAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = false;
+        this.masterGain = null;
+        this.reverbNode = null;
+        this.bgmTimer = null;
+        this.chordStep = 0;
+      }
+
+      init() {
+        if (this.ctx) return;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        this.ctx = new AudioCtx();
+
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = 0.55;
+        this.masterGain.connect(this.ctx.destination);
+
+        // 幻想的な神殿残響（ステレオディレイ＋ローパスフィードバック）
+        this.delayNode = this.ctx.createDelay();
+        this.delayNode.delayTime.value = 0.42;
+        const feedback = this.ctx.createGain();
+        feedback.gain.value = 0.42;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 1800;
+
+        this.delayNode.connect(filter);
+        filter.connect(feedback);
+        feedback.connect(this.delayNode);
+        filter.connect(this.masterGain);
+      }
+
+      toggle() {
+        this.init();
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+        this.enabled = !this.enabled;
+        this.updateButtonUI();
+        if (this.enabled) {
+          this.startBGM();
+          this.playCrystalChime(0);
+        } else {
+          this.stopBGM();
+        }
+      }
+
+      enableIfFirstInteraction() {
+        if (!this.ctx) {
+          this.init();
+          this.enabled = true;
+          this.updateButtonUI();
+          this.startBGM();
+        } else if (this.enabled && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      updateButtonUI() {
+        const icon = document.getElementById('audio-icon');
+        const label = document.getElementById('audio-label');
+        if (this.enabled) {
+          icon.textContent = '🎵';
+          label.textContent = '神秘音: ON';
+        } else {
+          icon.textContent = '🔇';
+          label.textContent = '音: OFF';
+        }
+      }
+
+      // 神秘的なリディアン・ペンタトニックのクリスタルBGM
+      startBGM() {
+        this.stopBGM();
+        const chords = [
+          [261.63, 329.63, 392.00, 493.88], // Cmaj7
+          [293.66, 369.99, 440.00, 587.33], // D/C (神秘的リディアン響き)
+          [220.00, 261.63, 329.63, 392.00], // Am7
+          [246.94, 329.63, 392.00, 493.88]  // Em/B
+        ];
+
+        const playAmbientBar = () => {
+          if (!this.enabled || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const chord = chords[this.chordStep % chords.length];
+          this.chordStep++;
+
+          // 1. 温かい深層パッド（サイン波のゆっくりしたうねり）
+          chord.forEach((freq, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq * 0.5, now);
+
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(0.045 / (idx * 0.3 + 1), now + 1.4);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 4.4);
+
+            osc.connect(gain);
+            gain.connect(this.masterGain);
+            gain.connect(this.delayNode);
+            osc.start(now);
+            osc.stop(now + 4.5);
+          });
+
+          // 2. クリスタルボウル＆ハープのアルペジオ粒
+          chord.forEach((freq, i) => {
+            const noteTime = now + i * 0.55 + Math.random() * 0.15;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq * 2, noteTime);
+
+            const lp = this.ctx.createBiquadFilter();
+            lp.type = 'lowpass';
+            lp.frequency.setValueAtTime(1400, noteTime);
+
+            gain.gain.setValueAtTime(0.0001, noteTime);
+            gain.gain.linearRampToValueAtTime(0.032, noteTime + 0.08);
+            gain.gain.exponentialRampToValueAtTime(0.0001, noteTime + 2.4);
+
+            osc.connect(lp);
+            lp.connect(gain);
+            gain.connect(this.masterGain);
+            gain.connect(this.delayNode);
+            osc.start(noteTime);
+            osc.stop(noteTime + 2.5);
+          });
+        };
+
+        playAmbientBar();
+        this.bgmTimer = setInterval(playAmbientBar, 3800);
+      }
+
+      stopBGM() {
+        if (this.bgmTimer) {
+          clearInterval(this.bgmTimer);
+          this.bgmTimer = null;
+        }
+      }
+
+      // 宝石解除音：コンボに応じて音階が上がるガラスベル
+      playCrystalChime(combo = 0) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const scale = [523.25, 587.33, 659.25, 739.99, 783.99, 987.77, 1046.50, 1174.66];
+        const baseFreq = scale[Math.min(combo, scale.length - 1)];
+
+        [1, 2.0, 2.98].forEach((mult, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(baseFreq * mult, now);
+
+          const peak = i === 0 ? 0.16 : i === 1 ? 0.06 : 0.025;
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(peak, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + (1.4 - i * 0.3));
+
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          gain.connect(this.delayNode);
+          osc.start(now);
+          osc.stop(now + 1.5);
+        });
+      }
+
+      // ハズレ石タップ時の低い石音
+      playStoneThud() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(140, now);
+        osc.frequency.exponentialRampToValueAtTime(65, now + 0.18);
+
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
+
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + 0.22);
+      }
+
+      // ステージクリア時のハープ・グリッサンド
+      playStageClear() {
+        if (!this.enabled || !this.ctx) return;
+        const notes = [523.25, 659.25, 783.99, 987.77, 1174.66, 1567.98];
+        notes.forEach((freq, idx) => {
+          const t = this.ctx.currentTime + idx * 0.07;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, t);
+
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.linearRampToValueAtTime(0.13, t + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.6);
+
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          gain.connect(this.delayNode);
+          osc.start(t);
+          osc.stop(t + 1.7);
+        });
+      }
+
+      // 宝箱開封ファンファーレ
+      playChestOpen(isRare) {
+        if (!this.enabled || !this.ctx) return;
+        const notes = isRare
+          ? [523.25, 659.25, 783.99, 1046.50, 1318.51, 1567.98, 2093.00]
+          : [440.00, 554.37, 659.25, 880.00, 1108.73];
+        notes.forEach((freq, idx) => {
+          const t = this.ctx.currentTime + idx * 0.085;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, t);
+
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.linearRampToValueAtTime(0.15, t + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + 2.0);
+
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          gain.connect(this.delayNode);
+          osc.start(t);
+          osc.stop(t + 2.1);
+        });
+      }
+    }
+
+    const audio = new MysticalAudioEngine();
+
+    /**
+     * ============================================================================
+     * 4. Three.js 3Dシーン＆黄金キューブ構築
+     * ============================================================================
+     */
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x041a17, 0.045);
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 0.2, 6.2);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.25;
+    container.appendChild(renderer.domElement);
+
+    // 神秘的な遺跡のライティング
+    const ambientLight = new THREE.AmbientLight(0x2b6e63, 1.3);
+    scene.add(ambientLight);
+
+    const keyLight = new THREE.DirectionalLight(0xffe6a3, 2.2);
+    keyLight.position.set(5, 7, 6);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.PointLight(0x34d399, 2.0, 15);
+    rimLight.position.set(-5, -4, 4);
+    scene.add(rimLight);
+
+    const topSpot = new THREE.PointLight(0xfbbf24, 1.8, 12);
+    topSpot.position.set(0, 5, 2);
+    scene.add(topSpot);
+
+    // 黄金キューブの親グループ（360度回転対象）
+    const cubeGroup = new THREE.Group();
+    scene.add(cubeGroup);
+
+    // 古代ルーン紋様テクスチャをCanvasで動的生成
+    function createRunicFaceTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 512;
+      const ctx = c.getContext('2d');
+
+      // 深い古代エメラルド石盤ベース
+      const grad = ctx.createRadialGradient(256, 256, 30, 256, 256, 340);
+      grad.addColorStop(0, '#0f4c43');
+      grad.addColorStop(0.7, '#072a25');
+      grad.addColorStop(1, '#031512');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 512);
+
+      // 黄金の外枠装飾
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 22;
+      ctx.strokeRect(18, 18, 476, 476);
+
+      ctx.strokeStyle = '#fde68a';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(36, 36, 440, 440);
+
+      // 中央の魔法陣サークル
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.35)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(256, 256, 135, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(256, 256, 95, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 古代幾何学ライン
+      ctx.strokeStyle = 'rgba(52, 211, 153, 0.25)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(45, 45);
+      ctx.lineTo(467, 467);
+      ctx.moveTo(467, 45);
+      ctx.lineTo(45, 467);
+      ctx.stroke();
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    const faceTexture = createRunicFaceTexture();
+    const cubeSize = 2.25;
+    const coreGeo = new THREE.BoxGeometry(cubeSize, cubeSize, cubeSize);
+    const coreMat = new THREE.MeshStandardMaterial({
+      map: faceTexture,
+      roughness: 0.35,
+      metalness: 0.45
+    });
+    const coreMesh = new THREE.Mesh(coreGeo, coreMat);
+    cubeGroup.add(coreMesh);
+
+    // 黄金の立体エッジフレーム（12本の柱＋8つの角飾り）
+    const goldFrameMat = new THREE.MeshStandardMaterial({
+      color: 0xfbbf24,
+      emissive: 0x78350f,
+      emissiveIntensity: 0.25,
+      roughness: 0.22,
+      metalness: 0.88
+    });
+
+    const half = cubeSize / 2;
+    const barThickness = 0.13;
+    const edgeOffsets = [
+      // X軸並行4本
+      { pos: [0, half, half], scale: [cubeSize + 0.14, barThickness, barThickness] },
+      { pos: [0, half, -half], scale: [cubeSize + 0.14, barThickness, barThickness] },
+      { pos: [0, -half, half], scale: [cubeSize + 0.14, barThickness, barThickness] },
+      { pos: [0, -half, -half], scale: [cubeSize + 0.14, barThickness, barThickness] },
+      // Y軸並行4本
+      { pos: [half, 0, half], scale: [barThickness, cubeSize + 0.14, barThickness] },
+      { pos: [half, 0, -half], scale: [barThickness, cubeSize + 0.14, barThickness] },
+      { pos: [-half, 0, half], scale: [barThickness, cubeSize + 0.14, barThickness] },
+      { pos: [-half, 0, -half], scale: [barThickness, cubeSize + 0.14, barThickness] },
+      // Z軸並行4本
+      { pos: [half, half, 0], scale: [barThickness, barThickness, cubeSize + 0.14] },
+      { pos: [half, -half, 0], scale: [barThickness, barThickness, cubeSize + 0.14] },
+      { pos: [-half, half, 0], scale: [barThickness, barThickness, cubeSize + 0.14] },
+      { pos: [-half, -half, 0], scale: [barThickness, barThickness, cubeSize + 0.14] }
+    ];
+
+    const unitBox = new THREE.BoxGeometry(1, 1, 1);
+    edgeOffsets.forEach(e => {
+      const bar = new THREE.Mesh(unitBox, goldFrameMat);
+      bar.position.set(...e.pos);
+      bar.scale.set(...e.scale);
+      cubeGroup.add(bar);
+    });
+
+    // 8つの頂点に黄金のオーブ装飾
+    const cornerGeo = new THREE.OctahedronGeometry(0.16, 0);
+    [-half, half].forEach(x => {
+      [-half, half].forEach(y => {
+        [-half, half].forEach(z => {
+          const corner = new THREE.Mesh(cornerGeo, goldFrameMat);
+          corner.position.set(x, y, z);
+          cubeGroup.add(corner);
+        });
+      });
+    });
+
+    // 6面×4個＝計24個の宝石ソケットを生成
+    const gemObjects = []; // { mesh, ringMesh, isLit, baseColor, faceNormal }
+    const gemGeo = new THREE.OctahedronGeometry(0.24, 0);
+    const socketGeo = new THREE.RingGeometry(0.22, 0.29, 16);
+    const auraGeo = new THREE.RingGeometry(0.31, 0.39, 24);
+
+    const gemPalette = [0x38bdf8, 0xf472b6, 0x34d399, 0xc084fc, 0xfbbf24, 0xfb7185];
+    const faces = [
+      { normal: [0, 0, 1], rot: [0, 0, 0] },
+      { normal: [0, 0, -1], rot: [0, Math.PI, 0] },
+      { normal: [1, 0, 0], rot: [0, Math.PI / 2, 0] },
+      { normal: [-1, 0, 0], rot: [0, -Math.PI / 2, 0] },
+      { normal: [0, 1, 0], rot: [-Math.PI / 2, 0, 0] },
+      { normal: [0, -1, 0], rot: [Math.PI / 2, 0, 0] }
+    ];
+    const subOffsets = [
+      [-0.54, 0.54],
+      [0.54, 0.54],
+      [-0.54, -0.54],
+      [0.54, -0.54]
+    ];
+
+    let gemIndex = 0;
+    faces.forEach((face, fIdx) => {
+      const faceHolder = new THREE.Group();
+      faceHolder.rotation.set(...face.rot);
+      faceHolder.position.set(
+        face.normal[0] * (half + 0.02),
+        face.normal[1] * (half + 0.02),
+        face.normal[2] * (half + 0.02)
+      );
+      cubeGroup.add(faceHolder);
+
+      subOffsets.forEach(([ox, oy]) => {
+        const baseColor = gemPalette[(gemIndex + fIdx) % gemPalette.length];
+        gemIndex++;
+
+        // 黄金台座リング
+        const socketMesh = new THREE.Mesh(socketGeo, goldFrameMat);
+        socketMesh.position.set(ox, oy, 0.01);
+        faceHolder.add(socketMesh);
+
+        // 宝石本体
+        const gemMat = new THREE.MeshStandardMaterial({
+          color: baseColor,
+          emissive: baseColor,
+          emissiveIntensity: 0.12,
+          roughness: 0.12,
+          metalness: 0.25
+        });
+        const gemMesh = new THREE.Mesh(gemGeo, gemMat);
+        gemMesh.position.set(ox, oy, 0.11);
+        gemMesh.scale.set(1, 1, 0.65);
+        faceHolder.add(gemMesh);
+
+        // 発光時の魔法陣オーラリング
+        const auraMat = new THREE.MeshBasicMaterial({
+          color: 0xfef08a,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.0
+        });
+        const auraMesh = new THREE.Mesh(auraGeo, auraMat);
+        auraMesh.position.set(ox, oy, 0.03);
+        faceHolder.add(auraMesh);
+
+        const gemData = {
+          mesh: gemMesh,
+          auraMesh: auraMesh,
+          isLit: false,
+          baseColor: baseColor,
+          popScale: 1
+        };
+        gemMesh.userData.gemData = gemData;
+        gemObjects.push(gemData);
+      });
+    });
+
+    // 浮遊する黄金の塵パーティクル（神秘空間演出）
+    const dustCount = 140;
+    const dustGeo = new THREE.BufferGeometry();
+    const dustPos = new Float32Array(dustCount * 3);
+    for (let i = 0; i < dustCount * 3; i++) {
+      dustPos[i] = (Math.random() - 0.5) * 14;
+    }
+    dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+    const dustMat = new THREE.PointsMaterial({
+      color: 0xfde68a,
+      size: 0.06,
+      transparent: true,
+      opacity: 0.75
+    });
+    const dustSystem = new THREE.Points(dustGeo, dustMat);
+    scene.add(dustSystem);
+
+    // 宝石解除時の3Dスパークパーティクル管理
+    const burstParticles = [];
+    const sparkGeo = new THREE.OctahedronGeometry(0.065, 0);
+
+    function spawnGemBurst(worldPos, colorHex) {
+      for (let i = 0; i < 16; i++) {
+        const mat = new THREE.MeshBasicMaterial({
+          color: i % 2 === 0 ? 0xfef08a : colorHex,
+          transparent: true,
+          opacity: 1
+        });
+        const p = new THREE.Mesh(sparkGeo, mat);
+        p.position.copy(worldPos);
+        const dir = new THREE.Vector3(
+          (Math.random() - 0.5) * 2,
+          (Math.random() - 0.5) * 2,
+          (Math.random() - 0.5) * 2
+        ).normalize().multiplyScalar(0.06 + Math.random() * 0.08);
+
+        scene.add(p);
+        burstParticles.push({ mesh: p, vel: dir, life: 1.0 });
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 5. ゲームロジック＆状態管理
+     * ============================================================================
+     */
+    const GAME_STATE = {
+      TITLE: 'TITLE',
+      PLAYING: 'PLAYING',
+      RESULT: 'RESULT'
+    };
+
+    let currentState = GAME_STATE.TITLE;
+    let stage = 1;
+    let score = 0;
+    let combo = 0;
+    let unlockedInStage = 0;
+    let quotaInStage = 5;
+    let timeLeft = 30.0;
+    const maxTime = 30.0;
+    let shakeTimer = 0;
+
+    // UI要素参照
+    const titleScreen = document.getElementById('title-screen');
+    const gameHud = document.getElementById('game-hud');
+    const resultModal = document.getElementById('result-modal');
+    const dexModal = document.getElementById('dex-modal');
+
+    function setGemLit(gemData, lit) {
+      gemData.isLit = lit;
+      if (lit) {
+        gemData.mesh.material.color.setHex(0xffffff);
+        gemData.mesh.material.emissive.setHex(0xfbbf24);
+        gemData.mesh.material.emissiveIntensity = 1.6;
+        gemData.auraMesh.material.opacity = 0.95;
+        gemData.popScale = 1.35;
+      } else {
+        gemData.mesh.material.color.setHex(gemData.baseColor);
+        gemData.mesh.material.emissive.setHex(gemData.baseColor);
+        gemData.mesh.material.emissiveIntensity = 0.12;
+        gemData.auraMesh.material.opacity = 0.0;
+        gemData.popScale = 1.0;
+      }
+    }
+
+    function lightUpRandomGems(count) {
+      const unlit = gemObjects.filter(g => !g.isLit);
+      for (let i = 0; i < count && unlit.length > 0; i++) {
+        const idx = Math.floor(Math.random() * unlit.length);
+        const chosen = unlit.splice(idx, 1)[0];
+        setGemLit(chosen, true);
+      }
+    }
+
+    function clearAllGems() {
+      gemObjects.forEach(g => setGemLit(g, false));
+    }
+
+    function showCenterBanner(text, duration = 1100) {
+      const banner = document.getElementById('center-banner');
+      const bannerText = document.getElementById('center-banner-text');
+      bannerText.textContent = text;
+      banner.classList.remove('hidden');
+      banner.classList.remove('animate-pop');
+      void banner.offsetWidth;
+      banner.classList.add('animate-pop');
+
+      clearTimeout(banner._timer);
+      banner._timer = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, duration);
+    }
+
+    function startNewGame() {
+      audio.enableIfFirstInteraction();
+      currentState = GAME_STATE.PLAYING;
+      stage = 1;
+      score = 0;
+      combo = 0;
+      timeLeft = maxTime;
+
+      titleScreen.classList.add('hidden');
+      resultModal.classList.add('hidden');
+      dexModal.classList.add('hidden');
+      gameHud.classList.remove('hidden');
+
+      setupStage(1);
+    }
+
+    function setupStage(stageNum) {
+      stage = stageNum;
+      unlockedInStage = 0;
+      quotaInStage = Math.min(4 + stageNum, 12); // ステージ1は5個、進むほど増加
+      clearAllGems();
+      // 同時に3〜4個光らせて探索テンポを良くする
+      const activeAtOnce = Math.min(3 + Math.floor(stageNum / 3), 5);
+      lightUpRandomGems(Math.min(activeAtOnce, quotaInStage));
+      updateHUD();
+    }
+
+    function updateHUD() {
+      document.getElementById('hud-stage').textContent = stage;
+      document.getElementById('hud-quota').textContent = `${unlockedInStage} / ${quotaInStage}`;
+      document.getElementById('hud-score').textContent = score.toLocaleString();
+      document.getElementById('hud-timer').textContent = Math.max(0, timeLeft).toFixed(1);
+
+      const comboEl = document.getElementById('hud-combo');
+      comboEl.textContent = combo >= 2 ? `${combo} COMBO!` : '';
+
+      const pct = Math.max(0, Math.min(100, (timeLeft / maxTime) * 100));
+      const bar = document.getElementById('hud-time-bar');
+      bar.style.width = `${pct}%`;
+      if (timeLeft <= 7) {
+        bar.className = 'h-full bg-gradient-to-r from-rose-500 to-amber-400 transition-all duration-100';
+      } else {
+        bar.className = 'h-full bg-gradient-to-r from-emerald-400 via-amber-300 to-amber-500 transition-all duration-100';
+      }
+    }
+
+    function handleGemTap(gemData) {
+      if (currentState !== GAME_STATE.PLAYING) return;
+
+      if (gemData.isLit) {
+        // 正解！封印解除
+        const worldPos = new THREE.Vector3();
+        gemData.mesh.getWorldPosition(worldPos);
+        spawnGemBurst(worldPos, gemData.baseColor);
+
+        setGemLit(gemData, false);
+        audio.playCrystalChime(combo);
+
+        combo++;
+        unlockedInStage++;
+        const gained = 100 + combo * 25;
+        score += gained;
+
+        if (unlockedInStage >= quotaInStage) {
+          // ステージクリア！ボーナス時間付与して次ステージへ
+          const bonusSec = Math.max(6, 12 - Math.floor(stage * 0.6));
+          timeLeft = Math.min(maxTime, timeLeft + bonusSec);
+          score += stage * 300;
+          audio.playStageClear();
+          showCenterBanner(`STAGE ${stage} 封印解除！ +${bonusSec}秒`);
+          setupStage(stage + 1);
+        } else {
+          // 残りノルマ分が光っていなければ補充
+          const currentlyLit = gemObjects.filter(g => g.isLit).length;
+          const remainingQuota = quotaInStage - unlockedInStage;
+          if (currentlyLit < remainingQuota) {
+            lightUpRandomGems(1);
+          }
+          updateHUD();
+        }
+      } else {
+        // 光っていない石をタップした時（軽い振動音＆コンボリセットのみ）
+        combo = 0;
+        shakeTimer = 0.18;
+        audio.playStoneThud();
+        updateHUD();
+      }
+    }
+
+    function finishGame() {
+      currentState = GAME_STATE.RESULT;
+      gameHud.classList.add('hidden');
+
+      // ハイスコア更新
+      if (score > saveData.highScore) {
+        saveData.highScore = score;
+        persistSaveData();
+      }
+
+      document.getElementById('res-stage').textContent = stage;
+      document.getElementById('res-score').textContent = score.toLocaleString();
+
+      // 到達ステージに応じた宝箱ランク表示
+      const tierBadge = document.getElementById('chest-tier-badge');
+      const hintText = document.getElementById('chest-hint-text');
+      if (stage >= 5) {
+        tierBadge.textContent = '👑 神話の虹色宝箱（UR出現率UP！）';
+        tierBadge.className = 'px-3 py-0.5 rounded-full bg-gradient-to-r from-amber-300/30 to-rose-400/30 border border-rose-300/70 text-[10px] font-black text-rose-200 mb-1.5';
+        hintText.textContent = '高ステージ到達ボーナス！超希少な秘宝の気配がします…';
+      } else if (stage >= 3) {
+        tierBadge.textContent = '💎 黄金の豪華な宝箱（SR/R確率UP！）';
+        tierBadge.className = 'px-3 py-0.5 rounded-full bg-cyan-500/25 border border-cyan-300/60 text-[10px] font-black text-cyan-200 mb-1.5';
+        hintText.textContent = '立派な探索成果です！レアな秘宝が期待できます';
+      } else {
+        tierBadge.textContent = '✨ 青銅の遺跡宝箱';
+        tierBadge.className = 'px-2.5 py-0.5 rounded-full bg-amber-500/25 border border-amber-300/50 text-[10px] font-black text-amber-200 mb-1.5';
+        hintText.textContent = '古代の宝箱を発見しました！';
+      }
+
+      // 宝箱を未開封状態にリセット
+      document.getElementById('chest-closed-view').classList.remove('hidden');
+      document.getElementById('chest-opened-view').classList.add('hidden');
+      resultModal.classList.remove('hidden');
+    }
+
+    // 宝箱の抽選と開封処理（全30種・4レアリティ対応）
+    function openTreasureChest() {
+      // 到達ステージが高いほどR/SR/UR確率アップ
+      const urChance = stage >= 5 ? Math.min(0.06 + (stage - 5) * 0.025, 0.18) : (stage >= 3 ? 0.02 : 0.008);
+      const srChance = Math.min(0.08 + (stage - 1) * 0.025, 0.24);
+      const rChance = Math.min(0.28 + (stage - 1) * 0.04, 0.48);
+      const roll = Math.random();
+
+      let targetRarity = 'N';
+      if (roll < urChance) targetRarity = 'UR';
+      else if (roll < urChance + srChance) targetRarity = 'SR';
+      else if (roll < urChance + srChance + rChance) targetRarity = 'R';
+
+      const pool = RELICS_DATA.filter(r => r.rarity === targetRarity);
+      const chosen = pool[Math.floor(Math.random() * pool.length)];
+
+      const prevCount = saveData.unlocked[chosen.id] || 0;
+      const isNew = prevCount === 0;
+      saveData.unlocked[chosen.id] = prevCount + 1;
+
+      // 重複時は古代の魔力（MP）に変換
+      let dupText = '';
+      if (!isNew) {
+        const gainedMp = chosen.rarity === 'UR' ? 100 : chosen.rarity === 'SR' ? 60 : chosen.rarity === 'R' ? 35 : 25;
+        saveData.magicPoints += gainedMp;
+        dupText = `既に発見済みのため 古代の魔力 +${gainedMp} MP に変換！`;
+      } else {
+        dupText = `図鑑に新しい秘宝が記録されました！（${Object.keys(saveData.unlocked).length}/30）`;
+      }
+
+      persistSaveData();
+      refreshTitleStats();
+
+      // UI反映
+      document.getElementById('chest-closed-view').classList.add('hidden');
+      document.getElementById('chest-opened-view').classList.remove('hidden');
+
+      const badge = document.getElementById('reward-rarity-badge');
+      badge.textContent = chosen.rarityLabel;
+      badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-black ' +
+        (chosen.rarity === 'UR' ? 'bg-gradient-to-r from-fuchsia-400 via-amber-300 to-rose-400 text-black shadow-[0_0_10px_#f472b6]' :
+         chosen.rarity === 'SR' ? 'bg-gradient-to-r from-amber-300 to-orange-400 text-black' :
+         chosen.rarity === 'R' ? 'bg-cyan-400 text-slate-950' : 'bg-emerald-400 text-slate-950');
+
+      const newBadge = document.getElementById('reward-new-badge');
+      if (isNew) newBadge.classList.remove('hidden');
+      else newBadge.classList.add('hidden');
+
+      document.getElementById('reward-art').innerHTML = createRelicSVG(chosen, 76);
+      document.getElementById('reward-name').textContent = chosen.name;
+      document.getElementById('reward-dup-msg').textContent = dupText;
+
+      audio.playChestOpen(chosen.rarity !== 'N');
+    }
+
+    /**
+     * ============================================================================
+     * 6. タッチ＆マウスによる360度回転＋レイキャストタップ判定
+     * ============================================================================
+     */
+    let isPointerDown = false;
+    let pointerStart = { x: 0, y: 0 };
+    let prevPointer = { x: 0, y: 0 };
+    let rotVelocity = { x: 0.004, y: 0.007 }; // タイトル画面ではゆっくり自動回転
+    let totalDragDist = 0;
+
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+
+    function onPointerDown(clientX, clientY) {
+      isPointerDown = true;
+      pointerStart = { x: clientX, y: clientY };
+      prevPointer = { x: clientX, y: clientY };
+      totalDragDist = 0;
+      rotVelocity = { x: 0, y: 0 };
+    }
+
+    function onPointerMove(clientX, clientY) {
+      if (!isPointerDown) return;
+      const dx = clientX - prevPointer.x;
+      const dy = clientY - prevPointer.y;
+      totalDragDist += Math.hypot(dx, dy);
+
+      const speed = 0.0085;
+      rotVelocity.y = dx * speed;
+      rotVelocity.x = dy * speed;
+
+      applyWorldRotation(rotVelocity.x, rotVelocity.y);
+      prevPointer = { x: clientX, y: clientY };
+    }
+
+    function onPointerUp(clientX, clientY) {
+      if (!isPointerDown) return;
+      isPointerDown = false;
+
+      // 移動距離が小さければ「タップ」とみなして宝石判定
+      if (totalDragDist < 12 && currentState === GAME_STATE.PLAYING) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+        pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+
+        raycaster.setFromCamera(pointerNDC, camera);
+        const gemMeshes = gemObjects.map(g => g.mesh);
+        const hits = raycaster.intersectObjects(gemMeshes, false);
+
+        if (hits.length > 0) {
+          const hitGem = hits[0].object.userData.gemData;
+          if (hitGem) {
+            handleGemTap(hitGem);
+          }
+        }
+      }
+    }
+
+    // ワールド座標基準で直感的に360度回すクォータニオン回転
+    const qX = new THREE.Quaternion();
+    const qY = new THREE.Quaternion();
+    const axisX = new THREE.Vector3(1, 0, 0);
+    const axisY = new THREE.Vector3(0, 1, 0);
+
+    function applyWorldRotation(rx, ry) {
+      qY.setFromAxisAngle(axisY, ry);
+      qX.setFromAxisAngle(axisX, rx);
+      cubeGroup.quaternion.premultiply(qY);
+      cubeGroup.quaternion.premultiply(qX);
+    }
+
+    const domEl = renderer.domElement;
+    domEl.addEventListener('mousedown', e => onPointerDown(e.clientX, e.clientY));
+    window.addEventListener('mousemove', e => onPointerMove(e.clientX, e.clientY));
+    window.addEventListener('mouseup', e => onPointerUp(e.clientX, e.clientY));
+
+    domEl.addEventListener('touchstart', e => {
+      if (e.touches.length > 0) {
+        onPointerDown(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: true });
+
+    domEl.addEventListener('touchmove', e => {
+      if (e.touches.length > 0) {
+        onPointerMove(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: true });
+
+    domEl.addEventListener('touchend', e => {
+      if (e.changedTouches.length > 0) {
+        onPointerUp(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+      }
+    }, { passive: true });
+
+    /**
+     * ============================================================================
+     * 7. 秘宝図鑑UI描画＆イベント
+     * ============================================================================
+     */
+    function renderEncyclopedia() {
+      const grid = document.getElementById('dex-grid');
+      grid.innerHTML = '';
+
+      const unlockedIds = Object.keys(saveData.unlocked);
+      document.getElementById('dex-progress-text').textContent = `${unlockedIds.length} / ${RELICS_DATA.length}`;
+      document.getElementById('dex-magic-points').textContent = saveData.magicPoints;
+
+      const summonBtn = document.getElementById('summon-relic-btn');
+      const hasMissing = unlockedIds.length < RELICS_DATA.length;
+      summonBtn.disabled = !(saveData.magicPoints >= 100 && hasMissing);
+      summonBtn.textContent = hasMissing ? '未所持を確定召喚 (100MP)' : '全30種コンプ達成！';
+
+      // タブのアクティブ見た目更新
+      document.querySelectorAll('.dex-tab-btn').forEach(btn => {
+        const f = btn.getAttribute('data-filter');
+        if (f === currentDexFilter) {
+          btn.className = 'dex-tab-btn py-1.5 rounded-xl text-[11px] font-black bg-amber-400 text-slate-950 shadow transition';
+        } else {
+          btn.className = 'dex-tab-btn py-1.5 rounded-xl text-[11px] font-bold bg-black/50 text-emerald-100/80 border border-white/15 transition';
+        }
+      });
+
+      const filteredRelics = currentDexFilter === 'ALL'
+        ? RELICS_DATA
+        : RELICS_DATA.filter(r => r.rarity === currentDexFilter);
+
+      filteredRelics.forEach(relic => {
+        const count = saveData.unlocked[relic.id] || 0;
+        const isUnlocked = count > 0;
+
+        const card = document.createElement('button');
+        const borderStyle = relic.rarity === 'UR' ? 'ur-card-glow border-fuchsia-400/75' :
+                            relic.rarity === 'SR' ? 'border-amber-400/70' : 'border-amber-400/40';
+        card.className = isUnlocked
+          ? `p-2 rounded-2xl bg-gradient-to-b from-emerald-900/75 to-black/75 border ${borderStyle} flex flex-col items-center text-center active:scale-95 transition relative`
+          : 'p-2 rounded-2xl bg-black/50 border border-white/10 flex flex-col items-center text-center opacity-65';
+
+        if (isUnlocked) {
+          const rColor = relic.rarity === 'UR' ? 'text-fuchsia-300' :
+                         relic.rarity === 'SR' ? 'text-amber-300' :
+                         relic.rarity === 'R' ? 'text-cyan-300' : 'text-emerald-300';
+          card.innerHTML = `
+            <span class="absolute top-1.5 right-2 text-[9px] font-black text-amber-200/80">×${count}</span>
+            <div class="w-11 h-11 flex items-center justify-center my-0.5">${createRelicSVG(relic, 44)}</div>
+            <div class="text-[9px] font-black ${rColor}">${relic.rarity}</div>
+            <div class="text-[10px] font-bold text-white leading-tight line-clamp-1 mt-0.5">${relic.name}</div>
+          `;
+          card.onclick = () => selectDexRelic(relic);
+        } else {
+          card.innerHTML = `
+            <div class="w-11 h-11 flex items-center justify-center my-0.5 text-lg text-white/30">❓</div>
+            <div class="text-[9px] font-bold text-white/40">${relic.rarity}</div>
+            <div class="text-[10px] font-bold text-white/40 mt-0.5">？？？</div>
+          `;
+          card.onclick = () => {
+            document.getElementById('dex-detail-icon').innerHTML = '❓';
+            document.getElementById('dex-detail-name').textContent = '未発見の秘宝';
+            document.getElementById('dex-detail-rarity').classList.add('hidden');
+            document.getElementById('dex-detail-desc').textContent = '黄金キューブの封印を解き、宝箱から見つけ出しましょう！';
+          };
+        }
+
+        grid.appendChild(card);
+      });
+    }
+
+    function selectDexRelic(relic) {
+      document.getElementById('dex-detail-icon').innerHTML = createRelicSVG(relic, 48);
+      document.getElementById('dex-detail-name').textContent = relic.name;
+
+      const rBadge = document.getElementById('dex-detail-rarity');
+      rBadge.textContent = relic.rarityLabel;
+      rBadge.className = 'text-[9px] font-black px-2 py-0.5 rounded-full ' +
+        (relic.rarity === 'UR' ? 'bg-gradient-to-r from-fuchsia-400 to-rose-400 text-black' :
+         relic.rarity === 'SR' ? 'bg-amber-300 text-black' :
+         relic.rarity === 'R' ? 'bg-cyan-400 text-black' : 'bg-emerald-400 text-black');
+      rBadge.classList.remove('hidden');
+
+      document.getElementById('dex-detail-desc').textContent = relic.desc;
+    }
+
+    // 図鑑フィルタタブ切り替えイベント
+    document.querySelectorAll('.dex-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentDexFilter = btn.getAttribute('data-filter');
+        renderEncyclopedia();
+      });
+    });
+
+    // 100MP消費して未所持の秘宝を確定召喚
+    document.getElementById('summon-relic-btn').addEventListener('click', () => {
+      const missing = RELICS_DATA.filter(r => !saveData.unlocked[r.id]);
+      if (saveData.magicPoints < 100 || missing.length === 0) return;
+
+      saveData.magicPoints -= 100;
+      const summoned = missing[Math.floor(Math.random() * missing.length)];
+      saveData.unlocked[summoned.id] = 1;
+      persistSaveData();
+      refreshTitleStats();
+      renderEncyclopedia();
+      selectDexRelic(summoned);
+      audio.playChestOpen(true);
+    });
+
+    // 各種ボタンのイベント登録
+    document.getElementById('audio-toggle-btn').addEventListener('click', () => audio.toggle());
+    document.getElementById('start-btn').addEventListener('click', startNewGame);
+    document.getElementById('retry-btn').addEventListener('click', startNewGame);
+
+    document.getElementById('open-chest-btn').addEventListener('click', openTreasureChest);
+    document.getElementById('open-chest-trigger').addEventListener('click', openTreasureChest);
+
+    document.getElementById('open-dex-title-btn').addEventListener('click', () => {
+      audio.enableIfFirstInteraction();
+      renderEncyclopedia();
+      dexModal.classList.remove('hidden');
+    });
+
+    document.getElementById('open-dex-res-btn').addEventListener('click', () => {
+      renderEncyclopedia();
+      dexModal.classList.remove('hidden');
+    });
+
+    document.getElementById('close-dex-btn').addEventListener('click', () => {
+      dexModal.classList.add('hidden');
+    });
+
+    document.getElementById('back-title-btn').addEventListener('click', () => {
+      currentState = GAME_STATE.TITLE;
+      resultModal.classList.add('hidden');
+      gameHud.classList.add('hidden');
+      titleScreen.classList.remove('hidden');
+      clearAllGems();
+      refreshTitleStats();
+    });
+
+    // 画面リサイズ対応
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    /**
+     * ============================================================================
+     * 8. メインアニメーションループ
+     * ============================================================================
+     */
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.1);
+      const elapsed = clock.getElapsedTime();
+
+      // プレイ中のタイマー更新
+      if (currentState === GAME_STATE.PLAYING) {
+        timeLeft -= dt;
+        if (timeLeft <= 0) {
+          timeLeft = 0;
+          updateHUD();
+          finishGame();
+        } else {
+          updateHUD();
+        }
+      }
+
+      // 慣性回転処理
+      if (!isPointerDown) {
+        if (currentState === GAME_STATE.TITLE) {
+          applyWorldRotation(0.0025, 0.006);
+        } else {
+          rotVelocity.x *= 0.92;
+          rotVelocity.y *= 0.92;
+          applyWorldRotation(rotVelocity.x, rotVelocity.y);
+        }
+      }
+
+      // 浮遊アニメーション＆ミス時のシェイク
+      cubeGroup.position.y = Math.sin(elapsed * 1.8) * 0.08;
+      if (shakeTimer > 0) {
+        shakeTimer -= dt;
+        cubeGroup.position.x = Math.sin(elapsed * 65) * 0.09;
+      } else {
+        cubeGroup.position.x = 0;
+      }
+
+      // 光っている宝石の脈動アニメーション
+      gemObjects.forEach((g, idx) => {
+        if (g.isLit) {
+          const pulse = 1.25 + Math.sin(elapsed * 7 + idx) * 0.16;
+          g.mesh.scale.set(pulse, pulse, 0.8);
+          g.auraMesh.scale.setScalar(1.0 + Math.sin(elapsed * 6 + idx) * 0.2);
+          g.auraMesh.rotation.z += dt * 1.8;
+        } else {
+          g.mesh.scale.lerp(new THREE.Vector3(1, 1, 0.65), 0.15);
+        }
+      });
+
+      // スパークパーティクル更新
+      for (let i = burstParticles.length - 1; i >= 0; i--) {
+        const bp = burstParticles[i];
+        bp.life -= dt * 1.8;
+        bp.mesh.position.add(bp.vel);
+        bp.mesh.scale.setScalar(Math.max(0.01, bp.life));
+        bp.mesh.material.opacity = Math.max(0, bp.life);
+        if (bp.life <= 0) {
+          scene.remove(bp.mesh);
+          bp.mesh.material.dispose();
+          burstParticles.splice(i, 1);
+        }
+      }
+
+      // 黄金の塵のゆっくりした旋回
+      dustSystem.rotation.y = elapsed * 0.04;
+
+      renderer.render(scene, camera);
+    }
+
+    // 初期化実行
+    window.onload = function () {
+      loadSaveData();
+      animate();
+    };
+  </script>
+</body>
+</html>
