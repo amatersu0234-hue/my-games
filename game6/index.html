@@ -3081,8 +3081,7 @@ function determineEndingByChoices() {
         updateAlertUI();
       }
 
-      if (node.autoEndingResolve && !node._resolved) {
-        node._resolved = true;
+       if (node.autoEndingResolve) {
         const endingNodes = determineEndingByChoices();
         queue = [
           ...queue.slice(0, currentIndex + 1),
