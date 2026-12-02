@@ -538,7 +538,7 @@
         <div class="title-menu">
           <button id="titleStartBtn" class="title-btn primary">スタート</button>
           <button id="titleContinueBtn" class="title-btn">続きから</button>
-          <button id="titleChapterBtn" class="title-btn">◯日目からスタート</button>
+          <button id="titleChapterBtn" class="title-btn">◯日目からスタート（クリア後解放）</button>
         </div>
         <div id="chapterDrawer" class="chapter-drawer">
           <button class="chapter-btn" data-day="1">1日目から</button>
@@ -574,7 +574,6 @@
   </div>
 
   <script>
-    // スマホ内の画像ファイル名（例: "12345.jpg" や "images/12345.jpg"）をそのまま記入できます
     const DEFAULT_IMAGE_PATHS = {
       hallway_day: "1795987522251.jpg",             // 1日目：2階外廊下（昼・導入）
       kurokawa_key: "1796039282244.jpg",            // 1日目：黒川宗佑・鍵の受け渡し
@@ -654,8 +653,10 @@
     ];
 
     const SAVE_STORAGE_KEY = "furuki_203_save_slots_v3";
+    const CLEAR_STORAGE_KEY = "furuki_203_cleared_v1";
 
     let saveDataStore = JSON.parse(localStorage.getItem(SAVE_STORAGE_KEY) || "{}");
+    let hasClearedOnce = localStorage.getItem(CLEAR_STORAGE_KEY) === "1";
     let saveModalMode = "save";
     let isTitleActive = true;
 
@@ -671,12 +672,32 @@
     let day3Clues = [];
     let day6Action = "d6_c2";
 
-    // 1〜6日目の選択肢で積み上がる内部スコア
     let choiceStats = {
-      defiance: 0, // 抗い・正面から見据える・声を出す傾向（Ending D）
-      caution: 0,  // 慎重・やり過ごす・隠れて耐える傾向（Ending A）
-      erosion: 0   // 壁や異変への接触・同調傾向（Ending C）
+      defiance: 0,
+      caution: 0,
+      erosion: 0
     };
+
+    function markCleared() {
+      if (!hasClearedOnce) {
+        hasClearedOnce = true;
+        localStorage.setItem(CLEAR_STORAGE_KEY, "1");
+      }
+      refreshChapterUnlockUI();
+    }
+
+    function refreshChapterUnlockUI() {
+      const chapBtn = document.getElementById("titleChapterBtn");
+      if (!chapBtn) return;
+      if (hasClearedOnce) {
+        chapBtn.disabled = false;
+        chapBtn.textContent = "◯日目からスタート";
+      } else {
+        chapBtn.disabled = true;
+        chapBtn.textContent = "◯日目からスタート（クリア後解放）";
+        chapterDrawer.classList.remove("open");
+      }
+    }
 
     function showSaveToast(msg) {
       const toast = document.getElementById("saveToast");
@@ -2509,21 +2530,21 @@
           slot: "ending_a_morning",
           bgm: "day",
           speaker: "",
-          text: "迷わず荷物を掴み、ドアのロックを外して冷たい鉄扉を力いっぱい押し開ける。\n6日間、無茶な深入りを避けて冷静に機を待ち続けた判断が、最後の瞬間に俺の足を一歩前へ押し出した。"
+          text: "迷わず荷物を掴み、ドアのロックを外して冷たい鉄扉を押し開ける。\n6日間、無茶な深入りを避けて冷静に機を待ち続けた判断が、最後の瞬間に俺の足を一歩前へ押し出した。"
         },
         {
           dayLabel: "Ending A",
           slot: "ending_a_morning",
           bgm: "day",
           speaker: "如月綾人",
-          text: "「……はぁ、はぁ……出た……！ 外の空気だ……！\n『安物買いの銭失い』どころの騒ぎじゃなかったが……命まで置いていくわけにはいかねえんだよ」"
+          text: "「……はぁ、はぁ……出た……！ 外の空気だ……！\n『安物買いの銭失い』どころの騒ぎじゃなかったが……命まで置いていくわけにはいかねえんだよな」"
         },
         {
           dayLabel: "Ending A",
           slot: "ending_a_morning",
           bgm: "day",
           speaker: "",
-          text: "階段を降りて振り返ると、朝日を浴びた『コーポ古木』は、何事もなかったかのように静まり返っていた。\n消えた元恋人の言葉も、202号室の秘密も背後に残したまま、俺は新しい朝の中へと歩き出した。"
+          text: "階段を降りて振り返ると、朝日を浴びた『コーポ古木』は静まり返っていた。\n消えた元恋人の言葉も、203号室で過ごした7日間の重さも胸に抱えたまま、俺は冷たく突き放すのではなく、自分の足で新しい朝へと歩き出した。"
         },
         {
           dayLabel: "Ending A【生還・脱出】",
@@ -3010,6 +3031,9 @@
       speakerText.textContent = node.speaker || "";
       dialogueText.textContent = node.text || "";
       isEndNode = Boolean(node.isEnd);
+      if (isEndNode) {
+        markCleared();
+      }
 
       if (typeof node.exploreStep === "number") {
         awaitingChoice = true;
@@ -3049,12 +3073,15 @@
       dayBadge.textContent = "タイトル";
       speakerText.textContent = "";
       dialogueText.textContent = "タイトル画面から開始してください。";
-      hintText.textContent = "「スタート」「続きから」「◯日目からスタート」を選べます";
+      hintText.textContent = hasClearedOnce
+        ? "「スタート」「続きから」「◯日目からスタート」を選べます"
+        : "「スタート」または「続きから」を選べます（◯日目からは1回クリア後に解放）";
       stopBGM();
       bgmMode = "none";
       titleScreen.classList.add("active");
       titleScreen.scrollTop = 0;
       refreshContinueButton();
+      refreshChapterUnlockUI();
     }
 
     function startFromBeginning() {
@@ -3076,6 +3103,10 @@
     }
 
     function startFromDay(dayNum) {
+      if (!hasClearedOnce) {
+        showSaveToast("1回クリアすると解放されます");
+        return;
+      }
       ensureAudio();
       hideTitleScreen();
       isSequenceLocked = false;
@@ -3096,17 +3127,23 @@
         queue = [...DAY1_TO_DAY2.slice(1)];
       } else if (dayNum === 3) {
         alertLevel = 3;
-        choiceStats = { defiance: 2, caution: 2, erosion: 0 };
+        choiceStats = { defiance: 2, caution: 2, erosion: 1 };
         queue = [...buildDay3StartNodes(lastDay2Branch)];
       } else if (dayNum === 4) {
         alertLevel = 5;
-        day3Clues = ["掲示板の剥がれかけたメモ（七日目の節目と202号室への警告）"];
+        day3Clues = [
+          "掲示板の剥がれかけたメモ（七日目の節目と202号室への警告）",
+          "202号室の不自然な封鎖跡と冷気"
+        ];
         choiceStats = { defiance: 3, caution: 2, erosion: 1 };
         queue = [...DAY4_INTRO];
       } else if (dayNum === 5) {
         alertLevel = 7;
-        day3Clues = ["掲示板の剥がれかけたメモ（七日目の節目と202号室への警告）"];
-        choiceStats = { defiance: 4, caution: 3, erosion: 1 };
+        day3Clues = [
+          "掲示板の剥がれかけたメモ（七日目の節目と202号室への警告）",
+          "202号室の不自然な封鎖跡と冷気"
+        ];
+        choiceStats = { defiance: 3, caution: 3, erosion: 2 };
         queue = [...DAY5_INTRO];
       } else if (dayNum === 6) {
         alertLevel = 9;
@@ -3114,7 +3151,7 @@
           "掲示板の剥がれかけたメモ（七日目の節目と202号室への警告）",
           "202号室の不自然な封鎖跡と冷気"
         ];
-        choiceStats = { defiance: 4, caution: 4, erosion: 2 };
+        choiceStats = { defiance: 4, caution: 3, erosion: 2 };
         queue = [...DAY6_INTRO];
       } else if (dayNum === 7) {
         alertLevel = 11;
@@ -3195,6 +3232,9 @@
       speakerText.textContent = node.speaker || "";
       dialogueText.textContent = node.text || "";
       isEndNode = Boolean(node.isEnd);
+      if (isEndNode) {
+        markCleared();
+      }
 
       if (typeof node.exploreStep === "number") {
         awaitingChoice = true;
@@ -3262,6 +3302,7 @@
     });
 
     document.getElementById("titleChapterBtn").addEventListener("click", () => {
+      if (!hasClearedOnce) return;
       chapterDrawer.classList.toggle("open");
       titleScreen.scrollTop = titleScreen.scrollHeight;
     });
@@ -3396,6 +3437,7 @@
     });
 
     refreshContinueButton();
+    refreshChapterUnlockUI();
     showTitleScreen();
   </script>
 </body>
