@@ -127,7 +127,8 @@
       overflow: hidden;
     }
 
-    .scene-img {
+    .scene-img,
+    .scene-video {
       width: 100%;
       height: 100%;
       object-fit: cover;
@@ -135,7 +136,8 @@
       transition: opacity 0.2s ease, filter 0.2s ease, transform 0.2s ease;
     }
 
-    .scene-img.visible {
+    .scene-img.visible,
+    .scene-video.visible {
       display: block;
     }
 
@@ -144,7 +146,8 @@
       filter: contrast(1.12) brightness(0.92);
     }
 
-    .scene-img.memory-tint {
+    .scene-img.memory-tint,
+    .scene-video.memory-tint {
       filter: sepia(0.32) contrast(0.92) brightness(0.75);
     }
 
@@ -519,6 +522,7 @@
 
     <div class="stage-wrap" id="stageWrap">
       <img id="sceneImg" class="scene-img" alt="シーン画像" />
+      <video id="sceneVideo" class="scene-video" autoplay loop muted playsinline></video>
       <div id="placeholderBox" class="placeholder-box">
         <div class="placeholder-slot" id="placeholderSlot">画像枠</div>
         <div class="placeholder-sub" id="placeholderSub">
@@ -611,6 +615,15 @@
       ending_c_memory: "1796100897846.jpg",         // エンディングC前半：元恋人と過ごした穏やかな記憶（回想）
       ending_c_erosion: "1796105994442.jpg",        // エンディングC後半：闇と壁のシミに溶け込む綾人
       ending_d_defiance: "1796100979951.jpg"        // エンディングD：暗闇と異形の圧力に屈せず睨み返す綾人
+    };
+
+    // エンディングA〜D用 動画パス（game6 フォルダ配置想定）
+    const ENDING_VIDEO_PATHS = {
+      ending_a_morning: "./game6/gemini_generated_video_93f255b1.mp4",
+      ending_b_room202: "./game6/gemini_generated_video_0e1f115b.mp4",
+      ending_c_memory: "./game6/gemini_generated_video_1286f818.mp4",
+      ending_c_erosion: "./game6/gemini_generated_video_1286f818.mp4",
+      ending_d_defiance: "./game6/gemini_generated_video_4b555859.mp4"
     };
 
     const IMAGE_SLOTS = [
@@ -2528,28 +2541,32 @@
         {
           dayLabel: "Ending A",
           slot: "ending_a_morning",
-          bgm: "day",
+          bgm: "none",
+          useVideo: true,
           speaker: "",
           text: "迷わず荷物を掴み、ドアのロックを外して冷たい鉄扉を押し開ける。\n6日間、無茶な深入りを避けて冷静に機を待ち続けた判断が、最後の瞬間に俺の足を一歩前へ押し出した。"
         },
         {
           dayLabel: "Ending A",
           slot: "ending_a_morning",
-          bgm: "day",
+          bgm: "none",
+          useVideo: true,
           speaker: "如月綾人",
           text: "「……はぁ、はぁ……出た……！ 外の空気だ……！\n『安物買いの銭失い』どころの騒ぎじゃなかったが……命まで置いていくわけにはいかねえんだよな」"
         },
         {
           dayLabel: "Ending A",
           slot: "ending_a_morning",
-          bgm: "day",
+          bgm: "none",
+          useVideo: true,
           speaker: "",
-          text: "階段を降りて振り返ると、朝日を浴びた『コーポ古木』は静まり返っていた。\n消えた元恋人の言葉も、203号室で過ごした7日間の重さも胸に抱えたまま、俺は冷たく突き放すのではなく、自分の足で新しい朝へと歩き出した。"
+          text: "階段を降りて振り返ると、朝日を浴びた『コーポ古木』は静まり返っていた。\n消えた元恋人の言葉も、203号室で過ごした7日間の重さも胸に抱えたまま、自分の足で新しい朝へと歩き出した。"
         },
         {
           dayLabel: "Ending A【生還・脱出】",
           slot: "ending_a_morning",
           bgm: "none",
+          useVideo: true,
           speaker: "",
           text: "Ending A【生還・脱出】『夜明けの廊下を抜けて』\n—— 完 ——",
           isEnd: true
@@ -2559,21 +2576,24 @@
         {
           dayLabel: "Ending B",
           slot: "ending_b_room202",
-          bgm: "day",
+          bgm: "none",
+          useVideo: true,
           speaker: "",
           text: "夜明けの薄青い光が差し込む廊下で、俺は閉ざされた202号室の扉の前に静かに立っていた。\nこの7日間で集めた手がかりと、幾度も肌で感じた異変のすべてが、ひとつの輪郭を結んでいる。"
         },
         {
           dayLabel: "Ending B",
           slot: "ending_b_room202",
-          bgm: "day",
+          bgm: "none",
+          useVideo: true,
           speaker: "如月綾人",
           text: "「……そうか。『古木』ってのは建物そのものじゃない。離れられなくなった記憶と想いを閉じ込める『入れ物』で、黒川さんはその境界が壊れないように見張る『番人』だったんだな……」"
         },
         {
           dayLabel: "Ending B",
           slot: "ending_b_room202",
-          bgm: "day",
+          bgm: "none",
+          useVideo: true,
           speaker: "",
           text: "飲み込まれることも、ただ目を背けて逃げ出すこともなく、俺はその真実を胸の奥に刻みつけた。\n202号室の扉はもう二度と開かない。けれど、その向こうにあるものの正体を、俺だけは確かに知っている。"
         },
@@ -2581,6 +2601,7 @@
           dayLabel: "Ending B【真相究明・刻印】",
           slot: "ending_b_room202",
           bgm: "none",
+          useVideo: true,
           speaker: "",
           text: "Ending B【真相究明・刻印】『古木の輪郭を知る者』\n—— 完 ——",
           isEnd: true
@@ -2590,7 +2611,8 @@
         {
           dayLabel: "Ending C",
           slot: "ending_c_memory",
-          bgm: "memory",
+          bgm: "none",
+          useVideo: true,
           memory: true,
           speaker: "",
           text: "ふと視界が温かな光に包まれる。\n壁の気配や異変に触れ続けたことで、部屋の境界はすでに俺の内側まで溶け込んでいた。懐かしい窓辺で穏やかに笑い合う元恋人との時間が、目の前に広がる。"
@@ -2598,7 +2620,8 @@
         {
           dayLabel: "Ending C",
           slot: "ending_c_memory",
-          bgm: "memory",
+          bgm: "none",
+          useVideo: true,
           memory: true,
           speaker: "元恋人（幻視）",
           text: "「おかえり、綾人。……もう、どこにも行かなくていいんだよ。ここではずっと一緒だから……」"
@@ -2606,15 +2629,16 @@
         {
           dayLabel: "Ending C",
           slot: "ending_c_erosion",
-          bgm: "night",
-          fx: { se: "wall_drone" },
+          bgm: "none",
+          useVideo: true,
           speaker: "",
           text: "甘い声に導かれるまま力を抜くと、温かい光はゆっくりと黒いシミへと溶けていく。\n203号室の壁と闇が俺の輪郭を優しく包み込み、境界そのものが消えていく。"
         },
         {
           dayLabel: "Ending C",
           slot: "ending_c_erosion",
-          bgm: "night",
+          bgm: "none",
+          useVideo: true,
           speaker: "如月綾人",
           text: "「……ああ、そうだな……。……ここなら、もう離れなくて済むのか……」"
         },
@@ -2622,6 +2646,7 @@
           dayLabel: "Ending C【侵食・同化】",
           slot: "ending_c_erosion",
           bgm: "none",
+          useVideo: true,
           speaker: "",
           text: "Ending C【侵食・同化】『共にある入れ物へ』\n—— 完 ——",
           isEnd: true
@@ -2631,29 +2656,32 @@
         {
           dayLabel: "Ending D",
           slot: "ending_d_defiance",
-          bgm: "night",
-          fx: { se: "shock", shake: "heavy" },
+          bgm: "none",
+          useVideo: true,
           speaker: "",
           text: "6日間、一度も恐怖から目を背けずに直視し続けた俺の足は、最後の瞬間にも一歩も退かなかった。\n拳を握りしめ、押し寄せる異形の圧力と『番人』の視線の真正面から、その正体を睨み返す。"
         },
         {
           dayLabel: "Ending D",
           slot: "ending_d_defiance",
-          bgm: "night",
+          bgm: "none",
+          useVideo: true,
           speaker: "如月綾人",
           text: "「……ふざけるなよ。俺は誰かの身代わりでも、この部屋の『入れ物』の部品でもねえ。\n目を逸らさねえぞ……お前らが何だろうと、俺は俺のままでここに立ってやる……！」"
         },
         {
           dayLabel: "Ending D",
           slot: "ending_d_defiance",
-          bgm: "night",
+          bgm: "none",
+          useVideo: true,
           speaker: "",
-          text: "元恋人が残した『絶対に目を逸らしちゃダメ』という言葉を胸に、俺は最後の瞬間まで屈することなく闇と対峙し続けた。\n七日目の夜が明けるその時まで、203号室の境界は決して俺を飲み込むことができなかった。"
+          text: "元恋人が残した『絶対に目を逸らしちゃダメ』という言葉と共に、俺は最後の瞬間まで屈することなく闇と対峙し続けた。\n七日目の夜が明けるその時まで、203号室の境界は決して俺を飲み込むことができなかった。"
         },
         {
           dayLabel: "Ending D【対峙・抗い】",
           slot: "ending_d_defiance",
           bgm: "none",
+          useVideo: true,
           speaker: "",
           text: "Ending D【対峙・抗い】『目を逸らさぬ者』\n—— 完 ——",
           isEnd: true
@@ -2788,6 +2816,7 @@
 
     const dayBadge = document.getElementById("dayBadge");
     const sceneImg = document.getElementById("sceneImg");
+    const sceneVideo = document.getElementById("sceneVideo");
     const placeholderBox = document.getElementById("placeholderBox");
     const placeholderSlot = document.getElementById("placeholderSlot");
     const placeholderSub = document.getElementById("placeholderSub");
@@ -2810,19 +2839,35 @@
       return DEFAULT_IMAGE_PATHS[slotKey] || "";
     }
 
+    function resolveVideoSrc(slotKey) {
+      return ENDING_VIDEO_PATHS[slotKey] || "";
+    }
+
+    function hideVideoPlayer() {
+      sceneVideo.classList.remove("visible", "memory-tint");
+      try {
+        sceneVideo.pause();
+      } catch (_) {}
+    }
+
     function applyVisuals(node) {
       const slotInfo = IMAGE_SLOTS.find((s) => s.key === node.slot);
-      const src = resolveImageSrc(node.slot);
+      const imgSrc = resolveImageSrc(node.slot);
+      const vidSrc = node.useVideo ? resolveVideoSrc(node.slot) : "";
 
       if (node.dayLabel) {
         dayBadge.textContent = node.dayLabel;
       }
 
-      if (node.bgm && !isTitleActive) {
+      if (node.useVideo) {
+        stopBGM();
+        bgmMode = "none";
+      } else if (node.bgm && !isTitleActive) {
         startBGM(node.bgm);
       }
 
       sceneImg.classList.remove("peephole", "memory-tint", "flash-boost");
+      sceneVideo.classList.remove("memory-tint");
       peepholeVignette.classList.remove("active");
       flashOverlay.classList.remove("blackout", "horror-flash", "memory-veil");
       speakerText.classList.remove("memory-speaker");
@@ -2835,6 +2880,7 @@
 
       if (node.memory) {
         sceneImg.classList.add("memory-tint");
+        if (node.useVideo) sceneVideo.classList.add("memory-tint");
         flashOverlay.classList.add("memory-veil");
         speakerText.classList.add("memory-speaker");
         dialogueText.classList.add("memory-text");
@@ -2844,21 +2890,41 @@
         flashOverlay.classList.add("blackout");
       }
 
-      if (src) {
-        sceneImg.src = src;
-        sceneImg.classList.add("visible");
-        placeholderBox.classList.add("hidden");
-      } else {
+      if (node.useVideo && vidSrc) {
         sceneImg.classList.remove("visible");
-        placeholderBox.classList.remove("hidden");
-        placeholderSlot.textContent = `[${slotInfo ? slotInfo.label : node.slot}]`;
-        placeholderSub.textContent = "画像ファイルが見つかりません。リポジトリ内のファイル名と配置場所をご確認ください。";
+        placeholderBox.classList.add("hidden");
+
+        const currentSrcAttr = sceneVideo.getAttribute("data-slot") || "";
+        sceneVideo.classList.add("visible");
+        if (currentSrcAttr !== node.slot) {
+          sceneVideo.setAttribute("data-slot", node.slot);
+          sceneVideo.src = vidSrc;
+          sceneVideo.load();
+        }
+        const playPromise = sceneVideo.play();
+        if (playPromise && typeof playPromise.catch === "function") {
+          playPromise.catch(() => {});
+        }
+      } else {
+        hideVideoPlayer();
+        sceneVideo.removeAttribute("data-slot");
+
+        if (imgSrc) {
+          sceneImg.src = imgSrc;
+          sceneImg.classList.add("visible");
+          placeholderBox.classList.add("hidden");
+        } else {
+          sceneImg.classList.remove("visible");
+          placeholderBox.classList.remove("hidden");
+          placeholderSlot.textContent = `[${slotInfo ? slotInfo.label : node.slot}]`;
+          placeholderSub.textContent = "画像ファイルが見つかりません。リポジトリ内のファイル名と配置場所をご確認ください。";
+        }
       }
 
       stageWrap.classList.remove("shake-light", "shake-heavy");
       void stageWrap.offsetWidth;
 
-      if (node.fx && !isTitleActive) {
+      if (node.fx && !isTitleActive && !node.useVideo) {
         if (node.fx.se) playSE(node.fx.se);
         if (node.fx.shake === "light") stageWrap.classList.add("shake-light");
         if (node.fx.shake === "heavy") stageWrap.classList.add("shake-heavy");
@@ -3070,6 +3136,8 @@
       awaitingChoice = false;
       choicesOverlay.classList.remove("active");
       chapterDrawer.classList.remove("open");
+      hideVideoPlayer();
+      sceneVideo.removeAttribute("data-slot");
       dayBadge.textContent = "タイトル";
       speakerText.textContent = "";
       dialogueText.textContent = "タイトル画面から開始してください。";
@@ -3225,9 +3293,11 @@
       updateAlertUI();
       bgmMode = "none";
       const node = queue[currentIndex];
-      const targetBgm = (node && node.bgm) || data.bgmMode || "day";
       applyVisuals(node);
-      startBGM(targetBgm);
+      if (!node.useVideo) {
+        const targetBgm = (node && node.bgm) || data.bgmMode || "day";
+        startBGM(targetBgm);
+      }
 
       speakerText.textContent = node.speaker || "";
       dialogueText.textContent = node.text || "";
@@ -3323,12 +3393,16 @@
         stopBGM();
       } else if (!isTitleActive) {
         const currentNode = queue[currentIndex];
-        const targetMode = (currentNode && currentNode.bgm) || bgmMode || "day";
-        bgmMode = "none";
-        if (audioCtx && audioCtx.state === "suspended") {
-          audioCtx.resume().then(() => startBGM(targetMode)).catch(() => startBGM(targetMode));
+        if (currentNode && currentNode.useVideo) {
+          stopBGM();
         } else {
-          startBGM(targetMode);
+          const targetMode = (currentNode && currentNode.bgm) || bgmMode || "day";
+          bgmMode = "none";
+          if (audioCtx && audioCtx.state === "suspended") {
+            audioCtx.resume().then(() => startBGM(targetMode)).catch(() => startBGM(targetMode));
+          } else {
+            startBGM(targetMode);
+          }
         }
       }
     });
