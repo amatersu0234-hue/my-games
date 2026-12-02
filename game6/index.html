@@ -2787,24 +2787,34 @@
     }
 
     // 1〜6日目の選択肢の積み重ねからエンディングA〜Dを自動判定
-    function determineEndingByChoices() {
-      const { defiance, caution, erosion } = choiceStats;
-      const clueCount = day3Clues.length;
+　　function determineEndingByChoices() {
+  try {
+    const stats = (typeof choiceStats === "object" && choiceStats) ? choiceStats : {};
+    const defiance = Number(stats.defiance) || 0;
+    const caution = Number(stats.caution) || 0;
+    const erosion = Number(stats.erosion) || 0;
+    const clueCount = Array.isArray(typeof day3Clues !== "undefined" ? day3Clues : null)
+      ? day3Clues.length
+      : 0;
 
-      if (erosion >= 5 && erosion >= defiance && erosion >= caution) {
-        return ENDINGS.C;
-      }
-
-      if (defiance >= 6 && defiance > caution) {
-        return ENDINGS.D;
-      }
-
-      if (clueCount >= 2 && (defiance + erosion) >= caution) {
-        return ENDINGS.B;
-      }
-
-      return ENDINGS.A;
+    if (erosion >= 5 && erosion >= defiance && erosion >= caution) {
+      return ENDINGS.C;
     }
+
+    if (defiance >= 6 && defiance > caution) {
+      return ENDINGS.D;
+    }
+
+    if (clueCount >= 2 && (defiance + erosion) >= caution) {
+      return ENDINGS.B;
+    }
+
+    return ENDINGS.A;
+  } catch (e) {
+    return ENDINGS.A;
+  }
+}
+
 
     let queue = [];
     let currentIndex = 0;
