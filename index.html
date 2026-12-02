@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>マイゲーム作品集</title>
+  <title>ゲーム作品集</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -109,6 +109,67 @@
         inset 0 0 24px rgba(34, 211, 238, 0.14);
     }
 
+    .game-card-cube7 {
+      background: rgba(18, 15, 38, 0.84);
+      border: 1.5px solid rgba(251, 191, 36, 0.72);
+      box-shadow:
+        0 14px 40px rgba(0, 0, 0, 0.72),
+        0 0 26px rgba(251, 191, 36, 0.28),
+        inset 0 0 26px rgba(34, 211, 238, 0.16);
+    }
+    .game-card-cube7:hover {
+      border-color: rgba(253, 224, 71, 0.95);
+      box-shadow:
+        0 18px 44px rgba(0, 0, 0, 0.8),
+        0 0 30px rgba(251, 191, 36, 0.42),
+        inset 0 0 28px rgba(232, 121, 249, 0.2);
+    }
+
+    .game-card-furuki {
+      background: rgba(15, 10, 22, 0.84);
+      border: 1.5px solid rgba(225, 29, 72, 0.55);
+      box-shadow:
+        0 14px 38px rgba(0, 0, 0, 0.72),
+        0 0 24px rgba(190, 18, 60, 0.28),
+        inset 0 0 28px rgba(76, 5, 25, 0.35);
+    }
+    .game-card-furuki:hover {
+      border-color: rgba(251, 113, 133, 0.9);
+      box-shadow:
+        0 18px 44px rgba(0, 0, 0, 0.82),
+        0 0 28px rgba(225, 29, 72, 0.48),
+        inset 0 0 30px rgba(159, 18, 57, 0.32);
+    }
+
+    .thumb-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 1rem;
+      overflow: hidden;
+      background: radial-gradient(circle at center, #1f121d 0%, #09070d 100%);
+      border: 1px solid rgba(251, 113, 133, 0.32);
+    }
+
+    .thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.35s ease, filter 0.35s ease;
+    }
+
+    .game-card-furuki:hover .thumb-wrap img {
+      transform: scale(1.04);
+      filter: contrast(1.08) brightness(1.04);
+    }
+
+    .thumb-vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(180deg, rgba(6, 7, 20, 0.1) 55%, rgba(12, 6, 16, 0.85) 100%);
+    }
+
     .play-btn {
       background: linear-gradient(135deg, #06b6d4 0%, #6366f1 55%, #c026d3 100%);
       box-shadow: 0 4px 16px rgba(34, 211, 238, 0.3);
@@ -160,6 +221,24 @@
     }
     .new5-btn:active {
       transform: scale(0.97);
+    }
+
+    .tab-btn {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      color: #cbd5e1;
+      transition: all 0.18s ease;
+    }
+    .tab-btn:hover {
+      border-color: rgba(34, 211, 238, 0.6);
+      color: #ffffff;
+      transform: translateY(-1px);
+    }
+    .tab-btn.is-active {
+      background: linear-gradient(135deg, rgba(34, 211, 238, 0.25), rgba(232, 121, 249, 0.25));
+      border-color: rgba(232, 121, 249, 0.85);
+      color: #ffffff;
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.25);
     }
 
     .text-neon-glow {
@@ -274,7 +353,7 @@
       </h1>
 
       <p class="text-xs sm:text-base text-slate-300 font-medium">
-        ブラウザですぐに遊べます
+        ブラウザですぐに遊べます（新着順で並び替え中✨）
       </p>
 
       <div class="flex flex-wrap items-center justify-center gap-2.5 pt-2">
@@ -288,78 +367,124 @@
     </header>
 
     <main class="space-y-5">
-      <div class="flex items-center justify-between border-b border-cyan-400/25 pb-2.5">
-        <span class="font-pixel text-sm sm:text-base text-cyan-200">SELECT STAGE</span>
-        <span class="font-pixel text-xs text-slate-400">5 GAMES READY</span>
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-400/25 pb-3">
+        <span class="font-pixel text-sm sm:text-base text-cyan-200">SELECT STAGE / NEW FIRST</span>
+        <span id="visibleCountLabel" class="font-pixel text-xs text-slate-400">7 GAMES READY</span>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <!-- ジャンル別タブ切り替え -->
+      <div id="genreTabs" class="flex flex-wrap items-center gap-2" role="tablist" aria-label="ジャンル切り替え">
+        <button type="button" data-genre="all" class="tab-btn is-active px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="true">
+          ✨ すべて (7)
+        </button>
+        <button type="button" data-genre="puzzle" class="tab-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="false">
+          🧩 パズル・3D (3)
+        </button>
+        <button type="button" data-genre="horror" class="tab-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="false">
+          👻 ホラー・ノベル (2)
+        </button>
+        <button type="button" data-genre="action" class="tab-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="false">
+          💎 アクション・発掘 (2)
+        </button>
+      </div>
 
-        <!-- ゲーム1 -->
-        <article class="game-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
+      <div id="gamesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+             <!-- ゲーム7（最新：3D古代遺跡キューブパズル） -->
+        <article data-genre="puzzle" class="game-card game-card-cube7 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div class="space-y-3">
             <div class="flex items-center justify-between">
-              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-cyan-500/20 border border-cyan-400/35 text-cyan-200">
-                STAGE 01 / ACTION
+              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-amber-400/25 border border-amber-300/60 text-amber-200">
+                ★ NEW / 3D PUZZLE
               </span>
-              <span class="text-2xl" aria-hidden="true">🏢</span>
+              <span class="text-2xl" aria-hidden="true">🧊</span>
             </div>
-            <h2 class="text-lg sm:text-xl font-black text-white leading-snug">
-              ポコポコ！夢のマンション建設
+
+            <!-- サムネイル画像枠（※画像ファイルを ./game7/ に入れて src を合わせてください） -->
+            <div class="thumb-wrap">
+              <img
+                src="./game7/1796167171211.jpg"
+                alt="古代遺跡〜黄金キューブ〜"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+              />
+              <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-amber-200/85 text-xs">
+                <span class="font-pixel text-sm mb-1">ANCIENT CUBE — 3D PUZZLE</span>
+                <span class="text-[11px] text-slate-400">./game7/ に画像を入れて /src を書き換えると表示されます</span>
+              </div>
+              <div class="thumb-vignette"></div>
+            </div>
+
+            <h2 class="text-lg sm:text-xl font-black text-amber-100 leading-snug">
+              古代遺跡〜黄金キューブ〜
             </h2>
             <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              タップで部屋を落としてマンションを積み上げるポップな落ちゲー！
+              3Dの黄金キューブを回して光る宝石をタップ！タイムアタックや宝箱、全30種の図鑑コレクションを楽しめる遺跡パズル。
             </p>
           </div>
-          <a href="./game1/" class="play-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
+          <a href="./game7/" class="play-btn featured-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
             ▶ あそぶ
           </a>
         </article>
 
-        <!-- ゲーム2 -->
-        <article class="game-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
-          <div class="space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-fuchsia-500/20 border border-fuchsia-400/35 text-fuchsia-200">
-                STAGE 02 / 3D CRAFT
-              </span>
-              <span class="text-2xl" aria-hidden="true">🏘️</span>
-            </div>
-            <h2 class="text-lg sm:text-xl font-black text-white leading-snug">
-              ポップアップ！ちいさなタウン
-            </h2>
-            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              3dの絵本風の街作りゲームです。
-            </p>
-          </div>
-          <a href="./game2/" class="play-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
-            ▶ あそぶ
-          </a>
-        </article>
 
-        <!-- ゲーム3 -->
-        <article class="game-card game-card-horror rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
+        <!-- ゲーム6（古木の入れ物〜203号〜） -->
+        <article data-genre="horror" class="game-card game-card-furuki rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div class="space-y-3">
             <div class="flex items-center justify-between">
-              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-rose-500/20 border border-rose-400/45 text-rose-200">
-                STAGE 03 / HORROR
+              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-rose-600/25 border border-rose-400/55 text-rose-200">
+                HORROR NOVEL
               </span>
-              <span class="text-2xl" aria-hidden="true">🎣</span>
+              <span class="text-2xl" aria-hidden="true">🚪</span>
             </div>
+
+            <div class="thumb-wrap">
+              <img
+                src="./game6/1796123348910.jpg"
+                alt="古木の入れ物〜203号〜"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+              />
+              <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-rose-200/80 text-xs">
+                <span class="font-pixel text-sm mb-1">ROOM 203 — HORROR NOVEL</span>
+                <span class="text-[11px] text-slate-400">サムネ画像を「番号.jpg」に紐づけると表示されます</span>
+              </div>
+              <div class="thumb-vignette"></div>
+            </div>
+
             <h2 class="text-lg sm:text-xl font-black text-rose-100 leading-snug">
-              深海・怪異の釣堀
+              古木の入れ物〜203号〜
             </h2>
             <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              不気味な夜の釣堀で全30種の怪異を釣り上げるホラー釣りゲー！
+              古いアパート『コーポ古木』203号室で過ごす7日間。　　　　6日目までのプレイヤーが選んだ選択で、4つの結末を決めるリアル写真画質ホラーノベルです。※選択によりジャンプスケアあります。
             </p>
           </div>
-          <a href="./game3/" class="play-btn horror-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
+          <a href="./game6/" class="play-btn horror-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
+            ▶ あそぶ
+          </a>
+        </article>
+
+        <!-- ゲーム5 -->
+        <article data-genre="puzzle" class="game-card game-card-new5 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-cyan-400/25 border border-cyan-300/55 text-cyan-200">
+                STAGE 05 / PUZZLE
+              </span>
+              <span class="text-2xl" aria-hidden="true">✨</span>
+            </div>
+            <h2 class="text-lg sm:text-xl font-black text-white leading-snug">
+              ネオンナイト＊アニマルパーティー
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              ネオン調の可愛いアニマルの3マッチパズル
+            </p>
+          </div>
+          <a href="./game5/" class="play-btn new5-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
             ▶ あそぶ
           </a>
         </article>
 
         <!-- ゲーム4 -->
-        <article class="game-card game-card-featured rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
+        <article data-genre="action" class="game-card game-card-featured rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div class="space-y-3">
             <div class="flex items-center justify-between">
               <span class="px-3 py-1 rounded-full text-[11px] font-black bg-gradient-to-r from-amber-400/30 to-fuchsia-500/30 border border-amber-300/55 text-amber-200">
@@ -379,23 +504,65 @@
           </a>
         </article>
 
-        <!-- ゲーム5（追加枠：URLは ./game5/） -->
-        <article class="game-card game-card-new5 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5 md:col-span-2">
+        <!-- ゲーム3 -->
+        <article data-genre="horror" class="game-card game-card-horror rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div class="space-y-3">
             <div class="flex items-center justify-between">
-              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-cyan-400/25 border border-cyan-300/55 text-cyan-200">
-                ★ NEW / STAGE 05
+              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-rose-500/20 border border-rose-400/45 text-rose-200">
+                STAGE 03 / HORROR
               </span>
-              <span class="text-2xl" aria-hidden="true">✨</span>
+              <span class="text-2xl" aria-hidden="true">🎣</span>
             </div>
-            <h2 class="text-lg sm:text-xl font-black text-white leading-snug">
-              ネオンナイト＊アニマルパーティー
+            <h2 class="text-lg sm:text-xl font-black text-rose-100 leading-snug">
+              深海・怪異の釣堀
             </h2>
             <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              ネオン調の可愛いアニマルの3マッチパズル
+              不気味な夜の釣堀で全30種の怪異を釣り上げるホラー釣りゲー！
             </p>
           </div>
-          <a href="./game5/" class="play-btn new5-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
+          <a href="./game3/" class="play-btn horror-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
+            ▶ あそぶ
+          </a>
+        </article>
+
+        <!-- ゲーム2 -->
+        <article data-genre="puzzle" class="game-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-fuchsia-500/20 border border-fuchsia-400/35 text-fuchsia-200">
+                STAGE 02 / 3D CRAFT
+              </span>
+              <span class="text-2xl" aria-hidden="true">🏘️</span>
+            </div>
+            <h2 class="text-lg sm:text-xl font-black text-white leading-snug">
+              ポップアップ！ちいさなタウン
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              3dの絵本風の街作りゲームです。
+            </p>
+          </div>
+          <a href="./game2/" class="play-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
+            ▶ あそぶ
+          </a>
+        </article>
+
+        <!-- ゲーム1 -->
+        <article data-genre="action" class="game-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-cyan-500/20 border border-cyan-400/35 text-cyan-200">
+                STAGE 01 / ACTION
+              </span>
+              <span class="text-2xl" aria-hidden="true">🏢</span>
+            </div>
+            <h2 class="text-lg sm:text-xl font-black text-white leading-snug">
+              ポコポコ！夢のマンション建設
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              タップで部屋を落としてマンションを積み上げるポップな落ちゲー！
+            </p>
+          </div>
+          <a href="./game1/" class="play-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
             ▶ あそぶ
           </a>
         </article>
@@ -456,6 +623,47 @@
       const canvas = document.getElementById('neonGridCanvas');
       const ctx = canvas.getContext('2d');
       const animalBtn = document.getElementById('animalBtn');
+      const tabButtons = document.querySelectorAll('#genreTabs .tab-btn');
+      const gameCards = document.querySelectorAll('#gamesGrid > article');
+      const countLabel = document.getElementById('visibleCountLabel');
+
+      let noticeTimer = null;
+      function showNotice(message) {
+        const box = document.getElementById('noticeBox');
+        if (!box) return;
+        box.textContent = message;
+        box.classList.remove('hidden');
+        clearTimeout(noticeTimer);
+        noticeTimer = setTimeout(() => {
+          box.classList.add('hidden');
+        }, 2400);
+      }
+
+      function filterByGenre(genre) {
+        let shown = 0;
+        gameCards.forEach((card) => {
+          const match = genre === 'all' || card.dataset.genre === genre;
+          card.style.display = match ? '' : 'none';
+          if (match) shown += 1;
+        });
+
+        tabButtons.forEach((btn) => {
+          const active = btn.dataset.genre === genre;
+          btn.classList.toggle('is-active', active);
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+
+        if (countLabel) {
+          countLabel.textContent = `${shown} ${shown === 1 ? 'GAME' : 'GAMES'} READY`;
+        }
+      }
+
+      tabButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          filterByGenre(btn.dataset.genre || 'all');
+          spawnLightStreak(2);
+        });
+      });
 
       const PALETTES = [
         {
@@ -496,18 +704,6 @@
       const lightStreaks = [];
       const cursorParticles = [];
       const tapRipples = [];
-
-      let noticeTimer = null;
-      function showNotice(message) {
-        const box = document.getElementById('noticeBox');
-        if (!box) return;
-        box.textContent = message;
-        box.classList.remove('hidden');
-        clearTimeout(noticeTimer);
-        noticeTimer = setTimeout(() => {
-          box.classList.add('hidden');
-        }, 2400);
-      }
 
       function resizeCanvas() {
         width = canvas.width = window.innerWidth;
@@ -637,7 +833,6 @@
         }
       }
 
-      // click と touchstart の両方で確実に反応させる
       animalBtn?.addEventListener('click', (e) => {
         e.stopPropagation();
         reactAnimal(true);
