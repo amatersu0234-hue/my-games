@@ -409,20 +409,19 @@
   <script>
     // =========================================================================
     // 1. 全11枚スチル画像定義（./game8/ 内の実ファイル名に合わせて設定）
-    //    ※ 実際のファイル名が .jpeg の場合は自動フォールバックで試します
     // =========================================================================
     const IMAGE_SLOTS = [
-      { key: "1796272942653(1)~2.jpg", order: 0,  title: "タイトル：番宣ポスター",               moodHint: "poster" },
-      { key: "1796276883912~2.jpg",    order: 1,  title: "第1夜①：深夜の3STAR MART外観",         moodHint: "night1_store" },
-      { key: "1796296451843~2.jpg",    order: 2,  title: "第1夜②：レジでうつむく黒マスク店員",   moodHint: "night1_down" },
-      { key: "1796296298127~2.jpg",    order: 3,  title: "第1夜③：顔を上げて見つめる店員",       moodHint: "night1_look" },
-      { key: "1796274555264.jpg",        order: 4,  title: "第2夜①：街灯が灯る暗い夜道",           moodHint: "night2_road" },
-      { key: "1796274576004~2.jpg",    order: 5,  title: "第2夜②：振り返ると目の前に迫る男",     moodHint: "night2_close" },
-      { key: "1796278869467.jpg",        order: 6,  title: "第3夜①：閉まったアパートの玄関扉",     moodHint: "night3_door" },
-      { key: "1796274588746.jpg",        order: 7,  title: "第3夜②：ドアスコープに張り付く顔",     moodHint: "night3_peephole" },
-      { key: "1796274608925.jpg",        order: 8,  title: "第3夜③：ドアチェーンの隙間から覗く男", moodHint: "night3_chain" },
-      { key: "1796274605873.jpg",        order: 9,  title: "エンディングA：暗闇の侵入",             moodHint: "ending_a" },
-      { key: "1796274616467.jpg",        order: 10, title: "エンディングB：朝の光と赤色灯",         moodHint: "ending_b" }
+      { key: "1796272942653 (1)~2.jpg", order: 0,  title: "タイトル：番宣ポスター",               moodHint: "poster" },
+      { key: "1796276883912~2.jpg",     order: 1,  title: "第1夜①：深夜の3STAR MART外観",         moodHint: "night1_store" },
+      { key: "1796296451843~2.jpg",     order: 2,  title: "第1夜②：レジでうつむく黒マスク店員",   moodHint: "night1_down" },
+      { key: "1796296298127~2.jpg",     order: 3,  title: "第1夜③：顔を上げて見つめる店員",       moodHint: "night1_look" },
+      { key: "1796274555264.jpg",         order: 4,  title: "第2夜①：街灯が灯る暗い夜道",           moodHint: "night2_road" },
+      { key: "1796274576004~2.jpg",     order: 5,  title: "第2夜②：振り返ると目の前に迫る男",     moodHint: "night2_close" },
+      { key: "1796278869467.jpg",         order: 6,  title: "第3夜①：閉まったアパートの玄関扉",     moodHint: "night3_door" },
+      { key: "1796274588746.jpg",         order: 7,  title: "第3夜②：ドアスコープに張り付く顔",     moodHint: "night3_peephole" },
+      { key: "1796274608925.jpg",         order: 8,  title: "第3夜③：ドアチェーンの隙間から覗く男", moodHint: "night3_chain" },
+      { key: "1796274605873.jpg",         order: 9,  title: "エンディングA：暗闇の侵入",             moodHint: "ending_a" },
+      { key: "1796274616467.jpg",         order: 10, title: "エンディングB：朝の光と赤色灯",         moodHint: "ending_b" }
     ];
 
     const SLOT_MAP = {};
