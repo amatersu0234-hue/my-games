@@ -109,6 +109,22 @@
         inset 0 0 24px rgba(34, 211, 238, 0.14);
     }
 
+    .game-card-mart8 {
+      background: rgba(16, 9, 18, 0.86);
+      border: 1.5px solid rgba(244, 63, 94, 0.75);
+      box-shadow:
+        0 14px 40px rgba(0, 0, 0, 0.78),
+        0 0 28px rgba(225, 29, 72, 0.34),
+        inset 0 0 28px rgba(136, 19, 55, 0.32);
+    }
+    .game-card-mart8:hover {
+      border-color: rgba(253, 164, 175, 0.95);
+      box-shadow:
+        0 18px 46px rgba(0, 0, 0, 0.85),
+        0 0 34px rgba(244, 63, 94, 0.52),
+        inset 0 0 32px rgba(190, 18, 60, 0.36);
+    }
+
     .game-card-cube7 {
       background: rgba(18, 15, 38, 0.84);
       border: 1.5px solid rgba(251, 191, 36, 0.72);
@@ -158,7 +174,9 @@
       transition: transform 0.35s ease, filter 0.35s ease;
     }
 
-    .game-card-furuki:hover .thumb-wrap img {
+    .game-card-mart8:hover .thumb-wrap img,
+    .game-card-furuki:hover .thumb-wrap img,
+    .game-card-cube7:hover .thumb-wrap img {
       transform: scale(1.04);
       filter: contrast(1.08) brightness(1.04);
     }
@@ -369,19 +387,19 @@
     <main class="space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-400/25 pb-3">
         <span class="font-pixel text-sm sm:text-base text-cyan-200">SELECT STAGE / NEW FIRST</span>
-        <span id="visibleCountLabel" class="font-pixel text-xs text-slate-400">7 GAMES READY</span>
+        <span id="visibleCountLabel" class="font-pixel text-xs text-slate-400">8 GAMES READY</span>
       </div>
 
       <!-- ジャンル別タブ切り替え -->
       <div id="genreTabs" class="flex flex-wrap items-center gap-2" role="tablist" aria-label="ジャンル切り替え">
         <button type="button" data-genre="all" class="tab-btn is-active px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="true">
-          ✨ すべて (7)
+          ✨ すべて (8)
+        </button>
+        <button type="button" data-genre="horror" class="tab-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="false">
+          👻 ホラー・ノベル (3)
         </button>
         <button type="button" data-genre="puzzle" class="tab-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="false">
           🧩 パズル・3D (3)
-        </button>
-        <button type="button" data-genre="horror" class="tab-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="false">
-          👻 ホラー・ノベル (2)
         </button>
         <button type="button" data-genre="action" class="tab-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="false">
           💎 アクション・発掘 (2)
@@ -390,17 +408,53 @@
 
       <div id="gamesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
 
-             <!-- ゲーム7（最新：3D古代遺跡キューブパズル） -->
+        <!-- ゲーム8（最新：いつもありがとうございます） -->
+        <article data-genre="horror" class="game-card game-card-mart8 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-rose-600/30 border border-rose-400/65 text-rose-200">
+                ★ NEW / HORROR NOVEL
+              </span>
+              <span class="text-2xl" aria-hidden="true">🏪</span>
+            </div>
+
+            <!-- サムネイル画像枠（※保存した番宣画像のファイル名に合わせて src を変更してください） -->
+            <div class="thumb-wrap">
+              <img
+                src="1796381352958.jpg"
+                alt="いつもありがとうございます"
+                style="object-position: center 22%;"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+              />
+              <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-rose-200/85 text-xs">
+                <span class="font-pixel text-sm mb-1">3STAR MART — HORROR NOVEL</span>
+                <span class="text-[11px] text-slate-400">./game8/ に番宣画像を入れて src を合わせると表示されます</span>
+              </div>
+              <div class="thumb-vignette"></div>
+            </div>
+
+            <h2 class="text-lg sm:text-xl font-black text-rose-100 leading-snug">
+              いつもありがとうございます
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              深夜のコンビニ『3STAR MART』3夜のリアル実写風ショートホラーノベル。いつもの帰り道、いつものレジ――その視線に気づいたとき、もう後戻りはできない。
+            </p>
+          </div>
+          <a href="./game8/" class="play-btn horror-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
+            ▶ あそぶ
+          </a>
+        </article>
+
+        <!-- ゲーム7（3D古代遺跡キューブパズル） -->
         <article data-genre="puzzle" class="game-card game-card-cube7 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div class="space-y-3">
             <div class="flex items-center justify-between">
               <span class="px-3 py-1 rounded-full text-[11px] font-black bg-amber-400/25 border border-amber-300/60 text-amber-200">
-                ★ NEW / 3D PUZZLE
+                STAGE 07 / 3D PUZZLE
               </span>
               <span class="text-2xl" aria-hidden="true">🧊</span>
             </div>
 
-            <!-- サムネイル画像枠（※画像ファイルを ./game7/ に入れて src を合わせてください） -->
             <div class="thumb-wrap">
               <img
                 src="1796167171211.jpg"
@@ -425,7 +479,6 @@
             ▶ あそぶ
           </a>
         </article>
-
 
         <!-- ゲーム6（古木の入れ物〜203号〜） -->
         <article data-genre="horror" class="game-card game-card-furuki rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
