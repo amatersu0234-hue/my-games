@@ -1,0 +1,2151 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>🎄 クリスマス デコレーションケーキ 🍰</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: 'M PLUS Rounded 1c', sans-serif;
+      background: #170f1d;
+      color: #fff;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      z-index: 1;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .glass-panel {
+      background: rgba(34, 20, 32, 0.82);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 223, 186, 0.25);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+    }
+    .btn-candy {
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+    .btn-candy:active {
+      transform: scale(0.92);
+    }
+    .tab-active {
+      background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
+      color: #fff !important;
+      border-color: #fda4af !important;
+      box-shadow: 0 4px 14px rgba(225, 29, 72, 0.5);
+    }
+    .item-selected {
+      background: rgba(253, 224, 71, 0.25) !important;
+      border-color: #fde047 !important;
+      box-shadow: 0 0 12px rgba(253, 224, 71, 0.45);
+      transform: translateY(-2px);
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float {
+      animation: floatSlow 3s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 3D Viewport -->
+  <div id="canvas-container"></div>
+
+  <!-- Welcome / Start Overlay -->
+  <div id="start-overlay" class="fixed inset-0 z-50 flex flex-col items-center justify-center p-6 bg-gradient-to-b from-[#1c1024]/92 via-[#2b1424]/88 to-[#160d1c]/95 backdrop-blur-md transition-opacity duration-500">
+    <div class="glass-panel rounded-3xl p-7 max-w-sm w-full text-center border-2 border-amber-300/40 relative overflow-hidden">
+      <div class="text-5xl mb-3 animate-float">🎂🎄✨</div>
+      <h1 class="text-2xl font-extrabold text-amber-200 tracking-wide drop-shadow mb-2">
+        クリスマス<br>デコレーションケーキ
+      </h1>
+      <p class="text-xs text-rose-100/90 leading-relaxed mb-6">
+        3Dケーキをくるくる回して生クリームを絞り、<br>
+        イチゴやサンタを好きなように飾ってね💕
+      </p>
+      <button id="btn-start" class="btn-candy w-full py-3.5 px-6 rounded-2xl font-extrabold text-base text-white bg-gradient-to-r from-rose-600 via-red-500 to-amber-500 shadow-lg shadow-rose-600/40 border border-amber-200/50">
+        🍰 ケーキ作りをはじめる！
+      </button>
+      <p class="text-[11px] text-amber-200/70 mt-3">🎵 オルゴール＆ベルのクリスマスBGM付き</p>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-40 pointer-events-none opacity-0 transition-opacity duration-300">
+    <div id="toast-msg" class="glass-panel px-4 py-1.5 rounded-full text-xs font-bold text-amber-200 whitespace-nowrap shadow-lg">
+      メッセージ
+    </div>
+  </div>
+
+  <!-- Custom Confirm Modal (No window.confirm) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-5 bg-black/65 backdrop-blur-sm">
+    <div class="glass-panel rounded-3xl p-6 max-w-xs w-full text-center border border-rose-300/30">
+      <div class="text-3xl mb-2">🗑️🍰</div>
+      <h2 class="text-base font-extrabold text-amber-100 mb-1">ケーキをリセットしますか？</h2>
+      <p class="text-xs text-rose-100/80 mb-5">絞ったクリームやトッピングがすべて消えます。</p>
+      <div class="flex gap-2.5">
+        <button id="btn-cancel-reset" class="btn-candy flex-1 py-2.5 rounded-xl text-xs font-bold bg-white/15 text-white border border-white/20">
+          やめる
+        </button>
+        <button id="btn-confirm-reset" class="btn-candy flex-1 py-2.5 rounded-xl text-xs font-bold bg-rose-600 text-white shadow-md">
+          リセットする
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Action Bar (Edit Mode) -->
+  <div id="top-hud" class="fixed top-0 left-0 right-0 z-20 p-2.5 flex items-center justify-between gap-1.5 pointer-events-none">
+    <!-- Left: Undo / Clear / Zoom -->
+    <div class="flex items-center gap-1.5 pointer-events-auto">
+      <button id="btn-undo" class="btn-candy glass-panel px-2.5 py-2 rounded-2xl text-xs font-bold flex items-center gap-1 text-amber-100" title="1つ戻す">
+        <span>↩️</span><span class="hidden sm:inline">戻す</span>
+      </button>
+      <button id="btn-clear" class="btn-candy glass-panel px-2.5 py-2 rounded-2xl text-xs font-bold flex items-center gap-1 text-rose-200" title="全消去">
+        <span>🗑️</span><span class="hidden sm:inline">全消去</span>
+      </button>
+      <div class="glass-panel rounded-2xl flex items-center overflow-hidden">
+        <button id="btn-zoom-out" class="btn-candy px-2.5 py-2 text-xs font-extrabold text-amber-100">－</button>
+        <span class="text-[10px] text-amber-200/70">🔍</span>
+        <button id="btn-zoom-in" class="btn-candy px-2.5 py-2 text-xs font-extrabold text-amber-100">＋</button>
+      </div>
+    </div>
+
+    <!-- Right: Candle Light, BGM, Finish Mode -->
+    <div class="flex items-center gap-1.5 pointer-events-auto">
+      <button id="btn-candle-light" class="btn-candy glass-panel px-2.5 py-2 rounded-2xl text-xs font-bold flex items-center gap-1 text-amber-200 border-amber-400/40">
+        <span>🕯️</span>
+        <span id="candle-label">点灯</span>
+      </button>
+      <button id="btn-bgm" class="btn-candy glass-panel px-2.5 py-2 rounded-2xl text-xs font-bold text-emerald-200" title="BGM切替">
+        🎵
+      </button>
+      <button id="btn-view-mode" class="btn-candy px-3 py-2 rounded-2xl text-xs font-extrabold bg-gradient-to-r from-amber-400 to-yellow-500 text-stone-950 shadow-md border border-yellow-200">
+        📸 完成
+      </button>
+    </div>
+  </div>
+
+  <!-- Finish / Showcase Mode Overlay -->
+  <div id="view-hud" class="fixed inset-x-0 bottom-5 z-20 hidden flex-col items-center gap-2.5 px-4 pointer-events-none">
+    <div class="glass-panel px-5 py-2 rounded-full text-center border border-amber-300/50 shadow-xl">
+      <p class="text-sm font-extrabold text-amber-200">🎄 Merry Christmas! 🎂</p>
+      <p class="text-[10px] text-rose-100/90">指で回したりスクショを撮って楽しもう！</p>
+    </div>
+    <div class="flex items-center gap-2.5 pointer-events-auto">
+      <button id="btn-view-candle" class="btn-candy glass-panel px-4 py-2.5 rounded-2xl text-xs font-bold text-amber-200 border border-amber-300/40">
+        🕯️ キャンドル切替
+      </button>
+      <button id="btn-exit-view" class="btn-candy px-5 py-2.5 rounded-2xl text-xs font-extrabold bg-rose-600 text-white shadow-lg border border-rose-300/50">
+        ✏️ 編集に戻る
+      </button>
+    </div>
+  </div>
+
+  <!-- Bottom Control Dock (Edit Mode) -->
+  <div id="bottom-hud" class="fixed bottom-0 left-0 right-0 z-20 p-2 pb-2.5 flex flex-col gap-1.5 pointer-events-none">
+    
+    <!-- Context Sub-Palette -->
+    <div id="sub-palette" class="glass-panel rounded-2xl p-2 pointer-events-auto transition-all duration-200">
+      
+      <!-- Sub-panel 1: Camera Rotate & Cake Base Flavor -->
+      <div id="panel-rotate" class="flex items-center justify-between gap-2 px-1">
+        <div class="text-[11px] text-amber-100/90 font-bold leading-tight">
+          👆 ドラッグで360°回転<br>
+          <span class="text-[10px] text-rose-200/80 font-normal">2本指ピンチでズーム</span>
+        </div>
+        <div class="flex items-center gap-1">
+          <span class="text-[10px] text-amber-200/80 font-bold mr-0.5">土台:</span>
+          <button data-base="white" class="base-btn btn-candy item-selected px-2 py-1.5 rounded-xl border border-white/25 text-[10px] font-bold flex items-center gap-1 bg-white/10">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#fffaf0] border border-stone-300 inline-block"></span>生クリーム
+          </button>
+          <button data-base="choco" class="base-btn btn-candy px-2 py-1.5 rounded-xl border border-white/25 text-[10px] font-bold flex items-center gap-1 bg-white/10">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#4a2511] border border-amber-700 inline-block"></span>チョコ
+          </button>
+          <button data-base="matcha" class="base-btn btn-candy px-2 py-1.5 rounded-xl border border-white/25 text-[10px] font-bold flex items-center gap-1 bg-white/10">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#5c8a3c] border border-lime-300 inline-block"></span>抹茶
+          </button>
+        </div>
+      </div>
+
+      <!-- Sub-panel 2: Pipe Cream Controls -->
+      <div id="panel-cream" class="hidden flex-col gap-1.5">
+        <div class="flex items-center justify-between px-1">
+          <span class="text-[11px] font-bold text-amber-200">🧁 ケーキをなぞってクリーム絞り！</span>
+          <div class="flex items-center gap-1">
+            <button data-size="0.85" class="cream-size-btn btn-candy px-2 py-0.5 rounded-lg text-[10px] font-bold border border-white/25 bg-white/10">細め</button>
+            <button data-size="1.15" class="cream-size-btn btn-candy item-selected px-2 py-0.5 rounded-lg text-[10px] font-bold border border-white/25 bg-white/10">標準</button>
+            <button data-size="1.5" class="cream-size-btn btn-candy px-2 py-0.5 rounded-lg text-[10px] font-bold border border-white/25 bg-white/10">太め</button>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 px-1">
+          <button data-cream="white" class="cream-color-btn btn-candy item-selected shrink-0 px-3 py-1.5 rounded-xl border border-white/25 bg-white/10 text-xs font-bold flex items-center gap-1.5">
+            <span class="w-3.5 h-3.5 rounded-full bg-[#fffdf7] shadow-inner border border-stone-300"></span>ホイップ白
+          </button>
+          <button data-cream="choco" class="cream-color-btn btn-candy shrink-0 px-3 py-1.5 rounded-xl border border-white/25 bg-white/10 text-xs font-bold flex items-center gap-1.5">
+            <span class="w-3.5 h-3.5 rounded-full bg-[#4e2714] shadow-inner border border-amber-700"></span>生チョコ
+          </button>
+          <button data-cream="strawberry" class="cream-color-btn btn-candy shrink-0 px-3 py-1.5 rounded-xl border border-white/25 bg-white/10 text-xs font-bold flex items-center gap-1.5">
+            <span class="w-3.5 h-3.5 rounded-full bg-[#ff8da1] shadow-inner border border-rose-300"></span>ストロベリー
+          </button>
+          <button data-cream="pistachio" class="cream-color-btn btn-candy shrink-0 px-3 py-1.5 rounded-xl border border-white/25 bg-white/10 text-xs font-bold flex items-center gap-1.5">
+            <span class="w-3.5 h-3.5 rounded-full bg-[#8ab85c] shadow-inner border border-lime-200"></span>ピスタチオ
+          </button>
+        </div>
+      </div>
+
+      <!-- Sub-panel 3: Toppings Selector -->
+      <div id="panel-topping" class="hidden flex-col gap-1">
+        <div class="flex items-center justify-between px-1">
+          <span class="text-[11px] font-bold text-amber-200">✨ タップで飾り付け！</span>
+          <span id="selected-topping-name" class="text-[11px] font-extrabold text-rose-200">🍓 丸ごとイチゴ</span>
+        </div>
+        <div id="topping-list" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 px-0.5">
+          <button data-topping="strawberry_whole" data-label="🍓 丸ごとイチゴ" class="topping-btn btn-candy item-selected shrink-0 flex flex-col items-center justify-center w-15 h-13 py-1 px-2 rounded-xl border border-white/25 bg-white/10">
+            <span class="text-lg leading-none">🍓</span>
+            <span class="text-[10px] font-bold mt-1">イチゴ</span>
+          </button>
+          <button data-topping="strawberry_half" data-label="🍓 カットイチゴ" class="topping-btn btn-candy shrink-0 flex flex-col items-center justify-center w-15 h-13 py-1 px-2 rounded-xl border border-white/25 bg-white/10">
+            <span class="text-lg leading-none">🍰</span>
+            <span class="text-[10px] font-bold mt-1">カット苺</span>
+          </button>
+          <button data-topping="blueberry" data-label="🫐 ブルーベリー" class="topping-btn btn-candy shrink-0 flex flex-col items-center justify-center w-15 h-13 py-1 px-2 rounded-xl border border-white/25 bg-white/10">
+            <span class="text-lg leading-none">🫐</span>
+            <span class="text-[10px] font-bold mt-1">ベリー</span>
+          </button>
+          <button data-topping="santa" data-label="🎅 サンタ砂糖菓子" class="topping-btn btn-candy shrink-0 flex flex-col items-center justify-center w-15 h-13 py-1 px-2 rounded-xl border border-white/25 bg-white/10">
+            <span class="text-lg leading-none">🎅</span>
+            <span class="text-[10px] font-bold mt-1">サンタ</span>
+          </button>
+          <button data-topping="reindeer" data-label="🦌 トナカイ砂糖菓子" class="topping-btn btn-candy shrink-0 flex flex-col items-center justify-center w-15 h-13 py-1 px-2 rounded-xl border border-white/25 bg-white/10">
+            <span class="text-lg leading-none">🦌</span>
+            <span class="text-[10px] font-bold mt-1">トナカイ</span>
+          </button>
+          <button data-topping="holly" data-label="🌿 ヒイラギ飾り" class="topping-btn btn-candy shrink-0 flex flex-col items-center justify-center w-15 h-13 py-1 px-2 rounded-xl border border-white/25 bg-white/10">
+            <span class="text-lg leading-none">🌿</span>
+            <span class="text-[10px] font-bold mt-1">ヒイラギ</span>
+          </button>
+          <button data-topping="choco_plate" data-label="🍫 チョコプレート" class="topping-btn btn-candy shrink-0 flex flex-col items-center justify-center w-15 h-13 py-1 px-2 rounded-xl border border-white/25 bg-white/10">
+            <span class="text-lg leading-none">🍫</span>
+            <span class="text-[10px] font-bold mt-1">プレート</span>
+          </button>
+          <button data-topping="gold_leaf" data-label="✨ キラキラ金箔" class="topping-btn btn-candy shrink-0 flex flex-col items-center justify-center w-15 h-13 py-1 px-2 rounded-xl border border-white/25 bg-white/10">
+            <span class="text-lg leading-none">✨</span>
+            <span class="text-[10px] font-bold mt-1">金箔</span>
+          </button>
+          <button data-topping="snowflake" data-label="❄️ 雪の結晶シュガー" class="topping-btn btn-candy shrink-0 flex flex-col items-center justify-center w-15 h-13 py-1 px-2 rounded-xl border border-white/25 bg-white/10">
+            <span class="text-lg leading-none">❄️</span>
+            <span class="text-[10px] font-bold mt-1">雪の結晶</span>
+          </button>
+          <button data-topping="candle" data-label="🕯️ クリスマスキャンドル" class="topping-btn btn-candy shrink-0 flex flex-col items-center justify-center w-15 h-13 py-1 px-2 rounded-xl border border-white/25 bg-white/10">
+            <span class="text-lg leading-none">🕯️</span>
+            <span class="text-[10px] font-bold mt-1">ローソク</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Sub-panel 4: Adjust / Move / Rotate / Scale Toppings -->
+      <div id="panel-adjust" class="hidden flex-col gap-1.5 px-1">
+        <div id="adjust-hint" class="text-center py-1">
+          <p class="text-xs font-extrabold text-amber-200">👆 動かしたいトッピングをタップして選択！</p>
+          <p class="text-[10px] text-rose-100/80">選択したあとドラッグで移動・ボタンで向きや大きさを変更できます</p>
+        </div>
+        <div id="adjust-controls" class="hidden flex-col gap-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-extrabold text-yellow-300 flex items-center gap-1">
+              <span>✨ 選択中：</span><span id="adjust-selected-label">トッピング</span>
+            </span>
+            <span class="text-[10px] text-amber-100/80">ケーキ上をドラッグで移動</span>
+          </div>
+          <div class="grid grid-cols-5 gap-1.5">
+            <button id="btn-rot-left" class="btn-candy py-2 px-1 rounded-xl bg-white/15 border border-amber-200/35 text-[11px] font-extrabold text-amber-100 flex flex-col items-center justify-center">
+              <span>↺ 左回転</span>
+            </button>
+            <button id="btn-rot-right" class="btn-candy py-2 px-1 rounded-xl bg-white/15 border border-amber-200/35 text-[11px] font-extrabold text-amber-100 flex flex-col items-center justify-center">
+              <span>↻ 右回転</span>
+            </button>
+            <button id="btn-scale-down" class="btn-candy py-2 px-1 rounded-xl bg-white/15 border border-amber-200/35 text-[11px] font-extrabold text-sky-200 flex flex-col items-center justify-center">
+              <span>－ 小さく</span>
+            </button>
+            <button id="btn-scale-up" class="btn-candy py-2 px-1 rounded-xl bg-white/15 border border-amber-200/35 text-[11px] font-extrabold text-sky-200 flex flex-col items-center justify-center">
+              <span>＋ 大きく</span>
+            </button>
+            <button id="btn-delete-selected" class="btn-candy py-2 px-1 rounded-xl bg-rose-600/85 border border-rose-300/50 text-[11px] font-extrabold text-white flex flex-col items-center justify-center">
+              <span>🗑️ 削除</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Main 4-Mode Navigation Tabs -->
+    <div class="glass-panel rounded-2xl p-1.5 grid grid-cols-4 gap-1 pointer-events-auto">
+      <button id="tab-rotate" class="mode-tab btn-candy tab-active py-2 px-1 rounded-xl border border-transparent text-[11px] font-extrabold flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1">
+        <span>🔄</span><span>視点回転</span>
+      </button>
+      <button id="tab-cream" class="mode-tab btn-candy py-2 px-1 rounded-xl border border-transparent text-[11px] font-extrabold text-amber-100 flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1">
+        <span>🧁</span><span>クリーム</span>
+      </button>
+      <button id="tab-topping" class="mode-tab btn-candy py-2 px-1 rounded-xl border border-transparent text-[11px] font-extrabold text-amber-100 flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1">
+        <span>🍓</span><span>トッピング</span>
+      </button>
+      <button id="tab-adjust" class="mode-tab btn-candy py-2 px-1 rounded-xl border border-transparent text-[11px] font-extrabold text-amber-100 flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1">
+        <span>✋</span><span>調整</span>
+      </button>
+    </div>
+
+  </div>
+
+<script>
+/**
+ * ============================================================================
+ * 1. WEB AUDIO API - WARM CHRISTMAS MUSIC BOX & SLEIGH BELL AUDIO ENGINE
+ * ============================================================================
+ */
+class ChristmasAudioEngine {
+  constructor() {
+    this.ctx = null;
+    this.isPlaying = false;
+    this.isMuted = false;
+    this.bgmTimer = null;
+    this.noteIndex = 0;
+
+    const N = {
+      C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, B4: 493.88,
+      C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00, REST: 0
+    };
+
+    // Gentle music-box medley: "We Wish You a Merry Christmas" + "Jingle Bells"
+    this.melody = [
+      [N.D4, 1], [N.G4, 1], [N.G4, 0.5], [N.A4, 0.5], [N.G4, 0.5], [N.F4, 0.5],
+      [N.E4, 1], [N.E4, 1], [N.E4, 1],
+      [N.A4, 1], [N.A4, 0.5], [N.B4, 0.5], [N.A4, 0.5], [N.G4, 0.5],
+      [N.F4, 1], [N.D4, 1], [N.D4, 1],
+      [N.B4, 1], [N.B4, 0.5], [N.C5, 0.5], [N.B4, 0.5], [N.A4, 0.5],
+      [N.G4, 1], [N.E4, 1], [N.D4, 0.5], [N.D4, 0.5],
+      [N.E4, 1], [N.A4, 1], [N.F4, 1],
+      [N.G4, 2.5], [N.REST, 0.5],
+
+      [N.E5, 1], [N.E5, 1], [N.E5, 2],
+      [N.E5, 1], [N.E5, 1], [N.E5, 2],
+      [N.E5, 1], [N.G5, 1], [N.C5, 1.5], [N.D5, 0.5],
+      [N.E5, 3.5], [N.REST, 0.5],
+      [N.F5, 1], [N.F5, 1], [N.F5, 1.5], [N.F5, 0.5],
+      [N.F5, 1], [N.E5, 1], [N.E5, 1], [N.E5, 0.5], [N.E5, 0.5],
+      [N.E5, 1], [N.D5, 1], [N.D5, 1], [N.E5, 1],
+      [N.D5, 2], [N.G5, 2],
+      [N.REST, 1]
+    ];
+  }
+
+  init() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AudioCtx();
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
+  }
+
+  startBGM() {
+    this.init();
+    if (this.isPlaying) return;
+    this.isPlaying = true;
+    this.scheduleNextNote();
+  }
+
+  toggleMute() {
+    this.init();
+    this.isMuted = !this.isMuted;
+    if (!this.isMuted && !this.isPlaying) {
+      this.startBGM();
+    }
+    return !this.isMuted;
+  }
+
+  scheduleNextNote() {
+    if (!this.isPlaying) return;
+    const [freq, beats] = this.melody[this.noteIndex];
+    const beatMs = 435;
+    const durationSec = (beats * beatMs) / 1000;
+
+    if (!this.isMuted && freq > 0 && this.ctx) {
+      this.playMusicBoxTone(freq, durationSec * 1.45);
+      if (this.noteIndex % 4 === 0) {
+        this.playMusicBoxTone(freq * 0.5, durationSec * 1.85, 0.028);
+      }
+      if (this.noteIndex % 2 === 0) {
+        this.playSleighBellAccent();
+      }
+    }
+
+    this.noteIndex = (this.noteIndex + 1) % this.melody.length;
+    this.bgmTimer = setTimeout(() => this.scheduleNextNote(), beats * beatMs);
+  }
+
+  playMusicBoxTone(freq, duration, volume = 0.062) {
+    if (!this.ctx || this.isMuted) return;
+    const now = this.ctx.currentTime;
+
+    const osc1 = this.ctx.createOscillator();
+    const osc2 = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+
+    osc1.type = 'sine';
+    osc1.frequency.setValueAtTime(freq, now);
+
+    osc2.type = 'triangle';
+    osc2.frequency.setValueAtTime(freq * 2, now);
+
+    const overtoneGain = this.ctx.createGain();
+    overtoneGain.gain.setValueAtTime(0.16, now);
+    overtoneGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(volume, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + Math.max(0.35, duration));
+
+    osc1.connect(gain);
+    osc2.connect(overtoneGain);
+    overtoneGain.connect(gain);
+    gain.connect(this.ctx.destination);
+
+    osc1.start(now);
+    osc2.start(now);
+    osc1.stop(now + Math.max(0.4, duration + 0.05));
+    osc2.stop(now + Math.max(0.4, duration + 0.05));
+  }
+
+  // Soft shimmering sleigh bell high-frequency shimmer
+  playSleighBellAccent() {
+    if (!this.ctx || this.isMuted) return;
+    const now = this.ctx.currentTime;
+    const freqs = [2637, 3520, 4186];
+    freqs.forEach(f => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f + (Math.random() - 0.5) * 40, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.0045, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.15);
+    });
+  }
+
+  playPipeSound() {
+    if (!this.ctx || this.isMuted) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+
+    osc.type = 'sine';
+    const baseFreq = 290 + Math.random() * 75;
+    osc.frequency.setValueAtTime(baseFreq, now);
+    osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.45, now + 0.065);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.055, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.08);
+  }
+
+  playPlaceSound() {
+    if (!this.ctx || this.isMuted) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(540, now);
+    osc.frequency.exponentialRampToValueAtTime(230, now + 0.09);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.11, now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.12);
+  }
+
+  playSelectSound() {
+    if (!this.ctx || this.isMuted) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(660, now);
+    osc.frequency.setValueAtTime(880, now + 0.045);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.08, now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.15);
+  }
+
+  playSparkleChime() {
+    if (!this.ctx || this.isMuted) return;
+    const notes = [523.25, 659.25, 783.99, 1046.50, 1318.51];
+    notes.forEach((f, idx) => {
+      setTimeout(() => this.playMusicBoxTone(f, 0.9, 0.07), idx * 65);
+    });
+  }
+}
+
+const audio = new ChristmasAudioEngine();
+
+/**
+ * ============================================================================
+ * 2. PROCEDURAL TEXTURES FOR REALISTIC SWEETS & FESTIVE DETAILS
+ * ============================================================================
+ */
+function createStrawberryTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+
+  const grad = ctx.createLinearGradient(0, 0, 0, 256);
+  grad.addColorStop(0, '#ff4d5a');
+  grad.addColorStop(0.35, '#d90429');
+  grad.addColorStop(1, '#8d0801');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 256, 256);
+
+  for (let row = 0; row < 14; row++) {
+    for (let col = 0; col < 16; col++) {
+      const x = (col + (row % 2) * 0.5) * 16;
+      const y = row * 18 + 10;
+      ctx.fillStyle = 'rgba(90, 0, 10, 0.45)';
+      ctx.beginPath();
+      ctx.ellipse(x, y + 1, 2.3, 3.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.ellipse(x, y, 1.5, 2.7, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+function createHalfStrawberryCutTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+
+  ctx.fillStyle = '#d90429';
+  ctx.fillRect(0, 0, 256, 256);
+
+  const grad = ctx.createRadialGradient(128, 128, 10, 128, 128, 115);
+  grad.addColorStop(0, '#fff5f7');
+  grad.addColorStop(0.55, '#ffccd5');
+  grad.addColorStop(0.85, '#ff4d6d');
+  grad.addColorStop(1, '#c9184a');
+
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(128, 128, 108, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+  ctx.lineWidth = 3;
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(128, 128);
+    ctx.lineTo(128 + Math.cos(a) * 85, 128 + Math.sin(a) * 85);
+    ctx.stroke();
+  }
+
+  return new THREE.CanvasTexture(canvas);
+}
+
+function createChocoPlaqueTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+
+  const grad = ctx.createLinearGradient(0, 0, 512, 256);
+  grad.addColorStop(0, '#3b1c0e');
+  grad.addColorStop(0.5, '#291107');
+  grad.addColorStop(1, '#3d1e10');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 512, 256);
+
+  ctx.strokeStyle = '#fbbf24';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(20, 20, 472, 216);
+
+  ctx.fillStyle = '#fde68a';
+  ctx.font = 'italic bold 54px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('Merry', 256, 98);
+  ctx.fillText('Christmas', 256, 162);
+
+  ctx.fillStyle = '#ef4444';
+  ctx.beginPath();
+  ctx.arc(82, 82, 9, 0, Math.PI * 2);
+  ctx.arc(98, 92, 8, 0, Math.PI * 2);
+  ctx.fill();
+
+  return new THREE.CanvasTexture(canvas);
+}
+
+function createCandleStripeTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+
+  ctx.fillStyle = '#fffaf0';
+  ctx.fillRect(0, 0, 128, 256);
+
+  ctx.fillStyle = '#e11d48';
+  for (let i = -256; i < 512; i += 48) {
+    ctx.beginPath();
+    ctx.moveTo(0, i);
+    ctx.lineTo(128, i + 64);
+    ctx.lineTo(128, i + 88);
+    ctx.lineTo(0, i + 24);
+    ctx.closePath();
+    ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+function createCakeCreamBumpTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#808080';
+  ctx.fillRect(0, 0, 256, 256);
+
+  for (let y = 0; y < 256; y += 3) {
+    const shade = 122 + Math.sin(y * 0.35) * 10 + (Math.random() - 0.5) * 6;
+    ctx.fillStyle = `rgb(${shade},${shade},${shade})`;
+    ctx.fillRect(0, y, 256, 2);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+/**
+ * ============================================================================
+ * 3. THREE.JS SCENE, LIGHTING & COZY CHRISTMAS ROOM SETUP
+ * ============================================================================
+ */
+const container = document.getElementById('canvas-container');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1f1322);
+scene.fog = new THREE.FogExp2(0x1f1322, 0.032);
+
+const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+container.appendChild(renderer.domElement);
+
+const TEX = {
+  strawberry: createStrawberryTexture(),
+  strawberryCut: createHalfStrawberryCutTexture(),
+  chocoPlaque: createChocoPlaqueTexture(),
+  candleStripe: createCandleStripeTexture(),
+  creamBump: createCakeCreamBumpTexture()
+};
+
+// Warm appetizing lighting
+const hemiLight = new THREE.HemisphereLight(0xfff1e6, 0x3b2238, 0.85);
+scene.add(hemiLight);
+
+const keyLight = new THREE.DirectionalLight(0xfff5e4, 1.15);
+keyLight.position.set(4.5, 7.5, 5.5);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.width = 1024;
+keyLight.shadow.mapSize.height = 1024;
+keyLight.shadow.camera.near = 1;
+keyLight.shadow.camera.far = 20;
+const d = 4.2;
+keyLight.shadow.camera.left = -d;
+keyLight.shadow.camera.right = d;
+keyLight.shadow.camera.top = d;
+keyLight.shadow.camera.bottom = -d;
+keyLight.shadow.bias = -0.0008;
+scene.add(keyLight);
+
+const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.45);
+rimLight.position.set(-5, 4, -5);
+scene.add(rimLight);
+
+const warmFillLight = new THREE.PointLight(0xffb703, 0.55, 14);
+warmFillLight.position.set(-3.2, 2.8, 3.2);
+scene.add(warmFillLight);
+
+/**
+ * ============================================================================
+ * 4. ENVIRONMENT: FESTIVE TABLE, ARCHED NIGHT WINDOW & FLYING SANTA SLEIGH
+ * ============================================================================
+ */
+const envGroup = new THREE.Group();
+scene.add(envGroup);
+
+const tableMesh = new THREE.Mesh(
+  new THREE.CylinderGeometry(8.5, 8.5, 0.4, 48),
+  new THREE.MeshStandardMaterial({ color: 0x3d1e16, roughness: 0.45, metalness: 0.08 })
+);
+tableMesh.position.y = -0.38;
+tableMesh.receiveShadow = true;
+envGroup.add(tableMesh);
+
+const runnerMesh = new THREE.Mesh(
+  new THREE.BoxGeometry(4.6, 0.02, 16),
+  new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.8 })
+);
+runnerMesh.position.y = -0.17;
+runnerMesh.receiveShadow = true;
+envGroup.add(runnerMesh);
+
+// Golden Cake Stand & Porcelain Plate
+const standGroup = new THREE.Group();
+scene.add(standGroup);
+
+const goldMat = new THREE.MeshStandardMaterial({
+  color: 0xfbbf24,
+  metalness: 0.78,
+  roughness: 0.24
+});
+const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 1.05, 0.35, 32), goldMat);
+pedestal.position.y = -0.02;
+pedestal.receiveShadow = true;
+standGroup.add(pedestal);
+
+const plateMesh = new THREE.Mesh(
+  new THREE.CylinderGeometry(2.35, 2.15, 0.12, 48),
+  new THREE.MeshPhysicalMaterial({
+    color: 0xfffdf9,
+    roughness: 0.15,
+    metalness: 0.05,
+    clearcoat: 0.9,
+    clearcoatRoughness: 0.1
+  })
+);
+plateMesh.position.y = 0.18;
+plateMesh.receiveShadow = true;
+standGroup.add(plateMesh);
+
+const rimMesh = new THREE.Mesh(new THREE.TorusGeometry(2.33, 0.035, 12, 64), goldMat);
+rimMesh.rotation.x = Math.PI / 2;
+rimMesh.position.y = 0.23;
+standGroup.add(rimMesh);
+
+// Background Starry Night Sky & Window Frame
+const windowGroup = new THREE.Group();
+windowGroup.position.set(0, 3.4, -7.8);
+scene.add(windowGroup);
+
+const skyMesh = new THREE.Mesh(
+  new THREE.PlaneGeometry(16, 11),
+  new THREE.MeshBasicMaterial({ color: 0x0b132b })
+);
+skyMesh.position.z = -1.2;
+windowGroup.add(skyMesh);
+
+const moonMesh = new THREE.Mesh(
+  new THREE.CircleGeometry(0.85, 32),
+  new THREE.MeshBasicMaterial({ color: 0xfef3c7 })
+);
+moonMesh.position.set(2.4, 2.3, -1.05);
+windowGroup.add(moonMesh);
+
+// Twinkling Stars
+const starCount = 90;
+const starPositions = new Float32Array(starCount * 3);
+for (let i = 0; i < starCount; i++) {
+  starPositions[i * 3] = (Math.random() - 0.5) * 13;
+  starPositions[i * 3 + 1] = (Math.random() - 0.3) * 8;
+  starPositions[i * 3 + 2] = -1.1;
+}
+const starGeo = new THREE.BufferGeometry();
+starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+const starPoints = new THREE.Points(
+  starGeo,
+  new THREE.PointsMaterial({ color: 0xfef08a, size: 0.09, transparent: true, opacity: 0.9 })
+);
+windowGroup.add(starPoints);
+
+// Window Wooden Mullions
+const frameMat = new THREE.MeshStandardMaterial({ color: 0x2b1712, roughness: 0.6 });
+const vBar = new THREE.Mesh(new THREE.BoxGeometry(0.22, 9, 0.25), frameMat);
+windowGroup.add(vBar);
+const hBar1 = new THREE.Mesh(new THREE.BoxGeometry(11, 0.22, 0.25), frameMat);
+hBar1.position.y = 0.8;
+windowGroup.add(hBar1);
+const hBar2 = new THREE.Mesh(new THREE.BoxGeometry(11, 0.22, 0.25), frameMat);
+hBar2.position.y = -1.6;
+windowGroup.add(hBar2);
+
+// Warm Fairy Light Bokeh Orbs
+const bokehGroup = new THREE.Group();
+windowGroup.add(bokehGroup);
+const bokehColors = [0xfde047, 0xfb7185, 0x34d399, 0xfbbf24];
+for (let i = 0; i < 18; i++) {
+  const orb = new THREE.Mesh(
+    new THREE.SphereGeometry(0.08 + Math.random() * 0.06, 12, 12),
+    new THREE.MeshBasicMaterial({
+      color: bokehColors[i % bokehColors.length],
+      transparent: true,
+      opacity: 0.75
+    })
+  );
+  const side = i % 2 === 0 ? -1 : 1;
+  orb.position.set(side * (3.6 + Math.random() * 1.4), -2.5 + i * 0.34, 0.2);
+  orb.userData = { phase: Math.random() * Math.PI * 2, baseScale: 0.8 + Math.random() * 0.5 };
+  bokehGroup.add(orb);
+}
+
+// Flying Santa Claus & Reindeer Sleigh
+const santaSleighGroup = new THREE.Group();
+santaSleighGroup.position.set(-7.5, 1.8, -0.85);
+windowGroup.add(santaSleighGroup);
+
+function buildFlyingSantaSleigh() {
+  const silhouetteMat = new THREE.MeshBasicMaterial({ color: 0xfef3c7 });
+  const redSleighMat = new THREE.MeshBasicMaterial({ color: 0xf43f5e });
+  const goldRunnerMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+
+  const sleighBody = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.32, 0.35), redSleighMat);
+  santaSleighGroup.add(sleighBody);
+
+  const runner = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.05, 0.38), goldRunnerMat);
+  runner.position.set(0.05, -0.2, 0);
+  santaSleighGroup.add(runner);
+
+  const santaTorso = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 12), redSleighMat);
+  santaTorso.position.set(-0.08, 0.25, 0);
+  santaSleighGroup.add(santaTorso);
+
+  const santaHead = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 12), silhouetteMat);
+  santaHead.position.set(-0.05, 0.48, 0);
+  santaSleighGroup.add(santaHead);
+
+  const santaHat = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.25, 10), redSleighMat);
+  santaHat.position.set(-0.1, 0.64, 0);
+  santaHat.rotation.z = 0.35;
+  santaSleighGroup.add(santaHat);
+
+  const sack = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), goldRunnerMat);
+  sack.position.set(-0.32, 0.24, 0);
+  santaSleighGroup.add(sack);
+
+  const reindeerList = [];
+  for (let r = 0; r < 2; r++) {
+    const deer = new THREE.Group();
+    deer.position.set(0.85 + r * 0.72, 0.05 + r * 0.06, 0);
+
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.2, 0.16), silhouetteMat);
+    deer.add(body);
+
+    const neck = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.25, 0.12), silhouetteMat);
+    neck.position.set(0.16, 0.16, 0);
+    neck.rotation.z = -0.3;
+    deer.add(neck);
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), silhouetteMat);
+    head.position.set(0.24, 0.28, 0);
+    deer.add(head);
+
+    const antler = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.2, 6), goldRunnerMat);
+    antler.position.set(0.2, 0.42, 0);
+    deer.add(antler);
+
+    if (r === 1) {
+      const redNose = new THREE.Mesh(
+        new THREE.SphereGeometry(0.055, 10, 10),
+        new THREE.MeshBasicMaterial({ color: 0xff1e42 })
+      );
+      redNose.position.set(0.35, 0.28, 0);
+      deer.add(redNose);
+    }
+
+    santaSleighGroup.add(deer);
+    reindeerList.push(deer);
+  }
+
+  const reinGeo = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(0.25, 0.25, 0),
+    new THREE.Vector3(1.75, 0.35, 0)
+  ]);
+  const reinLine = new THREE.Line(reinGeo, new THREE.LineBasicMaterial({ color: 0xfde047 }));
+  santaSleighGroup.add(reinLine);
+
+  santaSleighGroup.userData.reindeer = reindeerList;
+}
+buildFlyingSantaSleigh();
+
+const trailParticles = [];
+const trailGeo = new THREE.SphereGeometry(0.045, 6, 6);
+const trailMat = new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.9 });
+
+// Falling Snow Particles
+const snowCount = 130;
+const snowPos = new Float32Array(snowCount * 3);
+const snowSpeeds = new Float32Array(snowCount);
+for (let i = 0; i < snowCount; i++) {
+  snowPos[i * 3] = (Math.random() - 0.5) * 12;
+  snowPos[i * 3 + 1] = (Math.random() - 0.5) * 8;
+  snowPos[i * 3 + 2] = -0.6 - Math.random() * 0.4;
+  snowSpeeds[i] = 0.4 + Math.random() * 0.6;
+}
+const snowGeo = new THREE.BufferGeometry();
+snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+const snowPoints = new THREE.Points(
+  snowGeo,
+  new THREE.PointsMaterial({ color: 0xffffff, size: 0.08, transparent: true, opacity: 0.85 })
+);
+windowGroup.add(snowPoints);
+
+/**
+ * ============================================================================
+ * 5. 3D ROUND CAKE BASE & DECORATION CONTAINERS
+ * ============================================================================
+ */
+const cakeRoot = new THREE.Group();
+cakeRoot.position.y = 0.24;
+scene.add(cakeRoot);
+
+const CAKE_RADIUS = 1.65;
+const CAKE_HEIGHT = 1.15;
+
+const cakeBaseMat = new THREE.MeshPhysicalMaterial({
+  color: 0xfffaf0,
+  roughness: 0.26,
+  metalness: 0.02,
+  clearcoat: 0.45,
+  clearcoatRoughness: 0.22,
+  bumpMap: TEX.creamBump,
+  bumpScale: 0.008
+});
+
+const cakeBodyGeo = new THREE.CylinderGeometry(CAKE_RADIUS, CAKE_RADIUS * 1.01, CAKE_HEIGHT, 64, 1);
+const cakeBodyMesh = new THREE.Mesh(cakeBodyGeo, cakeBaseMat);
+cakeBodyMesh.position.y = CAKE_HEIGHT / 2;
+cakeBodyMesh.castShadow = true;
+cakeBodyMesh.receiveShadow = true;
+cakeBodyMesh.name = 'cakeSurface';
+cakeRoot.add(cakeBodyMesh);
+
+const topRimGeo = new THREE.TorusGeometry(CAKE_RADIUS - 0.03, 0.04, 16, 64);
+const topRimMesh = new THREE.Mesh(topRimGeo, cakeBaseMat);
+topRimMesh.rotation.x = Math.PI / 2;
+topRimMesh.position.y = CAKE_HEIGHT - 0.01;
+topRimMesh.receiveShadow = true;
+cakeRoot.add(topRimMesh);
+
+// Bottom decorative piped cream border
+const bottomBorderGroup = new THREE.Group();
+cakeRoot.add(bottomBorderGroup);
+function buildBottomCreamBorder() {
+  while (bottomBorderGroup.children.length) {
+    bottomBorderGroup.remove(bottomBorderGroup.children[0]);
+  }
+  const count = 36;
+  const puffGeo = new THREE.SphereGeometry(0.085, 12, 10);
+  puffGeo.scale(1.15, 0.8, 0.9);
+  for (let i = 0; i < count; i++) {
+    const angle = (i / count) * Math.PI * 2;
+    const puff = new THREE.Mesh(puffGeo, cakeBaseMat);
+    puff.position.set(
+      Math.cos(angle) * (CAKE_RADIUS + 0.03),
+      0.055,
+      Math.sin(angle) * (CAKE_RADIUS + 0.03)
+    );
+    puff.rotation.y = -angle;
+    puff.receiveShadow = true;
+    bottomBorderGroup.add(puff);
+  }
+}
+buildBottomCreamBorder();
+
+// Container for player-created decorations
+const decorationsGroup = new THREE.Group();
+cakeRoot.add(decorationsGroup);
+
+// Golden Selection Ring (shown under selected topping in Adjust mode)
+const selectionRingGroup = new THREE.Group();
+selectionRingGroup.visible = false;
+const selOuterRing = new THREE.Mesh(
+  new THREE.RingGeometry(0.22, 0.27, 32),
+  new THREE.MeshBasicMaterial({ color: 0xfde047, side: THREE.DoubleSide, transparent: true, opacity: 0.92 })
+);
+selOuterRing.rotation.x = -Math.PI / 2;
+selOuterRing.position.y = 0.015;
+selectionRingGroup.add(selOuterRing);
+cakeRoot.add(selectionRingGroup);
+
+const actionHistory = [];
+const candleFlames = [];
+let candlesLit = false;
+
+/**
+ * ============================================================================
+ * 6. 3D PIPED WHIPPED CREAM & CHRISTMAS TOPPING FACTORIES
+ * ============================================================================
+ */
+const CREAM_COLORS = {
+  white: 0xfffdf7,
+  choco: 0x4e2714,
+  strawberry: 0xff8da1,
+  pistachio: 0x8ab85c
+};
+
+const TOPPING_LABELS = {
+  strawberry_whole: '🍓 丸ごとイチゴ',
+  strawberry_half: '🍓 カットイチゴ',
+  blueberry: '🫐 ブルーベリー',
+  santa: '🎅 サンタ砂糖菓子',
+  reindeer: '🦌 トナカイ砂糖菓子',
+  holly: '🌿 ヒイラギ飾り',
+  choco_plate: '🍫 チョコプレート',
+  gold_leaf: '✨ キラキラ金箔',
+  snowflake: '❄️ 雪の結晶シュガー',
+  candle: '🕯️ クリスマスキャンドル'
+};
+
+function createCreamRosetteMesh(colorKey, scale = 1.15) {
+  const mat = new THREE.MeshPhysicalMaterial({
+    color: CREAM_COLORS[colorKey] || CREAM_COLORS.white,
+    roughness: 0.22,
+    metalness: 0.02,
+    clearcoat: 0.55,
+    clearcoatRoughness: 0.18
+  });
+
+  const group = new THREE.Group();
+  group.userData.kind = 'cream';
+  group.userData.userScale = 1.0;
+
+  const baseGeo = new THREE.ConeGeometry(0.115 * scale, 0.14 * scale, 10, 1);
+  const posAttr = baseGeo.attributes.position;
+  for (let i = 0; i < posAttr.count; i++) {
+    const vx = posAttr.getX(i);
+    const vy = posAttr.getY(i);
+    const vz = posAttr.getZ(i);
+    if (vy < 0.03 * scale) {
+      const ang = Math.atan2(vz, vx);
+      const ridge = 1 + 0.18 * Math.cos(ang * 5);
+      posAttr.setX(i, vx * ridge);
+      posAttr.setZ(i, vz * ridge);
+    }
+  }
+  baseGeo.computeVertexNormals();
+
+  const baseMesh = new THREE.Mesh(baseGeo, mat);
+  baseMesh.position.y = 0.065 * scale;
+  baseMesh.castShadow = true;
+  baseMesh.receiveShadow = true;
+  group.add(baseMesh);
+
+  const tipGeo = new THREE.SphereGeometry(0.052 * scale, 10, 10);
+  tipGeo.scale(1, 1.35, 1);
+  const tipMesh = new THREE.Mesh(tipGeo, mat);
+  tipMesh.position.y = 0.115 * scale;
+  group.add(tipMesh);
+
+  return group;
+}
+
+function createToppingMesh(type) {
+  const group = new THREE.Group();
+  group.userData.kind = 'topping';
+  group.userData.toppingType = type;
+  group.userData.label = TOPPING_LABELS[type] || 'トッピング';
+  group.userData.userScale = 1.0;
+  group.userData.yawOffset = 0;
+
+  switch (type) {
+    case 'strawberry_whole': {
+      const berryGeo = new THREE.SphereGeometry(0.17, 20, 20);
+      const pos = berryGeo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const y = pos.getY(i);
+        const t = (y + 0.17) / 0.34;
+        const taper = 1.12 - t * 0.58;
+        pos.setX(i, pos.getX(i) * taper);
+        pos.setZ(i, pos.getZ(i) * taper);
+        pos.setY(i, y * 1.25);
+      }
+      berryGeo.computeVertexNormals();
+
+      const berryMat = new THREE.MeshPhysicalMaterial({
+        map: TEX.strawberry,
+        roughness: 0.16,
+        clearcoat: 0.95,
+        clearcoatRoughness: 0.08
+      });
+      const berry = new THREE.Mesh(berryGeo, berryMat);
+      berry.position.y = 0.19;
+      berry.castShadow = true;
+      group.add(berry);
+
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x2d6a4f, roughness: 0.45 });
+      for (let i = 0; i < 5; i++) {
+        const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.12, 5), leafMat);
+        const a = (i / 5) * Math.PI * 2;
+        leaf.position.set(Math.cos(a) * 0.05, 0.38, Math.sin(a) * 0.05);
+        leaf.rotation.z = -Math.cos(a) * 1.15;
+        leaf.rotation.x = Math.sin(a) * 1.15;
+        group.add(leaf);
+      }
+      break;
+    }
+
+    case 'strawberry_half': {
+      const halfGeo = new THREE.SphereGeometry(0.16, 18, 16, 0, Math.PI);
+      const skinMat = new THREE.MeshPhysicalMaterial({
+        map: TEX.strawberry,
+        roughness: 0.16,
+        clearcoat: 0.9
+      });
+      const skinMesh = new THREE.Mesh(halfGeo, skinMat);
+      skinMesh.scale.set(1, 1.25, 0.75);
+      skinMesh.position.y = 0.16;
+      skinMesh.castShadow = true;
+      group.add(skinMesh);
+
+      const cutGeo = new THREE.CircleGeometry(0.16, 18);
+      const cutMat = new THREE.MeshPhysicalMaterial({
+        map: TEX.strawberryCut,
+        roughness: 0.12,
+        clearcoat: 1.0
+      });
+      const cutMesh = new THREE.Mesh(cutGeo, cutMat);
+      cutMesh.scale.set(1, 1.25, 1);
+      cutMesh.position.set(0, 0.16, 0.002);
+      group.add(cutMesh);
+      break;
+    }
+
+    case 'blueberry': {
+      const blueMat = new THREE.MeshPhysicalMaterial({
+        color: 0x1e2952,
+        roughness: 0.28,
+        clearcoat: 0.75,
+        clearcoatRoughness: 0.18
+      });
+      const offsets = [
+        [0, 0.075, 0, 1.0],
+        [0.095, 0.065, 0.05, 0.88],
+        [-0.08, 0.065, 0.07, 0.9]
+      ];
+      offsets.forEach(([ox, oy, oz, sc]) => {
+        const b = new THREE.Mesh(new THREE.SphereGeometry(0.085 * sc, 14, 14), blueMat);
+        b.scale.set(1.05, 0.88, 1.05);
+        b.position.set(ox, oy, oz);
+        b.castShadow = true;
+        group.add(b);
+      });
+      break;
+    }
+
+    case 'santa': {
+      const redSugar = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35 });
+      const whiteSugar = new THREE.MeshStandardMaterial({ color: 0xfffaf0, roughness: 0.35 });
+      const skinSugar = new THREE.MeshStandardMaterial({ color: 0xffedd5, roughness: 0.38 });
+      const blackSugar = new THREE.MeshStandardMaterial({ color: 0x1c1917, roughness: 0.3 });
+
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.17, 0.24, 16), redSugar);
+      body.position.y = 0.12;
+      body.castShadow = true;
+      group.add(body);
+
+      const trim = new THREE.Mesh(new THREE.TorusGeometry(0.165, 0.025, 8, 20), whiteSugar);
+      trim.rotation.x = Math.PI / 2;
+      trim.position.y = 0.025;
+      group.add(trim);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.115, 16, 16), skinSugar);
+      head.position.y = 0.31;
+      head.castShadow = true;
+      group.add(head);
+
+      const beard = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 14), whiteSugar);
+      beard.scale.set(1.05, 0.95, 0.8);
+      beard.position.set(0, 0.26, 0.055);
+      group.add(beard);
+
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 8), redSugar);
+      nose.position.set(0, 0.31, 0.115);
+      group.add(nose);
+
+      [-0.038, 0.038].forEach(ex => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 8), blackSugar);
+        eye.position.set(ex, 0.335, 0.105);
+        group.add(eye);
+      });
+
+      const hatBrim = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.026, 8, 20), whiteSugar);
+      hatBrim.rotation.x = Math.PI / 2;
+      hatBrim.position.y = 0.38;
+      group.add(hatBrim);
+
+      const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.22, 16), redSugar);
+      hatCone.position.set(-0.02, 0.48, -0.02);
+      hatCone.rotation.z = 0.25;
+      group.add(hatCone);
+
+      const pom = new THREE.Mesh(new THREE.SphereGeometry(0.034, 10, 10), whiteSugar);
+      pom.position.set(-0.05, 0.58, -0.03);
+      group.add(pom);
+      break;
+    }
+
+    case 'reindeer': {
+      const brownSugar = new THREE.MeshStandardMaterial({ color: 0x854d27, roughness: 0.38 });
+      const tanSugar = new THREE.MeshStandardMaterial({ color: 0xe7c697, roughness: 0.38 });
+      const antlerMat = new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.35 });
+      const redNoseMat = new THREE.MeshPhysicalMaterial({
+        color: 0xef4444,
+        roughness: 0.15,
+        clearcoat: 1.0
+      });
+      const blackSugar = new THREE.MeshStandardMaterial({ color: 0x1c1917, roughness: 0.3 });
+
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 0.22, 16), brownSugar);
+      body.position.y = 0.11;
+      body.castShadow = true;
+      group.add(body);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.125, 16, 16), brownSugar);
+      head.position.y = 0.29;
+      head.castShadow = true;
+      group.add(head);
+
+      const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 12), tanSugar);
+      muzzle.scale.set(1.15, 0.85, 0.9);
+      muzzle.position.set(0, 0.26, 0.09);
+      group.add(muzzle);
+
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 10), redNoseMat);
+      nose.position.set(0, 0.28, 0.155);
+      group.add(nose);
+
+      [-0.045, 0.045].forEach(ex => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.015, 8, 8), blackSugar);
+        eye.position.set(ex, 0.325, 0.11);
+        group.add(eye);
+      });
+
+      [-0.065, 0.065].forEach((ax, idx) => {
+        const sign = idx === 0 ? -1 : 1;
+        const antler = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.15, 8), antlerMat);
+        antler.position.set(ax, 0.44, 0);
+        antler.rotation.z = -sign * 0.28;
+        group.add(antler);
+
+        const branch = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.011, 0.07, 8), antlerMat);
+        branch.position.set(ax + sign * 0.025, 0.45, 0.01);
+        branch.rotation.z = -sign * 0.85;
+        group.add(branch);
+      });
+      break;
+    }
+
+    case 'holly': {
+      const leafMat = new THREE.MeshPhysicalMaterial({
+        color: 0x15803d,
+        roughness: 0.25,
+        clearcoat: 0.7
+      });
+      const berryMat = new THREE.MeshPhysicalMaterial({
+        color: 0xdc2626,
+        roughness: 0.15,
+        clearcoat: 0.95
+      });
+
+      [-0.45, 0.45].forEach(ang => {
+        const leafGeo = new THREE.ConeGeometry(0.09, 0.26, 6);
+        leafGeo.scale(1, 1, 0.22);
+        const leaf = new THREE.Mesh(leafGeo, leafMat);
+        leaf.rotation.x = Math.PI / 2;
+        leaf.rotation.z = ang;
+        leaf.position.set(Math.sin(ang) * 0.12, 0.025, Math.cos(ang) * 0.11);
+        leaf.castShadow = true;
+        group.add(leaf);
+      });
+
+      [[0, 0.045, 0], [0.045, 0.04, 0.04], [-0.045, 0.04, 0.035]].forEach(([bx, by, bz]) => {
+        const berry = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 10), berryMat);
+        berry.position.set(bx, by, bz);
+        group.add(berry);
+      });
+      break;
+    }
+
+    case 'choco_plate': {
+      const plateGeo = new THREE.BoxGeometry(0.68, 0.34, 0.035);
+      const darkMat = new THREE.MeshPhysicalMaterial({
+        color: 0x291107,
+        roughness: 0.2,
+        clearcoat: 0.85
+      });
+      const frontMat = new THREE.MeshPhysicalMaterial({
+        map: TEX.chocoPlaque,
+        roughness: 0.18,
+        clearcoat: 0.9
+      });
+      const mats = [darkMat, darkMat, darkMat, darkMat, frontMat, darkMat];
+      const plaque = new THREE.Mesh(plateGeo, mats);
+      plaque.position.set(0, 0.15, 0);
+      plaque.rotation.x = -0.25;
+      plaque.castShadow = true;
+      group.add(plaque);
+      break;
+    }
+
+    case 'gold_leaf': {
+      const foilMat = new THREE.MeshStandardMaterial({
+        color: 0xffd700,
+        metalness: 0.92,
+        roughness: 0.15,
+        side: THREE.DoubleSide
+      });
+      for (let i = 0; i < 6; i++) {
+        const w = 0.06 + Math.random() * 0.06;
+        const h = 0.05 + Math.random() * 0.05;
+        const flake = new THREE.Mesh(new THREE.PlaneGeometry(w, h), foilMat);
+        flake.position.set(
+          (Math.random() - 0.5) * 0.22,
+          0.012 + i * 0.003,
+          (Math.random() - 0.5) * 0.22
+        );
+        flake.rotation.x = -Math.PI / 2 + (Math.random() - 0.5) * 0.35;
+        flake.rotation.z = Math.random() * Math.PI * 2;
+        group.add(flake);
+      }
+      break;
+    }
+
+    case 'snowflake': {
+      const crystalMat = new THREE.MeshPhysicalMaterial({
+        color: 0xe0f2fe,
+        emissive: 0x38bdf8,
+        emissiveIntensity: 0.15,
+        roughness: 0.15,
+        clearcoat: 1.0
+      });
+      for (let i = 0; i < 3; i++) {
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.022, 0.032), crystalMat);
+        arm.position.y = 0.015;
+        arm.rotation.y = (i * Math.PI) / 3;
+        group.add(arm);
+      }
+      const centerGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.045, 0), crystalMat);
+      centerGem.scale.y = 0.4;
+      centerGem.position.y = 0.02;
+      group.add(centerGem);
+      break;
+    }
+
+    case 'candle': {
+      const waxMat = new THREE.MeshPhysicalMaterial({
+        map: TEX.candleStripe,
+        roughness: 0.3,
+        clearcoat: 0.4
+      });
+      const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.035, 0.42, 16), waxMat);
+      stick.position.y = 0.21;
+      stick.castShadow = true;
+      group.add(stick);
+
+      const wick = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.005, 0.005, 0.05, 6),
+        new THREE.MeshBasicMaterial({ color: 0x1c1917 })
+      );
+      wick.position.y = 0.44;
+      group.add(wick);
+
+      const flameGroup = new THREE.Group();
+      flameGroup.position.y = 0.49;
+      flameGroup.visible = candlesLit;
+
+      const flameMesh = new THREE.Mesh(
+        new THREE.ConeGeometry(0.032, 0.11, 12),
+        new THREE.MeshBasicMaterial({ color: 0xffedd5 })
+      );
+      flameGroup.add(flameMesh);
+
+      const haloMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.055, 12, 12),
+        new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.55 })
+      );
+      haloMesh.scale.set(0.85, 1.4, 0.85);
+      flameGroup.add(haloMesh);
+
+      if (candleFlames.length < 8) {
+        const candleLight = new THREE.PointLight(0xffaa33, 0.75, 2.8);
+        candleLight.position.y = 0.06;
+        flameGroup.add(candleLight);
+      }
+
+      group.add(flameGroup);
+      group.userData.flameGroup = flameGroup;
+      candleFlames.push(flameGroup);
+      break;
+    }
+  }
+
+  return group;
+}
+
+/**
+ * ============================================================================
+ * 7. CAMERA CONTROLS, RAYCASTING, PLACEMENT & TOPPING ADJUSTMENT ENGINE
+ * ============================================================================
+ */
+const state = {
+  mode: 'rotate', // 'rotate' | 'cream' | 'topping' | 'adjust'
+  creamColor: 'white',
+  creamSize: 1.15,
+  toppingType: 'strawberry_whole',
+  viewMode: false,
+
+  selectedObj: null,
+  isDraggingObj: false,
+
+  camTheta: 0.35,
+  camPhi: 1.02,
+  camRadius: 5.4,
+  targetY: 0.85,
+
+  isPointerDown: false,
+  lastPointerX: 0,
+  lastPointerY: 0,
+  lastPipedPoint: null,
+  pinchStartDist: 0,
+  pinchStartRadius: 5.4
+};
+
+function updateCameraPosition() {
+  state.camPhi = Math.max(0.28, Math.min(1.42, state.camPhi));
+  state.camRadius = Math.max(3.2, Math.min(8.5, state.camRadius));
+
+  const x = state.camRadius * Math.sin(state.camPhi) * Math.sin(state.camTheta);
+  const y = state.targetY + state.camRadius * Math.cos(state.camPhi);
+  const z = state.camRadius * Math.sin(state.camPhi) * Math.cos(state.camTheta);
+
+  camera.position.set(x, y, z);
+  camera.lookAt(0, state.targetY, 0);
+}
+updateCameraPosition();
+
+const raycaster = new THREE.Raycaster();
+const pointerNDC = new THREE.Vector2();
+
+function setNDCFromClient(clientX, clientY) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+  pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+}
+
+function getCakeIntersection(clientX, clientY) {
+  setNDCFromClient(clientX, clientY);
+  raycaster.setFromCamera(pointerNDC, camera);
+  const hits = raycaster.intersectObject(cakeBodyMesh, false);
+  return hits.length > 0 ? hits[0] : null;
+}
+
+// Find which placed topping was tapped in Adjust mode
+function getToppingIntersection(clientX, clientY) {
+  setNDCFromClient(clientX, clientY);
+  raycaster.setFromCamera(pointerNDC, camera);
+  const hits = raycaster.intersectObjects(decorationsGroup.children, true);
+  if (hits.length === 0) return null;
+
+  // Walk up parent chain to find direct child of decorationsGroup
+  let curr = hits[0].object;
+  while (curr && curr.parent !== decorationsGroup) {
+    curr = curr.parent;
+  }
+  return curr || null;
+}
+
+// Orient object to cake surface normal, plus user's custom yaw rotation
+function alignObjectToSurface(obj, worldPoint, worldNormal, preserveYaw = false) {
+  const localPoint = cakeRoot.worldToLocal(worldPoint.clone());
+  obj.position.copy(localPoint);
+
+  const normalMatrix = new THREE.Matrix3().getNormalMatrix(cakeRoot.matrixWorld);
+  const localNormal = worldNormal.clone().applyMatrix3(normalMatrix).normalize();
+
+  const up = new THREE.Vector3(0, 1, 0);
+  const quat = new THREE.Quaternion().setFromUnitVectors(up, localNormal);
+  obj.quaternion.copy(quat);
+
+  if (!preserveYaw) {
+    // Automatically face toward the camera when placed on top
+    if (localNormal.y > 0.8) {
+      obj.userData.yawOffset = state.camTheta;
+    } else {
+      obj.userData.yawOffset = 0;
+    }
+  }
+  obj.rotateY(obj.userData.yawOffset || 0);
+}
+
+// Selection Management for Adjust Mode
+function selectDecorationObject(obj) {
+  state.selectedObj = obj;
+
+  const hintEl = document.getElementById('adjust-hint');
+  const controlsEl = document.getElementById('adjust-controls');
+  const labelEl = document.getElementById('adjust-selected-label');
+
+  if (obj) {
+    selectionRingGroup.visible = true;
+    syncSelectionRingTransform();
+    hintEl.classList.add('hidden');
+    controlsEl.classList.remove('hidden');
+    controlsEl.classList.add('flex');
+    labelEl.textContent = obj.userData.label || 'デコパーツ';
+  } else {
+    selectionRingGroup.visible = false;
+    hintEl.classList.remove('hidden');
+    controlsEl.classList.add('hidden');
+    controlsEl.classList.remove('flex');
+  }
+}
+
+function syncSelectionRingTransform() {
+  if (!state.selectedObj) return;
+  selectionRingGroup.position.copy(state.selectedObj.position);
+  selectionRingGroup.quaternion.copy(state.selectedObj.quaternion);
+  const s = (state.selectedObj.userData.userScale || 1.0) * 1.15;
+  selectionRingGroup.scale.set(s, s, s);
+}
+
+function tryPipeCreamAt(clientX, clientY) {
+  const hit = getCakeIntersection(clientX, clientY);
+  if (!hit) return;
+
+  const minSpacing = 0.145 * state.creamSize;
+  if (state.lastPipedPoint && state.lastPipedPoint.distanceTo(hit.point) < minSpacing) {
+    return;
+  }
+
+  state.lastPipedPoint = hit.point.clone();
+  const rosette = createCreamRosetteMesh(state.creamColor, state.creamSize);
+  rosette.userData.label = '🧁 ホイップクリーム';
+  alignObjectToSurface(rosette, hit.point, hit.face.normal, false);
+
+  rosette.scale.set(0.01, 0.01, 0.01);
+  rosette.userData.popAnim = 0;
+
+  decorationsGroup.add(rosette);
+  actionHistory.push({ type: 'cream', mesh: rosette });
+  audio.playPipeSound();
+}
+
+function tryPlaceToppingAt(clientX, clientY) {
+  const hit = getCakeIntersection(clientX, clientY);
+  if (!hit) {
+    showToast('🍰 ケーキの上や側面をタップしてね！');
+    return;
+  }
+
+  const topping = createToppingMesh(state.toppingType);
+  alignObjectToSurface(topping, hit.point, hit.face.normal, false);
+
+  topping.scale.set(0.01, 0.01, 0.01);
+  topping.userData.popAnim = 0;
+
+  decorationsGroup.add(topping);
+  actionHistory.push({
+    type: 'topping',
+    mesh: topping,
+    flameGroup: topping.userData.flameGroup || null
+  });
+  audio.playPlaceSound();
+}
+
+// Pointer & Touch Event Handlers on Canvas
+const domCanvas = renderer.domElement;
+
+domCanvas.addEventListener('pointerdown', (e) => {
+  if (!e.isPrimary) return;
+  audio.init();
+
+  state.isPointerDown = true;
+  state.lastPointerX = e.clientX;
+  state.lastPointerY = e.clientY;
+  state.lastPipedPoint = null;
+  state.isDraggingObj = false;
+
+  if (state.viewMode || state.mode === 'rotate') {
+    return;
+  } else if (state.mode === 'cream') {
+    tryPipeCreamAt(e.clientX, e.clientY);
+  } else if (state.mode === 'topping') {
+    tryPlaceToppingAt(e.clientX, e.clientY);
+  } else if (state.mode === 'adjust') {
+    const tappedObj = getToppingIntersection(e.clientX, e.clientY);
+    if (tappedObj) {
+      selectDecorationObject(tappedObj);
+      state.isDraggingObj = true;
+      audio.playSelectSound();
+    } else if (state.selectedObj) {
+      // Allow dragging existing selected object if tapping near/on cake surface, or orbit if empty background
+      const cakeHit = getCakeIntersection(e.clientX, e.clientY);
+      if (cakeHit) {
+        state.isDraggingObj = true;
+      } else {
+        selectDecorationObject(null);
+      }
+    }
+  }
+});
+
+domCanvas.addEventListener('pointermove', (e) => {
+  if (!e.isPrimary || !state.isPointerDown) return;
+
+  if (state.viewMode || state.mode === 'rotate') {
+    const dx = e.clientX - state.lastPointerX;
+    const dy = e.clientY - state.lastPointerY;
+    state.lastPointerX = e.clientX;
+    state.lastPointerY = e.clientY;
+
+    state.camTheta -= dx * 0.0085;
+    state.camPhi -= dy * 0.0075;
+    updateCameraPosition();
+  } else if (state.mode === 'cream') {
+    tryPipeCreamAt(e.clientX, e.clientY);
+  } else if (state.mode === 'adjust') {
+    if (state.isDraggingObj && state.selectedObj) {
+      const hit = getCakeIntersection(e.clientX, e.clientY);
+      if (hit) {
+        alignObjectToSurface(state.selectedObj, hit.point, hit.face.normal, true);
+        syncSelectionRingTransform();
+      }
+    } else {
+      // Dragging empty area in adjust mode orbits camera smoothly so user can inspect sides
+      const dx = e.clientX - state.lastPointerX;
+      const dy = e.clientY - state.lastPointerY;
+      state.lastPointerX = e.clientX;
+      state.lastPointerY = e.clientY;
+      state.camTheta -= dx * 0.0085;
+      state.camPhi -= dy * 0.0075;
+      updateCameraPosition();
+    }
+  }
+});
+
+window.addEventListener('pointerup', (e) => {
+  if (e.isPrimary) {
+    state.isPointerDown = false;
+    state.isDraggingObj = false;
+    state.lastPipedPoint = null;
+  }
+});
+
+// Two-finger pinch zoom
+domCanvas.addEventListener('touchstart', (e) => {
+  if (e.touches.length === 2) {
+    const dx = e.touches[0].clientX - e.touches[1].clientX;
+    const dy = e.touches[0].clientY - e.touches[1].clientY;
+    state.pinchStartDist = Math.hypot(dx, dy);
+    state.pinchStartRadius = state.camRadius;
+  }
+}, { passive: true });
+
+domCanvas.addEventListener('touchmove', (e) => {
+  if (e.touches.length === 2 && state.pinchStartDist > 0) {
+    const dx = e.touches[0].clientX - e.touches[1].clientX;
+    const dy = e.touches[0].clientY - e.touches[1].clientY;
+    const dist = Math.hypot(dx, dy);
+    const scale = state.pinchStartDist / dist;
+    state.camRadius = state.pinchStartRadius * scale;
+    updateCameraPosition();
+  }
+}, { passive: true });
+
+domCanvas.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  state.camRadius += e.deltaY * 0.004;
+  updateCameraPosition();
+}, { passive: false });
+
+/**
+ * ============================================================================
+ * 8. UI CONTROLS, ADJUSTMENT BUTTONS, CANDLES & VIEW MODE
+ * ============================================================================
+ */
+let toastTimeout = null;
+function showToast(msg) {
+  const toastEl = document.getElementById('toast');
+  const msgEl = document.getElementById('toast-msg');
+  msgEl.textContent = msg;
+  toastEl.classList.remove('opacity-0');
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => {
+    toastEl.classList.add('opacity-0');
+  }, 2000);
+}
+
+// Start Overlay Button
+document.getElementById('btn-start').addEventListener('click', () => {
+  audio.startBGM();
+  audio.playSparkleChime();
+  const overlay = document.getElementById('start-overlay');
+  overlay.classList.add('opacity-0');
+  setTimeout(() => {
+    overlay.style.display = 'none';
+  }, 480);
+});
+
+// Mode Switching Tabs
+function setMode(newMode) {
+  state.mode = newMode;
+  document.querySelectorAll('.mode-tab').forEach(btn => {
+    btn.classList.remove('tab-active');
+    btn.classList.add('text-amber-100');
+  });
+
+  const activeTab = document.getElementById(`tab-${newMode}`);
+  activeTab.classList.add('tab-active');
+  activeTab.classList.remove('text-amber-100');
+
+  document.getElementById('panel-rotate').classList.toggle('hidden', newMode !== 'rotate');
+  document.getElementById('panel-cream').classList.toggle('hidden', newMode !== 'cream');
+  document.getElementById('panel-cream').classList.toggle('flex', newMode === 'cream');
+  document.getElementById('panel-topping').classList.toggle('hidden', newMode !== 'topping');
+  document.getElementById('panel-topping').classList.toggle('flex', newMode === 'topping');
+  document.getElementById('panel-adjust').classList.toggle('hidden', newMode !== 'adjust');
+  document.getElementById('panel-adjust').classList.toggle('flex', newMode === 'adjust');
+
+  if (newMode !== 'adjust') {
+    selectDecorationObject(null);
+  } else if (decorationsGroup.children.length === 0) {
+    showToast('🍓 先にトッピングを飾ってから調整しよう！');
+  }
+}
+
+document.getElementById('tab-rotate').addEventListener('click', () => setMode('rotate'));
+document.getElementById('tab-cream').addEventListener('click', () => setMode('cream'));
+document.getElementById('tab-topping').addEventListener('click', () => setMode('topping'));
+document.getElementById('tab-adjust').addEventListener('click', () => setMode('adjust'));
+
+// Adjust Mode Buttons (Rotate Left/Right with Press-and-Hold, Scale Up/Down, Delete)
+let holdInterval = null;
+function bindHoldButton(btnId, actionFn) {
+  const btn = document.getElementById(btnId);
+  const startHold = (e) => {
+    e.preventDefault();
+    actionFn();
+    clearInterval(holdInterval);
+    holdInterval = setInterval(actionFn, 55);
+  };
+  const stopHold = () => {
+    clearInterval(holdInterval);
+    holdInterval = null;
+  };
+  btn.addEventListener('pointerdown', startHold);
+  btn.addEventListener('pointerup', stopHold);
+  btn.addEventListener('pointerleave', stopHold);
+  btn.addEventListener('pointercancel', stopHold);
+}
+
+bindHoldButton('btn-rot-left', () => {
+  if (!state.selectedObj) return;
+  state.selectedObj.userData.yawOffset = (state.selectedObj.userData.yawOffset || 0) + 0.14;
+  state.selectedObj.rotateY(0.14);
+  syncSelectionRingTransform();
+});
+
+bindHoldButton('btn-rot-right', () => {
+  if (!state.selectedObj) return;
+  state.selectedObj.userData.yawOffset = (state.selectedObj.userData.yawOffset || 0) - 0.14;
+  state.selectedObj.rotateY(-0.14);
+  syncSelectionRingTransform();
+});
+
+document.getElementById('btn-scale-down').addEventListener('click', () => {
+  if (!state.selectedObj) return;
+  const nextScale = Math.max(0.55, (state.selectedObj.userData.userScale || 1.0) - 0.12);
+  state.selectedObj.userData.userScale = nextScale;
+  state.selectedObj.scale.setScalar(nextScale);
+  syncSelectionRingTransform();
+  audio.playPlaceSound();
+});
+
+document.getElementById('btn-scale-up').addEventListener('click', () => {
+  if (!state.selectedObj) return;
+  const nextScale = Math.min(1.85, (state.selectedObj.userData.userScale || 1.0) + 0.12);
+  state.selectedObj.userData.userScale = nextScale;
+  state.selectedObj.scale.setScalar(nextScale);
+  syncSelectionRingTransform();
+  audio.playPlaceSound();
+});
+
+document.getElementById('btn-delete-selected').addEventListener('click', () => {
+  if (!state.selectedObj) return;
+  const target = state.selectedObj;
+  decorationsGroup.remove(target);
+
+  // Remove from candleFlames if it was a candle
+  if (target.userData.flameGroup) {
+    const fIdx = candleFlames.indexOf(target.userData.flameGroup);
+    if (fIdx !== -1) candleFlames.splice(fIdx, 1);
+  }
+  // Remove from actionHistory
+  const hIdx = actionHistory.findIndex(item => item.mesh === target);
+  if (hIdx !== -1) actionHistory.splice(hIdx, 1);
+
+  selectDecorationObject(null);
+  audio.playPlaceSound();
+  showToast('🗑️ 選択したパーツを削除しました');
+});
+
+// Cake Base Flavor Selector
+const BASE_COLORS = {
+  white: 0xfffaf0,
+  choco: 0x4a2511,
+  matcha: 0x5c8a3c
+};
+document.querySelectorAll('.base-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.base-btn').forEach(b => b.classList.remove('item-selected'));
+    btn.classList.add('item-selected');
+    cakeBaseMat.color.setHex(BASE_COLORS[btn.dataset.base]);
+    audio.playPlaceSound();
+  });
+});
+
+// Cream Color & Nozzle Size Selector
+document.querySelectorAll('.cream-color-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.cream-color-btn').forEach(b => b.classList.remove('item-selected'));
+    btn.classList.add('item-selected');
+    state.creamColor = btn.dataset.cream;
+    audio.playPipeSound();
+  });
+});
+
+document.querySelectorAll('.cream-size-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.cream-size-btn').forEach(b => b.classList.remove('item-selected'));
+    btn.classList.add('item-selected');
+    state.creamSize = parseFloat(btn.dataset.size);
+    audio.playPipeSound();
+  });
+});
+
+// Topping Selector
+document.querySelectorAll('.topping-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.topping-btn').forEach(b => b.classList.remove('item-selected'));
+    btn.classList.add('item-selected');
+    state.toppingType = btn.dataset.topping;
+    document.getElementById('selected-topping-name').textContent = btn.dataset.label;
+    audio.playPlaceSound();
+  });
+});
+
+// Undo Last Action
+document.getElementById('btn-undo').addEventListener('click', () => {
+  if (actionHistory.length === 0) {
+    showToast('戻す操作がありません');
+    return;
+  }
+  const last = actionHistory.pop();
+  if (state.selectedObj === last.mesh) {
+    selectDecorationObject(null);
+  }
+  decorationsGroup.remove(last.mesh);
+  if (last.flameGroup) {
+    const idx = candleFlames.indexOf(last.flameGroup);
+    if (idx !== -1) candleFlames.splice(idx, 1);
+  }
+  audio.playPlaceSound();
+  showToast('↩️ 1つ戻しました');
+});
+
+// Reset Cake Confirmation Modal
+const confirmModal = document.getElementById('confirm-modal');
+document.getElementById('btn-clear').addEventListener('click', () => {
+  confirmModal.classList.remove('hidden');
+  confirmModal.classList.add('flex');
+});
+document.getElementById('btn-cancel-reset').addEventListener('click', () => {
+  confirmModal.classList.add('hidden');
+  confirmModal.classList.remove('flex');
+});
+document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+  selectDecorationObject(null);
+  while (decorationsGroup.children.length) {
+    decorationsGroup.remove(decorationsGroup.children[0]);
+  }
+  actionHistory.length = 0;
+  candleFlames.length = 0;
+  confirmModal.classList.add('hidden');
+  confirmModal.classList.remove('flex');
+  audio.playPlaceSound();
+  showToast('🍰 ケーキをリセットしました');
+});
+
+// Zoom Buttons
+document.getElementById('btn-zoom-in').addEventListener('click', () => {
+  state.camRadius -= 0.6;
+  updateCameraPosition();
+});
+document.getElementById('btn-zoom-out').addEventListener('click', () => {
+  state.camRadius += 0.6;
+  updateCameraPosition();
+});
+
+// Toggle Candle Lighting
+function toggleCandleLighting() {
+  candlesLit = !candlesLit;
+  candleFlames.forEach(fg => {
+    fg.visible = candlesLit;
+  });
+
+  const labelEl = document.getElementById('candle-label');
+  const btnEl = document.getElementById('btn-candle-light');
+
+  if (candlesLit) {
+    hemiLight.intensity = 0.35;
+    keyLight.intensity = 0.42;
+    warmFillLight.intensity = 0.85;
+    labelEl.textContent = '消灯';
+    btnEl.classList.add('bg-amber-500/30', 'border-amber-300');
+    audio.playSparkleChime();
+    if (candleFlames.length === 0) {
+      showToast('🕯️ ローソクを飾ると火が灯ります！');
+    } else {
+      showToast('🕯️ キャンドルに火が灯りました！');
+    }
+  } else {
+    hemiLight.intensity = 0.85;
+    keyLight.intensity = 1.15;
+    warmFillLight.intensity = 0.55;
+    labelEl.textContent = '点灯';
+    btnEl.classList.remove('bg-amber-500/30', 'border-amber-300');
+    audio.playPlaceSound();
+    showToast('☀️ お部屋を明るくしました');
+  }
+}
+
+document.getElementById('btn-candle-light').addEventListener('click', toggleCandleLighting);
+document.getElementById('btn-view-candle').addEventListener('click', toggleCandleLighting);
+
+// BGM Toggle
+document.getElementById('btn-bgm').addEventListener('click', (e) => {
+  const active = audio.toggleMute();
+  e.currentTarget.textContent = active ? '🎵' : '🔇';
+  showToast(active ? '🎵 クリスマスBGM ON' : '🔇 BGM OFF');
+});
+
+// Finish / Showcase View Mode
+document.getElementById('btn-view-mode').addEventListener('click', () => {
+  selectDecorationObject(null);
+  state.viewMode = true;
+  document.getElementById('top-hud').classList.add('hidden');
+  document.getElementById('bottom-hud').classList.add('hidden');
+  document.getElementById('view-hud').classList.remove('hidden');
+  document.getElementById('view-hud').classList.add('flex');
+  audio.playSparkleChime();
+});
+
+document.getElementById('btn-exit-view').addEventListener('click', () => {
+  state.viewMode = false;
+  document.getElementById('top-hud').classList.remove('hidden');
+  document.getElementById('bottom-hud').classList.remove('hidden');
+  document.getElementById('view-hud').classList.add('hidden');
+  document.getElementById('view-hud').classList.remove('flex');
+});
+
+/**
+ * ============================================================================
+ * 9. MAIN ANIMATION LOOP & RESPONSIVE RESIZE
+ * ============================================================================
+ */
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const elapsed = clock.getElapsedTime();
+
+  // 1. Pop-in elastic animation for newly piped cream & placed toppings
+  decorationsGroup.children.forEach(item => {
+    if (item.userData.popAnim !== undefined && item.userData.popAnim < 1) {
+      item.userData.popAnim = Math.min(1, item.userData.popAnim + dt * 7.5);
+      const t = item.userData.popAnim;
+      const overshoot = 1 + Math.sin(t * Math.PI) * 0.22 * (1 - t);
+      const baseUserScale = item.userData.userScale || 1.0;
+      const finalScale = t * overshoot * baseUserScale;
+      item.scale.set(finalScale, finalScale, finalScale);
+    }
+  });
+
+  // 2. Pulse golden selection ring in Adjust mode
+  if (selectionRingGroup.visible && state.selectedObj) {
+    const pulse = 1 + Math.sin(elapsed * 7) * 0.08;
+    const baseS = (state.selectedObj.userData.userScale || 1.0) * 1.15 * pulse;
+    selectionRingGroup.scale.set(baseS, baseS, baseS);
+  }
+
+  // 3. Flickering Candle Flames when lit
+  if (candlesLit && candleFlames.length > 0) {
+    candleFlames.forEach((fg, idx) => {
+      const flicker = 0.92 + Math.sin(elapsed * 14 + idx * 2.1) * 0.1 + Math.cos(elapsed * 23 + idx) * 0.05;
+      fg.scale.set(flicker, 0.95 + Math.sin(elapsed * 18 + idx) * 0.14, flicker);
+      fg.rotation.z = Math.sin(elapsed * 9 + idx) * 0.08;
+    });
+  }
+
+  // 4. Flying Santa Claus & Reindeer Sleigh across the starry window
+  santaSleighGroup.position.x += dt * 1.45;
+  santaSleighGroup.position.y = 1.85 + Math.sin(elapsed * 2.4) * 0.24;
+  santaSleighGroup.rotation.z = Math.cos(elapsed * 2.4) * 0.06;
+
+  if (santaSleighGroup.userData.reindeer) {
+    santaSleighGroup.userData.reindeer.forEach((deer, idx) => {
+      deer.position.y = 0.05 + idx * 0.06 + Math.sin(elapsed * 7 + idx * 1.2) * 0.045;
+      deer.rotation.z = Math.cos(elapsed * 7 + idx * 1.2) * 0.12;
+    });
+  }
+
+  // Golden magic sparkle trail behind sleigh
+  if (Math.random() < 0.45) {
+    const p = new THREE.Mesh(trailGeo, trailMat.clone());
+    p.position.copy(santaSleighGroup.position);
+    p.position.x -= 0.45;
+    p.position.y += (Math.random() - 0.5) * 0.25;
+    p.userData.life = 1.0;
+    windowGroup.add(p);
+    trailParticles.push(p);
+  }
+
+  for (let i = trailParticles.length - 1; i >= 0; i--) {
+    const p = trailParticles[i];
+    p.userData.life -= dt * 1.1;
+    p.position.y -= dt * 0.15;
+    p.material.opacity = Math.max(0, p.userData.life);
+    p.scale.setScalar(Math.max(0.01, p.userData.life));
+    if (p.userData.life <= 0) {
+      windowGroup.remove(p);
+      trailParticles.splice(i, 1);
+    }
+  }
+
+  if (santaSleighGroup.position.x > 7.5) {
+    santaSleighGroup.position.x = -7.8;
+  }
+
+  // 5. Falling Snowflakes outside window
+  const sArr = snowGeo.attributes.position.array;
+  for (let i = 0; i < snowCount; i++) {
+    sArr[i * 3 + 1] -= snowSpeeds[i] * dt;
+    sArr[i * 3] += Math.sin(elapsed * 1.5 + i) * 0.004;
+    if (sArr[i * 3 + 1] < -3.5) {
+      sArr[i * 3 + 1] = 4.2;
+      sArr[i * 3] = (Math.random() - 0.5) * 12;
+    }
+  }
+  snowGeo.attributes.position.needsUpdate = true;
+
+  // 6. Fairy Light Bokeh Twinkle
+  bokehGroup.children.forEach(orb => {
+    const s = orb.userData.baseScale + Math.sin(elapsed * 2.5 + orb.userData.phase) * 0.18;
+    orb.scale.setScalar(s);
+  });
+
+  // 7. Gentle Auto-Turntable Rotation in Finish Mode
+  if (state.viewMode && !state.isPointerDown) {
+    state.camTheta += dt * 0.42;
+    updateCameraPosition();
+  }
+
+  renderer.render(scene, camera);
+}
+
+window.onload = function () {
+  animate();
+};
+</script>
+</body>
+</html>
