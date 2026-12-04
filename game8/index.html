@@ -244,7 +244,7 @@
         <div class="relative z-25 px-5 pb-7 pt-6 flex flex-col gap-3.5">
           <div>
             <p class="font-ui text-[11px] font-bold tracking-[0.22em] text-red-400 mb-1">
-              3STAR MART 深夜シフト・実話系ホラー
+              3STAR MART 
             </p>
             <h1 class="text-[31px] font-black leading-[1.2] text-white drop-shadow-[0_4px_22px_rgba(201,31,40,0.85)]">
               いつも<br />ありがとうございます
@@ -466,17 +466,17 @@
     // 1. 全11枚スチル画像スロット定義（.jpg / .jpeg 自動切替 ＋ IndexedDB永続保存）
     // =========================================================================
     const IMAGE_SLOTS = [
-      { key: "poster",          baseName: "poster",          order: 0,  title: "タイトル：番宣ポスター",               desc: "赤文字『いつもありがとうございます / 3STAR MART』" },
-      { key: "night1_store",    baseName: "night1_store",    order: 1,  title: "第1夜①：深夜の3STAR MART外観",         desc: "暗い夜道に蛍光灯が浮かぶコンビニ外観" },
-      { key: "night1_down",     baseName: "night1_down",     order: 2,  title: "第1夜②：レジでうつむく黒マスク店員",   desc: "下を向いて商品をスキャンする店員" },
-      { key: "night1_stare",    baseName: "night1_stare",    order: 3,  title: "第1夜③：顔を上げて見つめる店員",       desc: "黒マスク越しにじっとこちらを見つめる視線" },
-      { key: "night2_road",     baseName: "night2_road",     order: 4,  title: "第2夜①：街灯が灯る暗い夜道",           desc: "人通りのない住宅街の夜道背景" },
-      { key: "night2_approach", baseName: "night2_approach", order: 5,  title: "第2夜②：振り返ると目の前に迫る男",     desc: "暗い路地で至近距離に迫る黒マスクの男" },
-      { key: "night3_door",     baseName: "night3_door",     order: 6,  title: "第3夜①：閉まったアパートの玄関扉",     desc: "ドアチェーン1つ・鍵を閉めた暗い玄関" },
-      { key: "night3_peephole", baseName: "night3_peephole", order: 7,  title: "第3夜②：ドアスコープに張り付く顔",     desc: "覗き穴レンズ越しに密着する片目" },
-      { key: "night3_chain",    baseName: "night3_chain",    order: 8,  title: "第3夜③：ドアチェーンの隙間から覗く男", desc: "チェーン1本の隙間から室内を覗き込む視線" },
-      { key: "ending_a",        baseName: "ending_a",        order: 9,  title: "エンディングA：暗闇の侵入",             desc: "暗闇の中で見上げる至近距離の常原" },
-      { key: "ending_b",        baseName: "ending_b",        order: 10, title: "エンディングB：朝の光と赤色灯",         desc: "ドアチェーン1本を死守した朝の玄関ドア" }
+      { key: "1796272942653(1)~2.jpg",          baseName: "poster",          order: 0,  title: "タイトル：番宣ポスター",               desc: "赤文字『いつもありがとうございます / 3STAR MART』" },
+      { key: "1796276883912~2.jpg",    baseName: "night1_store",    order: 1,  title: "第1夜①：深夜の3STAR MART外観",         desc: "暗い夜道に蛍光灯が浮かぶコンビニ外観" },
+      { key: "1796296451843~2.jpg",     baseName: "night1_down",     order: 2,  title: "第1夜②：レジでうつむく黒マスク店員",   desc: "下を向いて商品をスキャンする店員" },
+      { key: "1796296298127~2.jpg",    baseName: "night1_stare",    order: 3,  title: "第1夜③：顔を上げて見つめる店員",       desc: "黒マスク越しにじっとこちらを見つめる視線" },
+      { key: "1796274555264.jpg",     baseName: "night2_road",     order: 4,  title: "第2夜①：街灯が灯る暗い夜道",           desc: "人通りのない住宅街の夜道背景" },
+      { key: "1796274576004~2.jpg", baseName: "night2_approach", order: 5,  title: "第2夜②：振り返ると目の前に迫る男",     desc: "暗い路地で至近距離に迫る黒マスクの男" },
+      { key: "1796278869467.jpg",     baseName: "night3_door",     order: 6,  title: "第3夜①：閉まったアパートの玄関扉",     desc: "ドアチェーン1つ・鍵を閉めた暗い玄関" },
+      { key: "1796274588746.jpg", baseName: "night3_peephole", order: 7,  title: "第3夜②：ドアスコープに張り付く顔",     desc: "覗き穴レンズ越しに密着する片目" },
+      { key: "1796274608925.jpg",    baseName: "night3_chain",    order: 8,  title: "第3夜③：ドアチェーンの隙間から覗く男", desc: "チェーン1本の隙間から室内を覗き込む視線" },
+      { key: "1796274605873.jpg",        baseName: "ending_a",        order: 9,  title: "エンディングA：暗闇の侵入",             desc: "暗闇の中で見上げる至近距離の常原" },
+      { key: "1796274616467.jpg",        baseName: "ending_b",        order: 10, title: "エンディングB：朝の光と赤色灯",         desc: "ドアチェーン1本を死守した朝の玄関ドア" }
     ];
 
     const SLOT_MAP = {};
@@ -1131,7 +1131,7 @@
         slotKey: "night1_down",
         speaker: "佐見原 莉奈",
         mood: "calm",
-        text: "夜食のおにぎりとペットボトルのお茶をレジへ置く。カウンターの向こうには、黒マスクをつけた若い男がうつむいたまま立っていた。",
+        text: "夜食のカップ麺とカフェオレをレジへ置く。カウンターの向こうには、黒マスクをつけた若い男がうつむいたまま立っていた。",
         tension: false,
         shock: false,
         cue: null,
@@ -1320,7 +1320,7 @@
         slotKey: "night3_chain",
         speaker: "佐見原 莉奈",
         mood: "stalk",
-        text: "ポケットの中で握りしめたままだった、一昨日の『3STAR MART』のレシート。スマホの画面の光が照らした担当欄には『常原』と印字されていた――！",
+        text: "ポケットの中で握りしめたままのだったのは、一昨日の『3STAR MART』のレシート。",
         tension: true,
         shock: false,
         cue: "heartbeat",
