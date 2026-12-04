@@ -79,6 +79,22 @@
         inset 0 0 24px rgba(232, 121, 249, 0.18);
     }
 
+    .game-card-xmas9 {
+      background: rgba(12, 24, 22, 0.85);
+      border: 1.5px solid rgba(52, 211, 153, 0.75);
+      box-shadow:
+        0 14px 40px rgba(0, 0, 0, 0.75),
+        0 0 28px rgba(16, 185, 129, 0.3),
+        inset 0 0 26px rgba(244, 63, 94, 0.22);
+    }
+    .game-card-xmas9:hover {
+      border-color: rgba(251, 191, 36, 0.95);
+      box-shadow:
+        0 18px 46px rgba(0, 0, 0, 0.85),
+        0 0 34px rgba(251, 191, 36, 0.45),
+        inset 0 0 30px rgba(16, 185, 129, 0.28);
+    }
+
     .game-card-horror {
       border-color: rgba(244, 63, 94, 0.35);
       box-shadow:
@@ -174,6 +190,7 @@
       transition: transform 0.35s ease, filter 0.35s ease;
     }
 
+    .game-card-xmas9:hover .thumb-wrap img,
     .game-card-mart8:hover .thumb-wrap img,
     .game-card-furuki:hover .thumb-wrap img,
     .game-card-cube7:hover .thumb-wrap img {
@@ -198,6 +215,20 @@
       box-shadow: 0 6px 22px rgba(232, 121, 249, 0.45);
     }
     .play-btn:active {
+      transform: scale(0.97);
+    }
+
+    .xmas-btn {
+      background: linear-gradient(135deg, #e11d48 0%, #10b981 55%, #f59e0b 100%);
+      border: 1px solid rgba(253, 224, 71, 0.45);
+      box-shadow: 0 4px 18px rgba(16, 185, 129, 0.4);
+      transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
+    }
+    .xmas-btn:hover {
+      filter: brightness(1.12);
+      box-shadow: 0 6px 24px rgba(251, 191, 36, 0.55);
+    }
+    .xmas-btn:active {
       transform: scale(0.97);
     }
 
@@ -387,19 +418,19 @@
     <main class="space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-400/25 pb-3">
         <span class="font-pixel text-sm sm:text-base text-cyan-200">SELECT STAGE / NEW FIRST</span>
-        <span id="visibleCountLabel" class="font-pixel text-xs text-slate-400">8 GAMES READY</span>
+        <span id="visibleCountLabel" class="font-pixel text-xs text-slate-400">9 GAMES READY</span>
       </div>
 
       <!-- ジャンル別タブ切り替え -->
       <div id="genreTabs" class="flex flex-wrap items-center gap-2" role="tablist" aria-label="ジャンル切り替え">
         <button type="button" data-genre="all" class="tab-btn is-active px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="true">
-          ✨ すべて (8)
+          ✨ すべて (9)
         </button>
         <button type="button" data-genre="horror" class="tab-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="false">
           👻 ホラー・ノベル (3)
         </button>
         <button type="button" data-genre="puzzle" class="tab-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="false">
-          🧩 パズル・3D (3)
+          🧩 パズル・3D (4)
         </button>
         <button type="button" data-genre="action" class="tab-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="false">
           💎 アクション・発掘 (2)
@@ -408,12 +439,48 @@
 
       <div id="gamesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
 
-        <!-- ゲーム8（最新：いつもありがとうございます） -->
+        <!-- ゲーム9（最新：ハッピー✨クリスマスデコレーションケーキ🎂） -->
+        <article data-genre="puzzle" class="game-card game-card-xmas9 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-emerald-500/25 border border-emerald-300/65 text-emerald-200">
+                ★ NEW / 3D XMAS CAKE
+              </span>
+              <span class="text-2xl" aria-hidden="true">🎄</span>
+            </div>
+
+            <div class="thumb-wrap" style="border-color: rgba(52, 211, 153, 0.45);">
+              <img
+                src="./game9/474.jpg"
+                alt="ハッピー✨クリスマスデコレーションケーキ🎂"
+                style="object-position: center 45%;"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+              />
+              <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-emerald-200/85 text-xs">
+                <span class="font-pixel text-sm mb-1">XMAS CAKE — 3D DECORATION</span>
+                <span class="text-[11px] text-slate-400">./game9/ に 474.jpg を入れると表示されます</span>
+              </div>
+              <div class="thumb-vignette"></div>
+            </div>
+
+            <h2 class="text-lg sm:text-xl font-black text-emerald-100 leading-snug">
+              ハッピー✨クリスマスデコレーションケーキ🎂
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              3Dケーキをくるくる回して、ホイップクリーム絞りやイチゴ・サンタ・チョコプレートを自由に飾り付け！キャンドル点灯や空飛ぶソリの演出＆クリスマスBGM付き。
+            </p>
+          </div>
+          <a href="./game9/" class="play-btn xmas-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
+            ▶ あそぶ
+          </a>
+        </article>
+
+        <!-- ゲーム8（いつもありがとうございます） -->
         <article data-genre="horror" class="game-card game-card-mart8 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div class="space-y-3">
             <div class="flex items-center justify-between">
               <span class="px-3 py-1 rounded-full text-[11px] font-black bg-rose-600/30 border border-rose-400/65 text-rose-200">
-                ★ NEW / HORROR NOVEL
+                STAGE 08 / HORROR NOVEL
               </span>
               <span class="text-2xl" aria-hidden="true">🏪</span>
             </div>
