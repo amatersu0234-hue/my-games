@@ -79,6 +79,22 @@
         inset 0 0 24px rgba(232, 121, 249, 0.18);
     }
 
+    .game-card-crush10 {
+      background: rgba(24, 12, 16, 0.88);
+      border: 1.5px solid rgba(251, 146, 60, 0.85);
+      box-shadow:
+        0 14px 42px rgba(0, 0, 0, 0.8),
+        0 0 30px rgba(249, 115, 22, 0.38),
+        inset 0 0 28px rgba(239, 68, 68, 0.24);
+    }
+    .game-card-crush10:hover {
+      border-color: rgba(253, 224, 71, 0.98);
+      box-shadow:
+        0 18px 48px rgba(0, 0, 0, 0.88),
+        0 0 36px rgba(251, 191, 36, 0.5),
+        inset 0 0 32px rgba(249, 115, 22, 0.3);
+    }
+
     .game-card-xmas9 {
       background: rgba(12, 24, 22, 0.85);
       border: 1.5px solid rgba(52, 211, 153, 0.75);
@@ -190,6 +206,7 @@
       transition: transform 0.35s ease, filter 0.35s ease;
     }
 
+    .game-card-crush10:hover .thumb-wrap img,
     .game-card-xmas9:hover .thumb-wrap img,
     .game-card-mart8:hover .thumb-wrap img,
     .game-card-furuki:hover .thumb-wrap img,
@@ -215,6 +232,20 @@
       box-shadow: 0 6px 22px rgba(232, 121, 249, 0.45);
     }
     .play-btn:active {
+      transform: scale(0.97);
+    }
+
+    .crush-btn {
+      background: linear-gradient(135deg, #f97316 0%, #ef4444 52%, #fbbf24 100%);
+      border: 1px solid rgba(254, 240, 138, 0.5);
+      box-shadow: 0 4px 20px rgba(239, 68, 68, 0.45);
+      transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
+    }
+    .crush-btn:hover {
+      filter: brightness(1.12);
+      box-shadow: 0 6px 26px rgba(251, 191, 36, 0.6);
+    }
+    .crush-btn:active {
       transform: scale(0.97);
     }
 
@@ -418,13 +449,13 @@
     <main class="space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-400/25 pb-3">
         <span class="font-pixel text-sm sm:text-base text-cyan-200">SELECT STAGE / NEW FIRST</span>
-        <span id="visibleCountLabel" class="font-pixel text-xs text-slate-400">9 GAMES READY</span>
+        <span id="visibleCountLabel" class="font-pixel text-xs text-slate-400">10 GAMES READY</span>
       </div>
 
       <!-- ジャンル別タブ切り替え -->
       <div id="genreTabs" class="flex flex-wrap items-center gap-2" role="tablist" aria-label="ジャンル切り替え">
         <button type="button" data-genre="all" class="tab-btn is-active px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="true">
-          ✨ すべて (9)
+          ✨ すべて (10)
         </button>
         <button type="button" data-genre="horror" class="tab-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="false">
           👻 ホラー・ノベル (3)
@@ -433,18 +464,54 @@
           🧩 パズル・3D (4)
         </button>
         <button type="button" data-genre="action" class="tab-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="false">
-          💎 アクション・発掘 (2)
+          💥 アクション・発掘 (3)
         </button>
       </div>
 
       <div id="gamesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
 
-        <!-- ゲーム9（最新：ハッピー✨クリスマスデコレーションケーキ🎂） -->
+        <!-- ゲーム10（最新：CAR CRUSHER 3D） -->
+        <article data-genre="action" class="game-card game-card-crush10 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-orange-500/30 border border-amber-300/75 text-amber-200">
+                ★ NEW / 3D DESTRUCTION
+              </span>
+              <span class="text-2xl" aria-hidden="true">🚗💥</span>
+            </div>
+
+            <div class="thumb-wrap" style="border-color: rgba(251, 146, 60, 0.55);">
+              <img
+                src="./game10/banner.jpg"
+                alt="CAR CRUSHER 3D"
+                style="object-position: center center;"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+              />
+              <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-amber-200/90 text-xs">
+                <span class="font-pixel text-sm mb-1">CAR CRUSHER 3D — STRESS BREAKER</span>
+                <span class="text-[11px] text-slate-400">./game10/ に番宣画像を入れて banner.jpg にすると表示されます</span>
+              </div>
+              <div class="thumb-vignette"></div>
+            </div>
+
+            <h2 class="text-lg sm:text-xl font-black text-amber-100 leading-snug">
+              CAR CRUSHER 3D 〜車を粉砕してストレス発散！〜
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              リアル画風の3D車両を巨大ハンマー・ロケット弾・レーザー・鉄球・隕石・チェーンソーの6大凶器で徹底粉砕！100%超え追撃モード＆全10車種の3D破壊図鑑・ロックBGM付き。
+            </p>
+          </div>
+          <a href="./game10/" class="play-btn crush-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
+            ▶ あそぶ
+          </a>
+        </article>
+
+        <!-- ゲーム9（ハッピー✨クリスマスデコレーションケーキ🎂） -->
         <article data-genre="puzzle" class="game-card game-card-xmas9 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div class="space-y-3">
             <div class="flex items-center justify-between">
               <span class="px-3 py-1 rounded-full text-[11px] font-black bg-emerald-500/25 border border-emerald-300/65 text-emerald-200">
-                ★ NEW / 3D XMAS CAKE
+                STAGE 09 / 3D XMAS CAKE
               </span>
               <span class="text-2xl" aria-hidden="true">🎄</span>
             </div>
@@ -458,7 +525,7 @@
               />
               <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-emerald-200/85 text-xs">
                 <span class="font-pixel text-sm mb-1">XMAS CAKE — 3D DECORATION</span>
-                <span class="text-[11px] text-slate-400">./game9/ に 474.jpg を入れると表示されます</span>
+                <span class="text-[11px] text-slate-400">./game9/ に画像を入れると表示されます</span>
               </div>
               <div class="thumb-vignette"></div>
             </div>
@@ -485,7 +552,6 @@
               <span class="text-2xl" aria-hidden="true">🏪</span>
             </div>
 
-            <!-- サムネイル画像枠（※保存した番宣画像のファイル名に合わせて src を変更してください） -->
             <div class="thumb-wrap">
               <img
                 src="1796381352958.jpg"
@@ -574,7 +640,7 @@
               古木の入れ物〜203号〜
             </h2>
             <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              古いアパート『コーポ古木』203号室で過ごす7日間。　　　　6日目までのプレイヤーが選んだ選択で、4つの結末を決めるリアル写真画質ホラーノベルです。※選択によりジャンプスケアあります。
+              古いアパート『コーポ古木』203号室で過ごす7日間。6日目までのプレイヤーが選んだ選択で、4つの結末を決めるリアル写真画質ホラーノベルです。※選択によりジャンプスケアあります。
             </p>
           </div>
           <a href="./game6/" class="play-btn horror-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
@@ -701,29 +767,21 @@
   <button id="animalBtn" type="button" class="animal-mover" aria-label="ぴょこぴょこアニマルをなでる">
     <span class="animal-body">
       <svg width="74" height="74" viewBox="0 0 74 74" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <!-- ふわふわしっぽ -->
         <circle cx="58" cy="52" r="8" fill="#fbcfe8" stroke="#f472b6" stroke-width="2"/>
-        <!-- 長いうさ耳 -->
         <ellipse cx="25" cy="18" rx="6.5" ry="15" transform="rotate(-10 25 18)" fill="#f8fafc" stroke="#22d3ee" stroke-width="2.2"/>
         <ellipse cx="25.5" cy="19" rx="3.2" ry="10" transform="rotate(-10 25.5 19)" fill="#f472b6"/>
         <ellipse cx="47" cy="18" rx="6.5" ry="15" transform="rotate(10 47 18)" fill="#f8fafc" stroke="#e879f9" stroke-width="2.2"/>
         <ellipse cx="46.5" cy="19" rx="3.2" ry="10" transform="rotate(10 46.5 19)" fill="#f472b6"/>
-        <!-- ちびあんよ -->
         <ellipse cx="27" cy="61" rx="7" ry="4.5" fill="#fbcfe8" stroke="#e879f9" stroke-width="1.8"/>
         <ellipse cx="45" cy="61" rx="7" ry="4.5" fill="#fbcfe8" stroke="#22d3ee" stroke-width="1.8"/>
-        <!-- お顔＆ボディ -->
         <ellipse cx="36" cy="43" rx="20" ry="17" fill="url(#bunnyGrad)" stroke="#ffffff" stroke-width="2"/>
-        <!-- ツヤ -->
         <ellipse cx="25" cy="32" rx="5.5" ry="3" transform="rotate(-20 25 32)" fill="#ffffff" fill-opacity="0.7"/>
-        <!-- ほっぺ -->
         <ellipse cx="22" cy="46" rx="4.2" ry="2.5" fill="#fb7185" fill-opacity="0.75"/>
         <ellipse cx="50" cy="46" rx="4.2" ry="2.5" fill="#fb7185" fill-opacity="0.75"/>
-        <!-- おめめ -->
         <circle cx="28" cy="41" r="3.4" fill="#0f172a"/>
         <circle cx="26.9" cy="39.8" r="1.2" fill="#ffffff"/>
         <circle cx="44" cy="41" r="3.4" fill="#0f172a"/>
         <circle cx="42.9" cy="39.8" r="1.2" fill="#ffffff"/>
-        <!-- にゃんこ風お口 -->
         <path d="M32.5 46.5C34 48.2 35.5 48.2 36 46.5C36.5 48.2 38 48.2 39.5 46.5" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>
         <defs>
           <linearGradient id="bunnyGrad" x1="16" y1="26" x2="56" y2="60" gradientUnits="userSpaceOnUse">
