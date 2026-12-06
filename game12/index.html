@@ -1,0 +1,2133 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>闇の契約書 〜悪魔召喚スクラッチ〜</title>
+<style>
+  :root {
+    --bg-dark: #0b090e;
+    --bg-panel: #16121d;
+    --border-gold: #b89347;
+    --border-gold-dim: #6e5523;
+    --text-main: #e8dec8;
+    --text-dim: #9a8f7a;
+    --accent-crimson: #9e1b24;
+    --accent-crimson-glow: #ff2a38;
+    --rarity-n: #9aa5b4;
+    --rarity-r: #56b4e9;
+    --rarity-sr: #c77dff;
+    --rarity-ur: #ffb703;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    overscroll-behavior: none;
+  }
+
+  body {
+    background: radial-gradient(circle at top, #1d1526 0%, #0b090e 75%);
+    color: var(--text-main);
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", "MS PMincho", Georgia, serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-x: hidden;
+  }
+
+  .app-container {
+    width: 100%;
+    max-width: 440px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding: 12px 14px 32px;
+    position: relative;
+  }
+
+  header {
+    text-align: center;
+    border-bottom: 1px solid var(--border-gold-dim);
+    padding-bottom: 8px;
+    margin-bottom: 10px;
+    position: relative;
+  }
+
+  .sub-title {
+    font-size: 0.7rem;
+    letter-spacing: 0.25em;
+    color: var(--border-gold);
+    margin-bottom: 2px;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 1.4rem;
+    letter-spacing: 0.12em;
+    background: linear-gradient(180deg, #fff3d1 0%, #d4af37 55%, #8c6a1c 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .sound-btn {
+    position: absolute;
+    right: 0;
+    top: 4px;
+    background: rgba(22, 18, 29, 0.9);
+    border: 1px solid var(--border-gold-dim);
+    color: var(--border-gold);
+    border-radius: 50%;
+    width: 34px;
+    height: 34px;
+    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .status-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-gold-dim);
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-bottom: 10px;
+    box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.7);
+    gap: 6px;
+  }
+
+  .mana-box {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .mana-label {
+    font-size: 0.68rem;
+    color: var(--text-dim);
+  }
+
+  .mana-orbs {
+    display: flex;
+    gap: 5px;
+  }
+
+  .orb {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #231d2e;
+    border: 1px solid #4a3d61;
+    transition: all 0.3s ease;
+  }
+
+  .orb.active {
+    background: radial-gradient(circle at 35% 35%, #ff8fa3, #c9184a 60%, #590d22 100%);
+    border-color: #ffb3c1;
+    box-shadow: 0 0 8px rgba(255, 42, 56, 0.8);
+  }
+
+  .stat-mid {
+    text-align: center;
+    border-left: 1px solid rgba(184, 147, 71, 0.25);
+    border-right: 1px solid rgba(184, 147, 71, 0.25);
+    padding: 0 8px;
+  }
+
+  .soul-val {
+    font-size: 0.95rem;
+    font-weight: bold;
+    color: #e0aaff;
+  }
+
+  .comp-box {
+    text-align: right;
+  }
+
+  .comp-label {
+    font-size: 0.68rem;
+    color: var(--text-dim);
+  }
+
+  .comp-val {
+    font-size: 0.95rem;
+    font-weight: bold;
+    color: var(--border-gold);
+  }
+
+  /* 3タブ構成 */
+  .nav-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .tab-btn {
+    background: #14101b;
+    border: 1px solid var(--border-gold-dim);
+    color: var(--text-dim);
+    padding: 8px 2px;
+    font-family: inherit;
+    font-size: 0.8rem;
+    letter-spacing: 0.04em;
+    border-radius: 6px;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: all 0.25s;
+    position: relative;
+  }
+
+  .tab-btn.active {
+    background: linear-gradient(180deg, #2b213b 0%, #191324 100%);
+    border-color: var(--border-gold);
+    color: #fff2d6;
+    box-shadow: 0 0 12px rgba(184, 147, 71, 0.25);
+    font-weight: bold;
+  }
+
+  .tab-dot {
+    position: absolute;
+    top: 4px;
+    right: 5px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #ff2a38;
+    box-shadow: 0 0 6px #ff2a38;
+    display: none;
+  }
+
+  .tab-dot.visible {
+    display: block;
+  }
+
+  .view-section {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+  }
+
+  .view-section.active {
+    display: flex;
+  }
+
+  /* 呪符デザイン（スキン切替対応） */
+  .talisman-frame {
+    width: 100%;
+    background: linear-gradient(145deg, #1b1524 0%, #100c16 100%);
+    border: 2px solid var(--border-gold);
+    border-radius: 12px;
+    padding: 14px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.85), inset 0 0 20px rgba(184, 147, 71, 0.12);
+    position: relative;
+    overflow: hidden;
+    touch-action: none;
+    transition: box-shadow 0.3s, border-color 0.3s, background 0.35s;
+  }
+
+  .talisman-frame.skin-crimson {
+    background: linear-gradient(145deg, #2b0d14 0%, #140508 100%);
+    border-color: #d93848;
+    box-shadow: 0 8px 28px rgba(138, 24, 32, 0.55), inset 0 0 24px rgba(255, 42, 56, 0.18);
+  }
+
+  .talisman-frame.skin-parchment {
+    background: linear-gradient(145deg, #3a2d1e 0%, #21180e 100%);
+    border-color: #d4a359;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.85), inset 0 0 24px rgba(212, 163, 89, 0.22);
+  }
+
+  .talisman-frame.skin-royal {
+    background: linear-gradient(145deg, #2d2310 0%, #140f05 100%);
+    border-color: #ffd166;
+    box-shadow: 0 8px 32px rgba(255, 183, 3, 0.35), inset 0 0 26px rgba(255, 209, 102, 0.25);
+  }
+
+  .talisman-frame.reach {
+    border-color: var(--accent-crimson-glow);
+    animation: pulseReach 0.85s infinite alternate;
+  }
+
+  .talisman-frame.shake {
+    animation: frameShake 0.32s ease;
+  }
+
+  @keyframes pulseReach {
+    from { box-shadow: 0 0 14px rgba(158, 27, 36, 0.45), inset 0 0 16px rgba(158, 27, 36, 0.22); }
+    to { box-shadow: 0 0 28px rgba(255, 42, 56, 0.9), inset 0 0 28px rgba(255, 42, 56, 0.38); }
+  }
+
+  @keyframes frameShake {
+    0%, 100% { transform: translate(0, 0); }
+    20% { transform: translate(-4px, 2px); }
+    40% { transform: translate(4px, -3px); }
+    60% { transform: translate(-3px, -2px); }
+    80% { transform: translate(3px, 2px); }
+  }
+
+  /* 各種エフェクトレイヤー */
+  .fx-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 6;
+    opacity: 0;
+  }
+
+  /* 1. 雷撃 (Nリーチ) */
+  .fx-lightning.active {
+    opacity: 1;
+    animation: boltFlash 0.45s ease-out forwards;
+  }
+
+  @keyframes boltFlash {
+    0% { opacity: 1; background: rgba(255, 235, 130, 0.22); }
+    25% { opacity: 0.35; background: transparent; }
+    50% { opacity: 1; background: rgba(160, 220, 255, 0.16); }
+    100% { opacity: 0; background: transparent; }
+  }
+
+  .fx-lightning svg {
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 0 8px #ffe066) drop-shadow(0 0 16px #4cc9f0);
+  }
+
+  .lightning-bolt {
+    stroke-dasharray: 260;
+    stroke-dashoffset: 260;
+    animation: drawBolt 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  @keyframes drawBolt {
+    0% { stroke-dashoffset: 260; }
+    60% { stroke-dashoffset: 0; }
+    100% { stroke-dashoffset: -260; }
+  }
+
+  /* 2. 紅蓮の業火 (Rリーチ・召喚) */
+  .fx-fire.active {
+    opacity: 1;
+    background: radial-gradient(circle at 50% 100%, rgba(255, 77, 0, 0.55) 0%, rgba(217, 4, 41, 0.25) 55%, transparent 80%);
+    box-shadow: inset 0 0 38px rgba(255, 94, 0, 0.85);
+    animation: fireFlare 0.65s ease-out forwards;
+  }
+
+  @keyframes fireFlare {
+    0% { opacity: 0; transform: scale(0.96); }
+    35% { opacity: 1; transform: scale(1); }
+    100% { opacity: 0; transform: scale(1.03); }
+  }
+
+  /* 3. 深淵の紫魔方陣 (SRリーチ・召喚) */
+  .fx-magic {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .fx-magic.active {
+    opacity: 1;
+    background: radial-gradient(circle, rgba(157, 78, 221, 0.35) 0%, transparent 72%);
+    animation: magicPulse 0.75s ease-out forwards;
+  }
+
+  .fx-magic svg {
+    width: 82%;
+    height: 82%;
+    filter: drop-shadow(0 0 10px #c77dff) drop-shadow(0 0 20px #7b2cbf);
+    animation: spinMagic 0.75s linear forwards;
+  }
+
+  @keyframes magicPulse {
+    0% { opacity: 0; transform: scale(0.7); }
+    40% { opacity: 1; transform: scale(1); }
+    100% { opacity: 0; transform: scale(1.12); }
+  }
+
+  @keyframes spinMagic {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(90deg); }
+  }
+
+  /* 4. 黄金の天啓フラッシュ (URリーチ・召喚) */
+  .fx-holy.active {
+    opacity: 1;
+    background: radial-gradient(circle, rgba(255, 248, 200, 0.88) 0%, rgba(255, 183, 3, 0.45) 45%, transparent 80%);
+    box-shadow: inset 0 0 45px #ffd166;
+    animation: holyFlash 0.8s ease-out forwards;
+  }
+
+  @keyframes holyFlash {
+    0% { opacity: 0; }
+    25% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  /* 5. ひび割れ・闇吸い込み (不成立ハズレ時) */
+  .fx-crack.active {
+    opacity: 1;
+    background: radial-gradient(circle, rgba(5, 3, 10, 0.72) 0%, rgba(0, 0, 0, 0.35) 100%);
+    animation: crackFade 0.75s ease-out forwards;
+  }
+
+  @keyframes crackFade {
+    0% { opacity: 0; }
+    20% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  .talisman-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.75rem;
+    color: var(--border-gold);
+    margin-bottom: 10px;
+    padding: 0 2px;
+    position: relative;
+    z-index: 3;
+  }
+
+  .reach-badge {
+    background: linear-gradient(90deg, #9e1b24, #ff2a38);
+    color: #fff;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    font-weight: bold;
+    letter-spacing: 0.06em;
+    opacity: 0;
+    transition: opacity 0.25s;
+    box-shadow: 0 0 10px rgba(255, 42, 56, 0.7);
+  }
+
+  .reach-badge.visible {
+    opacity: 1;
+    animation: badgeBlink 0.7s infinite alternate;
+  }
+
+  @keyframes badgeBlink {
+    from { transform: scale(1); }
+    to { transform: scale(1.06); }
+  }
+
+  .scratch-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    touch-action: none;
+    position: relative;
+    z-index: 3;
+  }
+
+  .scratch-cell {
+    position: relative;
+    background: radial-gradient(circle, #241a32 0%, #100b17 100%);
+    border: 1px solid var(--border-gold-dim);
+    border-radius: 8px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    touch-action: none;
+    cursor: pointer;
+  }
+
+  .scratch-cell.matched {
+    border-color: var(--rarity-ur);
+    box-shadow: inset 0 0 18px rgba(255, 183, 3, 0.55), 0 0 12px rgba(255, 183, 3, 0.45);
+    background: radial-gradient(circle, #38251a 0%, #150e0a 100%);
+  }
+
+  .cell-crest {
+    width: 54%;
+    height: 54%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 2px;
+    pointer-events: none;
+  }
+
+  .cell-crest svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .cell-name {
+    font-size: 0.64rem;
+    color: var(--text-main);
+    text-align: center;
+    padding: 0 2px;
+    line-height: 1.15;
+    font-weight: bold;
+    letter-spacing: 0.02em;
+    pointer-events: none;
+  }
+
+  .cell-rarity {
+    font-size: 0.58rem;
+    font-weight: bold;
+    margin-top: 2px;
+    padding: 0 5px;
+    border-radius: 3px;
+    background: rgba(0, 0, 0, 0.65);
+    pointer-events: none;
+  }
+
+  /* 封印スキンごとの見た目 */
+  .seal-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, #625d6e 0%, #948da3 48%, #474350 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .skin-crimson .seal-overlay {
+    background: linear-gradient(135deg, #69141d 0%, #a32433 48%, #470a10 100%);
+  }
+
+  .skin-parchment .seal-overlay {
+    background: linear-gradient(135deg, #8c6d46 0%, #bfa074 48%, #5e4729 100%);
+  }
+
+  .skin-royal .seal-overlay {
+    background: linear-gradient(135deg, #9c7424 0%, #e0b44c 48%, #63460e 100%);
+  }
+
+  .seal-ring {
+    width: 64%;
+    height: 64%;
+    border-radius: 50%;
+    border: 1.5px solid rgba(212, 175, 55, 0.7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(20, 15, 28, 0.78);
+    font-weight: bold;
+    font-size: 0.95rem;
+    letter-spacing: 0.06em;
+  }
+
+  .scratch-cell.revealed .seal-overlay {
+    display: none;
+  }
+
+  .cell-spark {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 4;
+    background: radial-gradient(circle, rgba(255, 240, 160, 0.85) 0%, rgba(255, 183, 3, 0.25) 45%, transparent 72%);
+    opacity: 0;
+    animation: sparkPop 0.34s ease-out forwards;
+  }
+
+  @keyframes sparkPop {
+    0% { opacity: 1; transform: scale(0.65); }
+    100% { opacity: 0; transform: scale(1.3); }
+  }
+
+  .active-boost-badge {
+    margin-top: 8px;
+    padding: 4px 12px;
+    background: rgba(123, 44, 191, 0.3);
+    border: 1px solid #c77dff;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    color: #f3d5ff;
+    display: none;
+  }
+
+  .active-boost-badge.visible {
+    display: inline-block;
+  }
+
+  .guide-text {
+    margin: 10px 0 6px;
+    font-size: 0.84rem;
+    color: var(--text-main);
+    text-align: center;
+    min-height: 1.4em;
+    letter-spacing: 0.04em;
+  }
+
+  .action-row {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+    margin-top: 4px;
+  }
+
+  .btn-primary {
+    flex: 1;
+    background: linear-gradient(180deg, #8a1820 0%, #520c12 100%);
+    border: 1px solid #d4af37;
+    color: #fff5e0;
+    padding: 12px 10px;
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: bold;
+    letter-spacing: 0.1em;
+    border-radius: 8px;
+    cursor: pointer;
+    touch-action: manipulation;
+    box-shadow: 0 4px 15px rgba(138, 24, 32, 0.45);
+    transition: transform 0.1s, opacity 0.2s;
+  }
+
+  .btn-primary:active {
+    transform: scale(0.97);
+  }
+
+  .btn-primary:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .btn-secondary {
+    background: #1c1626;
+    border: 1px solid var(--border-gold-dim);
+    color: var(--border-gold);
+    padding: 12px 14px;
+    font-family: inherit;
+    font-size: 0.82rem;
+    border-radius: 8px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .ritual-box {
+    width: 100%;
+    background: #140f1c;
+    border: 1px solid var(--accent-crimson);
+    border-radius: 10px;
+    padding: 16px;
+    text-align: center;
+    margin-top: 10px;
+    display: none;
+  }
+
+  .ritual-box.active {
+    display: block;
+    animation: fadeIn 0.3s ease;
+  }
+
+  .ritual-circle {
+    width: 104px;
+    height: 104px;
+    margin: 10px auto;
+    border-radius: 50%;
+    border: 2px dashed var(--accent-crimson-glow);
+    background: radial-gradient(circle, rgba(158, 27, 36, 0.35) 0%, rgba(11, 9, 14, 0.9) 70%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.1rem;
+    color: #ffccd5;
+    cursor: pointer;
+    touch-action: manipulation;
+    box-shadow: 0 0 20px rgba(255, 42, 56, 0.3);
+    transition: transform 0.08s;
+  }
+
+  .ritual-circle:active {
+    transform: scale(0.92);
+  }
+
+  .ritual-bar-wrap {
+    width: 80%;
+    height: 8px;
+    background: #261d33;
+    border-radius: 4px;
+    margin: 8px auto 0;
+    overflow: hidden;
+  }
+
+  .ritual-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #9e1b24, #ff4d6d);
+    transition: width 0.15s;
+  }
+
+  /* 悪魔図鑑 */
+  .filter-bar {
+    display: flex;
+    gap: 5px;
+    width: 100%;
+    margin-bottom: 12px;
+  }
+
+  .filter-btn {
+    flex: 1;
+    background: #14101b;
+    border: 1px solid var(--border-gold-dim);
+    color: var(--text-dim);
+    padding: 6px 0;
+    font-family: inherit;
+    font-size: 0.78rem;
+    border-radius: 5px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .filter-btn.active {
+    background: var(--border-gold);
+    color: #0b090e;
+    font-weight: bold;
+  }
+
+  .dex-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 9px;
+    width: 100%;
+  }
+
+  .dex-card {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-gold-dim);
+    border-radius: 8px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    cursor: pointer;
+    touch-action: manipulation;
+    position: relative;
+    transition: transform 0.15s;
+  }
+
+  .dex-card:active {
+    transform: scale(0.96);
+  }
+
+  .dex-thumb {
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    background: #0d0a12;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .dex-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .dex-locked {
+    color: #463b59;
+    font-size: 1.6rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .dex-locked span {
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+  }
+
+  .dex-badge {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    font-size: 0.6rem;
+    font-weight: bold;
+    padding: 1px 5px;
+    border-radius: 3px;
+    background: rgba(11, 9, 14, 0.85);
+    border: 1px solid currentColor;
+  }
+
+  .dex-stars {
+    position: absolute;
+    bottom: 4px;
+    right: 4px;
+    font-size: 0.65rem;
+    color: #ffd166;
+    background: rgba(11, 9, 14, 0.85);
+    padding: 1px 5px;
+    border-radius: 3px;
+    letter-spacing: 1px;
+  }
+
+  .dex-info {
+    padding: 6px 5px;
+    text-align: center;
+    border-top: 1px solid rgba(184, 147, 71, 0.2);
+  }
+
+  .dex-no {
+    font-size: 0.6rem;
+    color: var(--text-dim);
+  }
+
+  .dex-name {
+    font-size: 0.72rem;
+    font-weight: bold;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* 禁断の祭壇・実績ビュー */
+  .altar-section {
+    width: 100%;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-gold-dim);
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+
+  .altar-title {
+    font-size: 0.9rem;
+    font-weight: bold;
+    color: var(--border-gold);
+    border-bottom: 1px solid rgba(184, 147, 71, 0.25);
+    padding-bottom: 6px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .altar-card {
+    background: rgba(11, 9, 14, 0.65);
+    border: 1px solid rgba(199, 125, 255, 0.35);
+    border-radius: 8px;
+    padding: 10px;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .altar-card:last-child {
+    margin-bottom: 0;
+  }
+
+  .altar-info-name {
+    font-size: 0.82rem;
+    font-weight: bold;
+    color: #f3d5ff;
+  }
+
+  .altar-info-desc {
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    margin-top: 2px;
+  }
+
+  .btn-sacrifice {
+    background: linear-gradient(180deg, #5a189a 0%, #3c096c 100%);
+    border: 1px solid #c77dff;
+    color: #fff;
+    padding: 7px 10px;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 0.74rem;
+    font-weight: bold;
+    cursor: pointer;
+    touch-action: manipulation;
+    white-space: nowrap;
+  }
+
+  .btn-sacrifice:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .skin-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+
+  .skin-item {
+    background: #100c16;
+    border: 1px solid var(--border-gold-dim);
+    border-radius: 7px;
+    padding: 8px;
+    text-align: center;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .skin-item.equipped {
+    border-color: #ffd166;
+    box-shadow: 0 0 10px rgba(255, 209, 102, 0.3);
+    background: #231b12;
+  }
+
+  .skin-item.locked {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .skin-name {
+    font-size: 0.78rem;
+    font-weight: bold;
+    color: var(--text-main);
+  }
+
+  .skin-cond {
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    margin-top: 2px;
+  }
+
+  .mission-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 6px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    gap: 8px;
+  }
+
+  .mission-item:last-child {
+    border-bottom: none;
+  }
+
+  .mission-title {
+    font-size: 0.78rem;
+    font-weight: bold;
+    color: var(--text-main);
+  }
+
+  .mission-prog {
+    font-size: 0.68rem;
+    color: var(--text-dim);
+    margin-top: 2px;
+  }
+
+  .btn-claim {
+    background: linear-gradient(180deg, #b89347 0%, #8c6a1c 100%);
+    border: 1px solid #fff3d1;
+    color: #0b090e;
+    padding: 6px 10px;
+    border-radius: 5px;
+    font-family: inherit;
+    font-size: 0.72rem;
+    font-weight: bold;
+    cursor: pointer;
+    touch-action: manipulation;
+    white-space: nowrap;
+  }
+
+  .btn-claim.done {
+    background: #221d2b;
+    border-color: #4a3d61;
+    color: var(--text-dim);
+    cursor: default;
+  }
+
+  /* モーダル */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 4, 8, 0.92);
+    z-index: 100;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    backdrop-filter: blur(4px);
+  }
+
+  .modal-overlay.active {
+    display: flex;
+    animation: fadeIn 0.35s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .modal-card {
+    width: 100%;
+    max-width: 380px;
+    background: linear-gradient(180deg, #1d1626 0%, #100c16 100%);
+    border: 2px solid var(--border-gold);
+    border-radius: 12px;
+    padding: 16px;
+    text-align: center;
+    box-shadow: 0 0 35px rgba(184, 147, 71, 0.35);
+    max-height: 92vh;
+    overflow-y: auto;
+  }
+
+  .summon-banner {
+    font-size: 0.78rem;
+    letter-spacing: 0.25em;
+    color: var(--border-gold);
+    margin-bottom: 4px;
+  }
+
+  .new-tag {
+    display: inline-block;
+    background: var(--accent-crimson);
+    color: #fff;
+    font-size: 0.68rem;
+    padding: 2px 8px;
+    border-radius: 4px;
+    margin-bottom: 6px;
+    letter-spacing: 0.1em;
+  }
+
+  .portrait-frame {
+    width: 66%;
+    max-width: 220px;
+    aspect-ratio: 3 / 4;
+    margin: 6px auto 10px;
+    border: 2px solid var(--border-gold);
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.9);
+    background: #09070c;
+  }
+
+  .portrait-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .modal-rarity {
+    font-size: 0.82rem;
+    font-weight: bold;
+    letter-spacing: 0.15em;
+  }
+
+  .modal-name {
+    font-size: 1.25rem;
+    font-weight: bold;
+    margin: 2px 0;
+    color: #fff5df;
+  }
+
+  .modal-epithet {
+    font-size: 0.8rem;
+    color: var(--border-gold);
+    margin-bottom: 4px;
+  }
+
+  .modal-stars {
+    font-size: 1rem;
+    color: #ffd166;
+    margin-bottom: 8px;
+    letter-spacing: 3px;
+  }
+
+  .modal-voice {
+    font-size: 0.8rem;
+    line-height: 1.5;
+    color: #ffe8b3;
+    background: rgba(158, 27, 36, 0.22);
+    border-left: 3px solid var(--border-gold);
+    border-radius: 4px;
+    padding: 8px 10px;
+    text-align: left;
+    margin-bottom: 8px;
+    font-style: italic;
+  }
+
+  .modal-desc {
+    font-size: 0.78rem;
+    line-height: 1.55;
+    color: var(--text-main);
+    background: rgba(0, 0, 0, 0.45);
+    border: 1px solid rgba(184, 147, 71, 0.25);
+    border-radius: 6px;
+    padding: 9px;
+    text-align: left;
+    margin-bottom: 8px;
+  }
+
+  .modal-count {
+    font-size: 0.74rem;
+    color: var(--text-dim);
+    margin-bottom: 10px;
+  }
+
+  .complete-banner {
+    margin-bottom: 8px;
+    padding: 8px;
+    background: linear-gradient(90deg, rgba(184,147,71,0.15), rgba(255,183,3,0.3), rgba(184,147,71,0.15));
+    border: 1px solid var(--rarity-ur);
+    border-radius: 8px;
+    font-size: 0.76rem;
+    color: #ffe8a3;
+    display: none;
+  }
+
+  .complete-banner.active {
+    display: block;
+  }
+</style>
+</head>
+<body>
+
+<div class="app-container">
+  <header>
+    <div class="sub-title">GRIMOIRE OF ABYSS</div>
+    <h1>闇の契約書</h1>
+    <button class="sound-btn" id="soundToggle" title="BGM/効果音切替">🔇</button>
+  </header>
+
+  <div class="status-bar">
+    <div class="mana-box">
+      <div class="mana-label">契約魔力</div>
+      <div class="mana-orbs" id="manaOrbs"></div>
+    </div>
+    <div class="stat-mid">
+      <div class="mana-label">余剰魂魄</div>
+      <div class="soul-val">🔮 <span id="soulCount">0</span></div>
+    </div>
+    <div class="comp-box">
+      <div class="comp-label">悪魔図鑑</div>
+      <div class="comp-val"><span id="dexCount">0</span> / 15</div>
+    </div>
+  </div>
+
+  <div class="complete-banner" id="completeBanner">
+    👑 称号【深淵の契約者】獲得！全15体の悪魔と契約を結びました。
+  </div>
+
+  <div class="nav-tabs">
+    <button class="tab-btn active" data-tab="scratchView">🔮 呪符</button>
+    <button class="tab-btn" data-tab="dexView">📖 悪魔図鑑</button>
+    <button class="tab-btn" data-tab="altarView">🕯️ 祭壇・実績<span class="tab-dot" id="altarDot"></span></button>
+  </div>
+
+  <!-- 1. 呪符スクラッチ画面 -->
+  <section class="view-section active" id="scratchView">
+    <div class="talisman-frame" id="talismanFrame">
+      <!-- 1. 雷撃 (Nリーチ) -->
+      <div class="fx-layer fx-lightning" id="fxLightning">
+        <svg viewBox="0 0 320 320" preserveAspectRatio="none">
+          <polyline class="lightning-bolt" points="48,0 86,78 58,92 118,176 88,192 148,318" fill="none" stroke="#fff3a1" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline class="lightning-bolt" points="274,0 232,88 262,104 198,192 228,208 176,320" fill="none" stroke="#72efdd" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline class="lightning-bolt" points="0,124 94,142 108,118 214,162 232,138 320,174" fill="none" stroke="#ffe066" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <!-- 2. 紅蓮の業火 (Rリーチ・召喚) -->
+      <div class="fx-layer fx-fire" id="fxFire"></div>
+
+      <!-- 3. 深淵の紫魔方陣 (SRリーチ・召喚) -->
+      <div class="fx-layer fx-magic" id="fxMagic">
+        <svg viewBox="0 0 200 200" fill="none" stroke="#e0aaff" stroke-width="2.5">
+          <circle cx="100" cy="100" r="88"/>
+          <circle cx="100" cy="100" r="76" stroke-dasharray="6 4"/>
+          <polygon points="100,16 172,142 28,142"/>
+          <polygon points="100,184 28,58 172,58"/>
+          <circle cx="100" cy="100" r="32"/>
+        </svg>
+      </div>
+
+      <!-- 4. 黄金の天啓フラッシュ (URリーチ・召喚) -->
+      <div class="fx-layer fx-holy" id="fxHoly"></div>
+
+      <!-- 5. ひび割れ・闇吸い込み (ハズレ時) -->
+      <div class="fx-layer fx-crack" id="fxCrack">
+        <svg viewBox="0 0 320 320" preserveAspectRatio="none">
+          <polyline points="160,0 144,68 172,115 138,185 166,245 148,320" fill="none" stroke="#181224" stroke-width="4" stroke-linecap="round"/>
+          <polyline points="144,68 92,98 64,88" fill="none" stroke="#181224" stroke-width="2.5"/>
+          <polyline points="172,115 228,140 264,126" fill="none" stroke="#181224" stroke-width="2.5"/>
+          <polyline points="138,185 84,218 48,210" fill="none" stroke="#181224" stroke-width="2.5"/>
+        </svg>
+      </div>
+
+      <div class="talisman-header">
+        <span>タップ／なぞりで封印解除（3揃いで召喚）</span>
+        <span class="reach-badge" id="reachBadge">リーチ！</span>
+      </div>
+      <div class="scratch-grid" id="scratchGrid"></div>
+    </div>
+
+    <div class="active-boost-badge" id="activeBoostBadge">✨ 禁断儀式発動中</div>
+    <div class="guide-text" id="guideText">マスをタップ（または指を滑らせて）封印を解いてください</div>
+
+    <div class="action-row">
+      <button class="btn-secondary" id="revealAllBtn">一気に開く</button>
+      <button class="btn-primary" id="nextCardBtn" disabled>次の呪符を引く</button>
+    </div>
+
+    <div class="ritual-box" id="ritualBox">
+      <div style="font-size:0.9rem; font-weight:bold; color:#ffccd5;">魔力が尽きました</div>
+      <div style="font-size:0.78rem; color:var(--text-dim); margin-top:4px;">下の魔法陣を連打して闇の魔力を注ぎ込め！</div>
+      <div class="ritual-circle" id="ritualCircle">🔯</div>
+      <div class="ritual-bar-wrap">
+        <div class="ritual-bar-fill" id="ritualFill"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 悪魔図鑑画面 -->
+  <section class="view-section" id="dexView">
+    <div class="filter-bar">
+      <button class="filter-btn active" data-filter="ALL">ALL</button>
+      <button class="filter-btn" data-filter="N">N</button>
+      <button class="filter-btn" data-filter="R">R</button>
+      <button class="filter-btn" data-filter="SR">SR</button>
+      <button class="filter-btn" data-filter="UR">UR</button>
+    </div>
+    <div class="dex-grid" id="dexGrid"></div>
+  </section>
+
+  <!-- 3. 禁断の祭壇・ミッション・呪符デザイン画面 -->
+  <section class="view-section" id="altarView">
+    <div class="altar-section">
+      <div class="altar-title">
+        <span>🕯️ 禁断の生贄・魔力増幅</span>
+        <span style="font-size:0.74rem; color:#e0aaff;">所持魂魄: <span id="altarSoulCount">0</span></span>
+      </div>
+      <div style="font-size:0.7rem; color:var(--text-dim); margin-bottom:8px;">
+        ※既に契約済みの悪魔がダブると「余剰魂魄」が1つ貯まります。
+      </div>
+      <div class="altar-card">
+        <div>
+          <div class="altar-info-name">上位召喚の密約（R以上確定）</div>
+          <div class="altar-info-desc">次の呪符の当たり枠が必ずR以上になります</div>
+        </div>
+        <button class="btn-sacrifice" id="boostRarityBtn">魂魄 2個</button>
+      </div>
+      <div class="altar-card">
+        <div>
+          <div class="altar-info-name">超召喚儀式（召喚率 大幅UP）</div>
+          <div class="altar-info-desc">次の呪符の召喚確率が約85%まで跳ね上がります</div>
+        </div>
+        <button class="btn-sacrifice" id="boostWinBtn">魂魄 3個</button>
+      </div>
+    </div>
+
+    <div class="altar-section">
+      <div class="altar-title">
+        <span>🎴 呪符デザイン切替</span>
+      </div>
+      <div class="skin-grid" id="skinGrid"></div>
+    </div>
+
+    <div class="altar-section">
+      <div class="altar-title">
+        <span>📜 契約ミッション</span>
+      </div>
+      <div id="missionList"></div>
+    </div>
+  </section>
+</div>
+
+<!-- 召喚・詳細モーダル -->
+<div class="modal-overlay" id="devilModal">
+  <div class="modal-card">
+    <div class="summon-banner" id="modalBanner">SUMMONING RITUAL</div>
+    <div class="new-tag" id="modalNewTag" style="display:none;">NEW CONTRACT!</div>
+    <div class="portrait-frame">
+      <img id="modalImg" src="" alt="悪魔肖像画">
+    </div>
+    <div class="modal-rarity" id="modalRarity"></div>
+    <div class="modal-name" id="modalName"></div>
+    <div class="modal-epithet" id="modalEpithet"></div>
+    <div class="modal-stars" id="modalStars"></div>
+    <div class="modal-voice" id="modalVoice"></div>
+    <div class="modal-desc" id="modalDesc"></div>
+    <div class="modal-count" id="modalCount"></div>
+    <button class="btn-primary" id="closeModalBtn" style="width:100%;">契約書を閉じる</button>
+  </div>
+</div>
+
+<script>
+function getCrestSVG(id, color) {
+  const stroke = color || "#e8dec8";
+  const inner = "rgba(255,255,255,0.14)";
+  const svgs = {
+    1: `<svg viewBox="0 0 64 64" fill="none" stroke="${stroke}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 16 C14 10, 22 8, 25 18" fill="${inner}"/><path d="M46 16 C50 10, 42 8, 39 18" fill="${inner}"/><circle cx="32" cy="24" r="9" fill="${inner}"/><path d="M27 23 L30 25 L27 27 M37 23 L34 25 L37 27"/><path d="M24 38 L40 38 L38 54 L26 54 Z" fill="${inner}"/><circle cx="32" cy="46" r="3.5" fill="${stroke}"/></svg>`,
+    2: `<svg viewBox="0 0 64 64" fill="none" stroke="${stroke}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="32,10 16,24 22,46 32,54 42,46 48,24" fill="${inner}"/><path d="M23 25 L28 28 M41 25 L36 28"/><path d="M24 37 L28 42 L32 37 L36 42 L40 37"/><circle cx="32" cy="56" r="3"/></svg>`,
+    3: `<svg viewBox="0 0 64 64" fill="none" stroke="${stroke}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M32 16 L8 22 L16 34 L6 42 L26 38 Z" fill="${inner}"/><path d="M32 16 L56 22 L48 34 L58 42 L38 38 Z" fill="${inner}"/><polygon points="32,14 23,32 32,52 41,32" fill="${inner}"/><path d="M32 22 L30 32 L34 38 L32 46"/></svg>`,
+    4: `<svg viewBox="0 0 64 64" fill="none" stroke="${stroke}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M32 10 C18 14, 14 34, 12 52 L52 52 C50 34, 46 14, 32 10 Z" fill="${inner}"/><circle cx="26" cy="28" r="2.2" fill="${stroke}"/><circle cx="38" cy="28" r="2.2" fill="${stroke}"/><path d="M26 31 L25 41 M38 31 L39 41"/><ellipse cx="32" cy="44" rx="4" ry="6"/></svg>`,
+    5: `<svg viewBox="0 0 64 64" fill="none" stroke="${stroke}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="25" r="13" fill="${inner}"/><circle cx="27" cy="25" r="3"/><circle cx="37" cy="25" r="3"/><path d="M27 38 L27 43 M32 38 L32 43 M37 38 L37 43"/><path d="M14 46 L50 56 M50 46 L14 56"/></svg>`,
+    6: `<svg viewBox="0 0 64 64" fill="none" stroke="${stroke}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M22 14 C14 14, 14 26, 24 28"/><path d="M42 14 C50 14, 50 26, 40 28"/><circle cx="32" cy="34" r="11" fill="${inner}"/><circle cx="32" cy="34" r="4" fill="${inner}"/><path d="M32 45 L32 56 M26 51 L38 51"/></svg>`,
+    7: `<svg viewBox="0 0 64 64" fill="none" stroke="${stroke}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="28" cy="26" r="11" fill="${inner}"/><path d="M38 22 L54 29 L38 33 Z" fill="${inner}"/><circle cx="30" cy="25" r="2" fill="${stroke}"/><path d="M16 48 Q32 36 48 50"/><path d="M24 44 L20 55 M32 42 L32 56 M40 44 L44 55"/></svg>`,
+    8: `<svg viewBox="0 0 64 64" fill="none" stroke="${stroke}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M32 8 C22 20, 14 26, 16 40 C17 49, 24 55, 32 55 C40 55, 47 49, 48 40 C50 26, 42 20, 32 8 Z" fill="${inner}"/><path d="M32 24 C27 30, 25 36, 28 42 C30 46, 34 46, 36 42 C39 36, 37 30, 32 24 Z"/></svg>`,
+    9: `<svg viewBox="0 0 64 64" fill="none" stroke="${stroke}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="32" y1="8" x2="32" y2="56"/><path d="M32 16 C18 14, 12 24, 14 34 C20 30, 26 28, 32 28" fill="${inner}"/><path d="M32 16 C46 14, 52 24, 50 34 C44 30, 38 28, 32 28" fill="${inner}"/><circle cx="32" cy="40" r="6" fill="${inner}"/></svg>`,
+    10: `<svg viewBox="0 0 64 64" fill="none" stroke="${stroke}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="21" fill="${inner}"/><polygon points="32,51 19,17 49,38 15,38 45,17"/><line x1="32" y1="8" x2="32" y2="56"/></svg>`,
+    11: `<svg viewBox="0 0 64 64" fill="none" stroke="${stroke}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 40 L16 18 L26 30 L32 14 L38 30 L48 18 L52 40 Z" fill="${inner}"/><path d="M16 46 Q32 40 48 46 Q32 56 16 46 Z"/><circle cx="32" cy="36" r="3" fill="${stroke}"/></svg>`,
+    12: `<svg viewBox="0 0 64 64" fill="none" stroke="${stroke}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M32 8 L29 15 L35 15 Z" fill="${stroke}"/><path d="M16 24 C8 14, 14 8, 24 18"/><path d="M48 24 C56 14, 50 8, 40 18"/><polygon points="20,22 44,22 32,54" fill="${inner}"/><circle cx="27" cy="30" r="2" fill="${stroke}"/><circle cx="37" cy="30" r="2" fill="${stroke}"/></svg>`,
+    13: `<svg viewBox="0 0 64 64" fill="none" stroke="${stroke}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="18" fill="${inner}"/><path d="M38 16 A16 16 0 1 0 38 48 A12 12 0 1 1 38 16 Z" fill="${stroke}"/><polygon points="22,22 24,26 28,26 25,29 26,33 22,30 18,33 19,29 16,26 20,26"/></svg>`,
+    14: `<svg viewBox="0 0 64 64" fill="none" stroke="${stroke}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="15" y="12" width="34" height="40" rx="3" fill="${inner}"/><line x1="22" y1="22" x2="42" y2="22"/><line x1="22" y1="30" x2="38" y2="30"/><circle cx="38" cy="42" r="7" fill="${inner}"/><path d="M35 42 L41 42 M38 39 L38 45"/></svg>`,
+    15: `<svg viewBox="0 0 64 64" fill="none" stroke="${stroke}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M22 14 A12 12 0 0 1 42 14" stroke-dasharray="5 3"/><path d="M32 24 L10 18 L18 28 L8 34 L22 34 Z" fill="${inner}"/><path d="M32 24 L54 18 L46 28 L56 34 L42 34 Z" fill="${inner}"/><polygon points="32,20 26,36 32,54 38,36" fill="${inner}"/></svg>`
+  };
+  return svgs[id] || svgs[1];
+}
+
+const DEVILS = [
+  { id: 1, no: "No.01", rarity: "N", name: "インプ", epithet: "小悪魔", img: "1796523405056.jpg", voice: "「ヒヒッ、また呼んだのか？ しょうがないなぁ、ちょっとだけ手伝ってやるよ！」", desc: "煤けた石肌と蝙蝠の翼を持つ下級悪魔。古びたランタンを手に廃聖堂の暗がりを徘徊し、迷い込んだ旅人に小さな悪戯を仕掛ける。" },
+  { id: 2, no: "No.02", rarity: "N", name: "ヘルハウンド", epithet: "地獄の猟犬", img: "1796523681956.jpg", voice: "「ガルル……お前の魂の匂い、覚えたぞ。獲物はどこまでも追い詰めてやる」", desc: "焦げた黒毛の隙間から業火の熱を帯びる地獄の番犬。重厚な鉄鎖を引きずり、主の命ずるまま獲物の魂をどこまでも追跡する。" },
+  { id: 3, no: "No.03", rarity: "N", name: "ガーゴイル", epithet: "石翼の番人", img: "1796523696066.jpg", voice: "「……我が石の翼は、夜闇にこそ真の力を解き放つ。主よ、守護すべき場所はどこだ」", desc: "ゴシック聖堂の尖塔に潜む石像の悪魔。昼は冷たい石に擬態しているが、夜闇が訪れるとひび割れた肌から紅蓮の魔力を噴き上げて目覚める。" },
+  { id: 4, no: "No.04", rarity: "N", name: "バンシー", epithet: "嘆きの亡霊悪魔", img: "1796523712546.jpg", voice: "「……また私を呼ぶの？ 悲しみの涙が乾く暇もないわ……」", desc: "喪服のヴェールを纏い、赤い涙を流す哀しみの悪魔。古びた燭台の灯りとともに現れ、そのすすり泣きは死の予兆として恐れられている。" },
+  { id: 5, no: "No.05", rarity: "N", name: "グール", epithet: "墓守の喰屍鬼", img: "1796523725352.jpg", voice: "「ケケケ……墓場の土の匂いは落ち着くなぁ。お前もいずれ仲間になるのかい？」", desc: "朽ちた修道服を纏い、古い墓地の地下に棲み着く闇の住人。不気味な笑みを浮かべながら、忘れ去られた墓標の間を這い回る。" },
+  { id: 6, no: "No.06", rarity: "R", name: "サキュバス", epithet: "夢魔の貴婦人", img: "1796523842652.jpg", voice: "「ふふ、そんなに私のことが恋しくなったのかしら？ いいわ、今夜も甘い夢を見せてあげる♡」", desc: "漆黒のレースと薔薇を纏う妖艶な夢魔。甘い微笑みで人間の夢へと忍び込み、抗いがたい快楽と引き換えに精気を奪い取る。" },
+  { id: 7, no: "No.07", rarity: "R", name: "マルファス", epithet: "黒鴉の建築家", img: "1796523925942.jpg", voice: "「ほう、再び私に城を築かせる気かね？ 対価はたっぷり用意しておくことだ」", desc: "漆黒の羽毛と鴉の仮面を持つ知性派の魔術師悪魔。一夜にして難攻不落の城塞を築き上げる力を持つが、契約者の油断を常に狙っている。" },
+  { id: 8, no: "No.08", rarity: "R", name: "イフリート", epithet: "業火の魔人", img: "1796523961403.jpg", voice: "「グォォォ！ 滾るぞ、紅蓮の炎が！ 焼き尽くすべき敵はどこにいる！」", desc: "溶岩のようにひび割れた体躯と燃え盛る髭を持つ荒々しい炎の魔人。その咆哮ひとつで大地を焦土へと変える破壊の化身。" },
+  { id: 9, no: "No.09", rarity: "R", name: "アラストール", epithet: "処刑執行人", img: "1796523973465.jpg", voice: "「……罪の重さは量り終えた。あとはこの処刑斧を振り下ろすのみだ」", desc: "冷徹な鉄仮面で素顔を隠し、血塗られた巨大な処刑斧を携える地獄の執行官。罪深き魂に容赦なき裁きの刃を振り下ろす。" },
+  { id: 10, no: "No.10", rarity: "SR", name: "ベリアル", epithet: "戦禍の紅蓮将軍", img: "1796528096861.jpg", voice: "「ハハハ！ 血湧き肉躍る戦場へ連れて行け！ 俺の斧が渇いているぞ！」", desc: "鋭い大角と無数の髑髏が刻まれた重鎧を纏う地獄の戦将。戦場に混沌と狂気をもたらし、強者との血塗られた闘争を何よりも愛する。" },
+  { id: 11, no: "No.11", rarity: "SR", name: "アスタロト", epithet: "深淵の公爵", img: "1796524046776.jpg", voice: "「過去も未来も、この魔導書の前では丸裸よ。さあ、どんな禁断の知識を望むのかしら？」", desc: "蒼白の美貌に漆黒の王冠を戴く大公爵。毒蛇と古代の魔導書を従え、過去・現在・未来のあらゆる秘密と禁断の知識を契約者に授ける。" },
+  { id: 12, no: "No.12", rarity: "SR", name: "バフォメット", epithet: "黒山羊の賢者", img: "1796524061659.jpg", voice: "「光と闇は表裏一体……お前が差し出す代償にふさわしい真理を授けよう」", desc: "頭頂に真理の松明を灯す黒山羊の賢者。錬金術の祭壇に座し、光と闇、創造と破壊という相反する世界の理を司る神秘の象徴。" },
+  { id: 13, no: "No.13", rarity: "SR", name: "リリス", epithet: "夜闇の女王", img: "1796524078491.jpg", voice: "「紅き月の夜に私を呼び出すとは、いい度胸ね。私の眷属として恥じぬ働きを見せなさい」", desc: "紅い満月と無数の蝙蝠を背負い、夜闇を統べる美しき女王。月光のティアラを戴き、誇り高き眼差しで夜の眷属たちを従える。" },
+  { id: 14, no: "No.14", rarity: "UR", name: "メフィストフェレス", epithet: "契約の紳士", img: "1796524089843.jpg", voice: "「おや、また私と契約を？ 欲深い人間は嫌いではありませんよ……さあ、とびきりの秘密を聞かせていただきましょうか」", desc: "漆黒の三揃えスーツと外套を着こなす、知性と皮肉に満ちた最高位の悪魔。羊皮紙の契約書を手に、人間の欲望の果てを愉しげに見つめる。" },
+  { id: 15, no: "No.15", rarity: "UR", name: "ルシファー", epithet: "堕天の熾天使", img: "1796524102800.jpg", voice: "「……堕ちた私に、まだ光を望むのか。面白い。お前の運命の果て、最後まで見届けてやろう」", desc: "かつて天界で最も輝かしき光と謳われた熾天使の成れの果て。傷ついた六枚の黒翼と砕けた光輪を背負い、深淵の玉座で静かに運命を見据える。" }
+];
+
+const RARITY_COLORS = {
+  N: "#9aa5b4",
+  R: "#56b4e9",
+  SR: "#c77dff",
+  UR: "#ffb703"
+};
+
+const SKINS = [
+  { id: "default", name: "銀箔の呪符", cond: "初期解放", cls: "" },
+  { id: "crimson", name: "血紅の禁書", cond: "悪魔5体契約で解放", cls: "skin-crimson" },
+  { id: "parchment", name: "古びた羊皮紙", cond: "R以上を契約で解放", cls: "skin-parchment" },
+  { id: "royal", name: "黄金の王印", cond: "SR以上を契約で解放", cls: "skin-royal" }
+];
+
+const MISSIONS = [
+  { id: "m_summon3", title: "初めての契約者（累計3回召喚）", target: 3, rewardText: "魂魄 +2", type: "summon", rewardSoul: 2 },
+  { id: "m_reach5", title: "雷鳴の予兆（リーチを5回発生）", target: 5, rewardText: "魔力全回復", type: "reach", rewardMana: true },
+  { id: "m_dex5", title: "悪魔収集家（図鑑5体登録）", target: 5, rewardText: "魂魄 +3", type: "dex", rewardSoul: 3 },
+  { id: "m_sr1", title: "深淵の呼び声（SR以上を1回召喚）", target: 1, rewardText: "魂魄 +4", type: "sr", rewardSoul: 4 },
+  { id: "m_dex15", title: "深淵の覇者（図鑑15体コンプ）", target: 15, rewardText: "魂魄 +10", type: "dex", rewardSoul: 10 }
+];
+
+const MAX_MANA = 5;
+const STORAGE_KEY = "abyss_scratch_save_v3";
+const BASE_WIN_RATE = 0.42;
+
+let state = {
+  mana: MAX_MANA,
+  souls: 0,
+  collection: {},
+  stats: {
+    totalSummons: 0,
+    totalReaches: 0,
+    srSummons: 0
+  },
+  claimedMissions: {},
+  equippedSkin: "default",
+  boostRarity: false,
+  boostWin: false,
+  soundOn: false
+};
+
+function loadSave() {
+  try {
+    if (window.localStorage) {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (typeof parsed.mana === "number") state.mana = Math.min(MAX_MANA, Math.max(0, parsed.mana));
+        if (typeof parsed.souls === "number") state.souls = Math.max(0, parsed.souls);
+        if (parsed.collection && typeof parsed.collection === "object") state.collection = parsed.collection;
+        if (parsed.stats && typeof parsed.stats === "object") state.stats = Object.assign(state.stats, parsed.stats);
+        if (parsed.claimedMissions && typeof parsed.claimedMissions === "object") state.claimedMissions = parsed.claimedMissions;
+        if (typeof parsed.equippedSkin === "string") state.equippedSkin = parsed.equippedSkin;
+        if (typeof parsed.boostRarity === "boolean") state.boostRarity = parsed.boostRarity;
+        if (typeof parsed.boostWin === "boolean") state.boostWin = parsed.boostWin;
+      }
+    }
+  } catch (e) {}
+}
+
+function saveGame() {
+  try {
+    if (window.localStorage) {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        mana: state.mana,
+        souls: state.souls,
+        collection: state.collection,
+        stats: state.stats,
+        claimedMissions: state.claimedMissions,
+        equippedSkin: state.equippedSkin,
+        boostRarity: state.boostRarity,
+        boostWin: state.boostWin
+      }));
+    }
+  } catch (e) {}
+}
+
+let audioCtx = null;
+let bgmTimer = null;
+let bgmStep = 0;
+
+function initAudio() {
+  try {
+    if (!audioCtx) {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (AudioContext) audioCtx = new AudioContext();
+    }
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+  } catch (e) {}
+}
+
+const BGM_NOTES = [
+  146.83, 174.61, 220.00, 233.08, 220.00, 174.61, 164.81, 146.83,
+  130.81, 164.81, 196.00, 220.00, 196.00, 164.81, 146.83, 110.00
+];
+
+function startBGM() {
+  if (bgmTimer) return;
+  bgmTimer = setInterval(() => {
+    try {
+      if (!state.soundOn || !audioCtx) return;
+      const freq = BGM_NOTES[bgmStep % BGM_NOTES.length];
+      bgmStep++;
+      const now = audioCtx.currentTime;
+
+      const osc1 = audioCtx.createOscillator();
+      const osc2 = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      osc1.type = "triangle";
+      osc2.type = "sine";
+      osc1.frequency.setValueAtTime(freq, now);
+      osc2.frequency.setValueAtTime(freq * 2, now);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.045, now + 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+
+      osc1.connect(gain);
+      osc2.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc1.start(now);
+      osc2.start(now);
+      osc1.stop(now + 0.58);
+      osc2.stop(now + 0.58);
+    } catch (e) {}
+  }, 520);
+}
+
+function playRevealPop(isReach) {
+  try {
+    if (!state.soundOn || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = isReach ? "sawtooth" : "sine";
+    osc.frequency.setValueAtTime(isReach ? 140 : 520, now);
+    osc.frequency.exponentialRampToValueAtTime(isReach ? 52 : 780, now + 0.22);
+    gain.gain.setValueAtTime(isReach ? 0.13 : 0.06, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.25);
+  } catch (e) {}
+}
+
+function playSummonBell() {
+  try {
+    if (!state.soundOn || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    [220, 330, 440, 659.25].forEach((f, idx) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(f, now + idx * 0.06);
+      gain.gain.setValueAtTime(0.08, now + idx * 0.06);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + idx * 0.06 + 1.4);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now + idx * 0.06);
+      osc.stop(now + idx * 0.06 + 1.45);
+    });
+  } catch (e) {}
+}
+
+// === レア度＆状況別エフェクト発動 ===
+function triggerRarityEffect(rarity, withShake = true) {
+  const frame = document.getElementById("talismanFrame");
+  const map = {
+    N: "fxLightning",
+    R: "fxFire",
+    SR: "fxMagic",
+    UR: "fxHoly",
+    FAIL: "fxCrack"
+  };
+  const layerId = map[rarity] || "fxLightning";
+  const layer = document.getElementById(layerId);
+  if (!layer) return;
+
+  layer.classList.remove("active");
+  void layer.offsetWidth;
+  layer.classList.add("active");
+
+  if (withShake && frame) {
+    frame.classList.remove("shake");
+    void frame.offsetWidth;
+    frame.classList.add("shake");
+  }
+
+  setTimeout(() => {
+    layer.classList.remove("active");
+    if (frame) frame.classList.remove("shake");
+  }, 820);
+}
+
+function spawnCellSpark(cell) {
+  if (!cell) return;
+  const spark = document.createElement("div");
+  spark.className = "cell-spark";
+  cell.appendChild(spark);
+  setTimeout(() => spark.remove(), 360);
+}
+
+let currentBoard = [];
+let revealedCells = new Array(9).fill(false);
+let roundFinished = false;
+let reachTriggered = false;
+let ritualProgress = 0;
+
+function pickRandomDevil(excludeIds = [], minRarity = "N") {
+  const r = Math.random() * 100;
+  let targetRarity = "N";
+  if (minRarity === "R") {
+    if (r < 10) targetRarity = "UR";
+    else if (r < 35) targetRarity = "SR";
+    else targetRarity = "R";
+  } else {
+    if (r < 4) targetRarity = "UR";
+    else if (r < 16) targetRarity = "SR";
+    else if (r < 45) targetRarity = "R";
+  }
+
+  let pool = DEVILS.filter(d => d.rarity === targetRarity && !excludeIds.includes(d.id));
+  if (pool.length === 0) {
+    pool = DEVILS.filter(d => !excludeIds.includes(d.id));
+  }
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+function generateCardData() {
+  const winRate = state.boostWin ? 0.85 : BASE_WIN_RATE;
+  const minRarity = state.boostRarity ? "R" : "N";
+
+  // 1枚引いたら禁断ブーストは消費
+  state.boostWin = false;
+  state.boostRarity = false;
+  saveGame();
+
+  const isWin = Math.random() < winRate;
+  const board = [];
+
+  if (isWin) {
+    const winner = pickRandomDevil([], minRarity);
+    board.push(winner, winner, winner);
+    const usedIds = [winner.id];
+    while (board.length < 9) {
+      const candidate = pickRandomDevil(usedIds, "N");
+      board.push(candidate, candidate);
+      usedIds.push(candidate.id);
+    }
+  } else {
+    const usedIds = [];
+    for (let i = 0; i < 4; i++) {
+      const d = pickRandomDevil(usedIds, "N");
+      board.push(d, d);
+      usedIds.push(d.id);
+    }
+    board.push(pickRandomDevil(usedIds, "N"));
+  }
+
+  for (let i = board.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [board[i], board[j]] = [board[j], board[i]];
+  }
+  return board;
+}
+
+function getStarsHTML(count) {
+  if (count >= 5) return "★★★";
+  if (count >= 3) return "★★☆";
+  if (count >= 1) return "★☆☆";
+  return "☆☆☆";
+}
+
+function isSkinUnlocked(skinId) {
+  const ownedCount = Object.keys(state.collection).length;
+  const ownedDevils = DEVILS.filter(d => (state.collection[d.id] || 0) > 0);
+  if (skinId === "default") return true;
+  if (skinId === "crimson") return ownedCount >= 5;
+  if (skinId === "parchment") return ownedDevils.some(d => ["R", "SR", "UR"].includes(d.rarity));
+  if (skinId === "royal") return ownedDevils.some(d => ["SR", "UR"].includes(d.rarity));
+  return false;
+}
+
+function applyEquippedSkin() {
+  const frame = document.getElementById("talismanFrame");
+  if (!frame) return;
+  frame.classList.remove("skin-crimson", "skin-parchment", "skin-royal");
+  const skin = SKINS.find(s => s.id === state.equippedSkin);
+  if (skin && skin.cls) {
+    frame.classList.add(skin.cls);
+  }
+}
+
+function getMissionProgress(m) {
+  if (m.type === "summon") return state.stats.totalSummons;
+  if (m.type === "reach") return state.stats.totalReaches;
+  if (m.type === "dex") return Object.keys(state.collection).length;
+  if (m.type === "sr") return state.stats.srSummons;
+  return 0;
+}
+
+function updateStatusUI() {
+  const orbsWrap = document.getElementById("manaOrbs");
+  orbsWrap.innerHTML = "";
+  for (let i = 0; i < MAX_MANA; i++) {
+    const orb = document.createElement("div");
+    orb.className = "orb" + (i < state.mana ? " active" : "");
+    orbsWrap.appendChild(orb);
+  }
+
+  document.getElementById("soulCount").textContent = state.souls;
+  document.getElementById("altarSoulCount").textContent = state.souls;
+
+  const ownedCount = Object.keys(state.collection).length;
+  document.getElementById("dexCount").textContent = ownedCount;
+
+  if (ownedCount >= DEVILS.length) {
+    document.getElementById("completeBanner").classList.add("active");
+  }
+
+  // 未受取ミッションがあれば祭壇タブに赤丸表示
+  const hasClaimable = MISSIONS.some(m => !state.claimedMissions[m.id] && getMissionProgress(m) >= m.target);
+  document.getElementById("altarDot").classList.toggle("visible", hasClaimable);
+
+  // ブースト状態表示
+  const boostBadge = document.getElementById("activeBoostBadge");
+  const boosts = [];
+  if (state.boostRarity) boosts.push("R以上確定");
+  if (state.boostWin) boosts.push("召喚率UP");
+  if (boosts.length > 0) {
+    boostBadge.textContent = "✨ 禁断儀式発動中：" + boosts.join("・");
+    boostBadge.classList.add("visible");
+  } else {
+    boostBadge.classList.remove("visible");
+  }
+
+  document.getElementById("boostRarityBtn").disabled = state.souls < 2 || state.boostRarity;
+  document.getElementById("boostWinBtn").disabled = state.souls < 3 || state.boostWin;
+}
+
+function revealSingleCell(index) {
+  if (revealedCells[index] || roundFinished) return;
+  revealedCells[index] = true;
+
+  const cell = document.querySelector(`.scratch-cell[data-index="${index}"]`);
+  if (cell) {
+    cell.classList.add("revealed");
+    spawnCellSpark(cell);
+  }
+
+  evaluateBoardState();
+}
+
+function setupNewCard(consumeMana = true) {
+  if (consumeMana) {
+    if (state.mana <= 0) {
+      showRitual();
+      return;
+    }
+    state.mana--;
+    saveGame();
+  }
+
+  roundFinished = false;
+  reachTriggered = false;
+  revealedCells = new Array(9).fill(false);
+  currentBoard = generateCardData();
+  updateStatusUI();
+  applyEquippedSkin();
+
+  const frame = document.getElementById("talismanFrame");
+  frame.classList.remove("reach", "shake");
+  document.getElementById("reachBadge").classList.remove("visible");
+  document.getElementById("guideText").textContent = "マスをタップ（または指を滑らせて）封印を解いてください";
+  document.getElementById("nextCardBtn").disabled = true;
+  document.getElementById("revealAllBtn").disabled = false;
+
+  const grid = document.getElementById("scratchGrid");
+  grid.innerHTML = "";
+
+  currentBoard.forEach((devil, index) => {
+    const rColor = RARITY_COLORS[devil.rarity];
+    const cell = document.createElement("div");
+    cell.className = "scratch-cell";
+    cell.dataset.index = index;
+
+    cell.innerHTML = `
+      <div class="cell-crest">${getCrestSVG(devil.id, rColor)}</div>
+      <div class="cell-name">${devil.name}</div>
+      <div class="cell-rarity" style="color:${rColor}">${devil.rarity}</div>
+      <div class="seal-overlay"><div class="seal-ring">封印</div></div>
+    `;
+
+    const triggerOpen = function() {
+      initAudio();
+      revealSingleCell(index);
+    };
+
+    cell.addEventListener("touchstart", triggerOpen, { passive: true });
+    cell.addEventListener("mousedown", triggerOpen);
+
+    grid.appendChild(cell);
+  });
+}
+
+let isSweeping = false;
+const gridEl = document.getElementById("scratchGrid");
+
+function openCellAtPoint(clientX, clientY) {
+  if (roundFinished) return;
+  const target = document.elementFromPoint(clientX, clientY);
+  const cell = target ? target.closest(".scratch-cell") : null;
+  if (cell) {
+    const idx = Number(cell.dataset.index);
+    if (!Number.isNaN(idx) && !revealedCells[idx]) {
+      revealSingleCell(idx);
+    }
+  }
+}
+
+gridEl.addEventListener("touchstart", function() {
+  initAudio();
+  isSweeping = true;
+}, { passive: true });
+
+gridEl.addEventListener("touchmove", function(e) {
+  if (!isSweeping || roundFinished || !e.touches || e.touches.length === 0) return;
+  const t = e.touches[0];
+  openCellAtPoint(t.clientX, t.clientY);
+}, { passive: true });
+
+gridEl.addEventListener("pointermove", function(e) {
+  if (!isSweeping || roundFinished) return;
+  openCellAtPoint(e.clientX, e.clientY);
+});
+
+window.addEventListener("touchend", function() { isSweeping = false; }, { passive: true });
+window.addEventListener("pointerup", function() { isSweeping = false; });
+
+function evaluateBoardState() {
+  if (roundFinished) return;
+
+  const counts = {};
+  revealedCells.forEach((isRev, idx) => {
+    if (isRev) {
+      const id = currentBoard[idx].id;
+      counts[id] = (counts[id] || 0) + 1;
+    }
+  });
+
+  let winnerId = null;
+  let reachDevil = null;
+  const rarityRank = { N: 1, R: 2, SR: 3, UR: 4 };
+
+  for (const [idStr, cnt] of Object.entries(counts)) {
+    const d = DEVILS.find(item => item.id === Number(idStr));
+    if (cnt >= 3) {
+      winnerId = d.id;
+    } else if (cnt === 2 && d) {
+      if (!reachDevil || rarityRank[d.rarity] > rarityRank[reachDevil.rarity]) {
+        reachDevil = d;
+      }
+    }
+  }
+
+  const frame = document.getElementById("talismanFrame");
+  const reachBadge = document.getElementById("reachBadge");
+
+  if (winnerId !== null) {
+    roundFinished = true;
+    isSweeping = false;
+    frame.classList.remove("reach");
+    reachBadge.classList.remove("visible");
+
+    const devil = DEVILS.find(d => d.id === winnerId);
+    triggerRarityEffect(devil.rarity, true);
+
+    currentBoard.forEach((d, idx) => {
+      const cell = document.querySelector(`.scratch-cell[data-index="${idx}"]`);
+      if (cell) {
+        if (d.id === winnerId) cell.classList.add("matched");
+        cell.classList.add("revealed");
+      }
+      revealedCells[idx] = true;
+    });
+
+    const prevCount = state.collection[devil.id] || 0;
+    const isNew = prevCount === 0;
+    state.collection[devil.id] = prevCount + 1;
+    state.stats.totalSummons++;
+    if (["SR", "UR"].includes(devil.rarity)) {
+      state.stats.srSummons++;
+    }
+
+    // ダブりなら余剰魂魄を付与
+    let soulGainText = "";
+    if (!isNew) {
+      state.souls += 1;
+      soulGainText = "（余剰魂魄 +1 獲得！）";
+    }
+
+    saveGame();
+    updateStatusUI();
+    renderDex();
+    renderAltar();
+
+    playSummonBell();
+    document.getElementById("guideText").textContent = `✨【${devil.name}】召喚成功！${soulGainText}`;
+    finishTurnButtons();
+
+    setTimeout(() => {
+      openDevilModal(devil, true, isNew);
+    }, 560);
+
+  } else if (revealedCells.every(Boolean)) {
+    roundFinished = true;
+    isSweeping = false;
+    frame.classList.remove("reach");
+    reachBadge.classList.remove("visible");
+    triggerRarityEffect("FAIL", false);
+    playRevealPop(false);
+    document.getElementById("guideText").textContent = "契約不成立… 紋章が揃いませんでした";
+    finishTurnButtons();
+
+  } else if (reachDevil) {
+    if (!reachTriggered) {
+      reachTriggered = true;
+      state.stats.totalReaches++;
+      saveGame();
+      updateStatusUI();
+      renderAltar();
+
+      frame.classList.add("reach");
+      reachBadge.classList.add("visible");
+      triggerRarityEffect(reachDevil.rarity, true);
+
+      const reachLabelMap = {
+        N: "⚡ リーチ！雷鳴が轟く…あと1つ！",
+        R: "🔥 リーチ！紅蓮の業火が燃え上がる…！",
+        SR: "💜 リーチ！深淵の魔方陣が回転する…！",
+        UR: "👑 リーチ！黄金の天啓が降り注ぐ…！！"
+      };
+      reachBadge.textContent = reachDevil.rarity + " リーチ！";
+      document.getElementById("guideText").textContent = reachLabelMap[reachDevil.rarity] || "リーチ！";
+      playRevealPop(true);
+    } else {
+      playRevealPop(false);
+    }
+  } else {
+    playRevealPop(false);
+  }
+}
+
+function finishTurnButtons() {
+  document.getElementById("revealAllBtn").disabled = true;
+  if (state.mana > 0) {
+    document.getElementById("nextCardBtn").disabled = false;
+  } else {
+    document.getElementById("nextCardBtn").disabled = true;
+    showRitual();
+  }
+}
+
+function showRitual() {
+  ritualProgress = 0;
+  document.getElementById("ritualFill").style.width = "0%";
+  document.getElementById("ritualBox").classList.add("active");
+}
+
+document.getElementById("ritualCircle").addEventListener("click", () => {
+  initAudio();
+  ritualProgress += 20;
+  playRevealPop(true);
+  document.getElementById("ritualFill").style.width = Math.min(100, ritualProgress) + "%";
+
+  if (ritualProgress >= 100) {
+    playSummonBell();
+    state.mana = MAX_MANA;
+    saveGame();
+    updateStatusUI();
+    document.getElementById("ritualBox").classList.remove("active");
+    document.getElementById("guideText").textContent = "闇の儀式完了！魔力が全回復しました";
+    if (roundFinished) {
+      document.getElementById("nextCardBtn").disabled = false;
+    }
+  }
+});
+
+let currentFilter = "ALL";
+
+function renderDex() {
+  const grid = document.getElementById("dexGrid");
+  grid.innerHTML = "";
+
+  const list = currentFilter === "ALL"
+    ? DEVILS
+    : DEVILS.filter(d => d.rarity === currentFilter);
+
+  list.forEach(devil => {
+    const count = state.collection[devil.id] || 0;
+    const isUnlocked = count > 0;
+    const rColor = RARITY_COLORS[devil.rarity];
+
+    const card = document.createElement("div");
+    card.className = "dex-card";
+
+    if (isUnlocked) {
+      card.innerHTML = `
+        <div class="dex-thumb">
+          <span class="dex-badge" style="color:${rColor}">${devil.rarity}</span>
+          <img src="./${devil.img}" alt="${devil.name}" loading="lazy">
+          <span class="dex-stars">${getStarsHTML(count)}</span>
+        </div>
+        <div class="dex-info">
+          <div class="dex-no">${devil.no}</div>
+          <div class="dex-name">${devil.name}</div>
+        </div>
+      `;
+      card.addEventListener("click", () => openDevilModal(devil, false, false));
+    } else {
+      card.innerHTML = `
+        <div class="dex-thumb">
+          <span class="dex-badge" style="color:${rColor}">${devil.rarity}</span>
+          <div class="dex-locked">
+            <div>🔒</div>
+            <span>未契約</span>
+          </div>
+        </div>
+        <div class="dex-info">
+          <div class="dex-no">${devil.no}</div>
+          <div class="dex-name" style="color:var(--text-dim)">？？？</div>
+        </div>
+      `;
+    }
+    grid.appendChild(card);
+  });
+}
+
+function renderAltar() {
+  // スキン一覧
+  const skinGrid = document.getElementById("skinGrid");
+  skinGrid.innerHTML = "";
+  SKINS.forEach(skin => {
+    const unlocked = isSkinUnlocked(skin.id);
+    const equipped = state.equippedSkin === skin.id;
+    const item = document.createElement("div");
+    item.className = "skin-item" + (equipped ? " equipped" : "") + (!unlocked ? " locked" : "");
+    item.innerHTML = `
+      <div class="skin-name">${equipped ? "✦ " : ""}${skin.name}</div>
+      <div class="skin-cond">${unlocked ? (equipped ? "装備中" : "タップで変更") : skin.cond}</div>
+    `;
+    if (unlocked) {
+      item.addEventListener("click", () => {
+        state.equippedSkin = skin.id;
+        saveGame();
+        applyEquippedSkin();
+        renderAltar();
+      });
+    }
+    skinGrid.appendChild(item);
+  });
+
+  // ミッション一覧
+  const missionList = document.getElementById("missionList");
+  missionList.innerHTML = "";
+  MISSIONS.forEach(m => {
+    const prog = Math.min(m.target, getMissionProgress(m));
+    const claimed = !!state.claimedMissions[m.id];
+    const ready = !claimed && prog >= m.target;
+
+    const row = document.createElement("div");
+    row.className = "mission-item";
+    row.innerHTML = `
+      <div>
+        <div class="mission-title">${m.title}</div>
+        <div class="mission-prog">進行度: ${prog} / ${m.target}（報酬: ${m.rewardText}）</div>
+      </div>
+    `;
+
+    const btn = document.createElement("button");
+    btn.className = "btn-claim" + (claimed ? " done" : "");
+    if (claimed) {
+      btn.textContent = "受取済";
+      btn.disabled = true;
+    } else if (ready) {
+      btn.textContent = "受け取る";
+      btn.addEventListener("click", () => {
+        initAudio();
+        playSummonBell();
+        state.claimedMissions[m.id] = true;
+        if (m.rewardSoul) state.souls += m.rewardSoul;
+        if (m.rewardMana) state.mana = MAX_MANA;
+        saveGame();
+        updateStatusUI();
+        renderAltar();
+      });
+    } else {
+      btn.textContent = "未達成";
+      btn.classList.add("done");
+      btn.disabled = true;
+    }
+
+    row.appendChild(btn);
+    missionList.appendChild(row);
+  });
+}
+
+function openDevilModal(devil, isSummon, isNew) {
+  const count = state.collection[devil.id] || 1;
+  document.getElementById("modalBanner").textContent = isSummon ? "CONTRACT SEALED" : "GRIMOIRE ARCHIVE";
+  document.getElementById("modalNewTag").style.display = isNew ? "inline-block" : "none";
+  document.getElementById("modalImg").src = "./" + devil.img;
+
+  const rEl = document.getElementById("modalRarity");
+  rEl.textContent = `[ ${devil.rarity} ]`;
+  rEl.style.color = RARITY_COLORS[devil.rarity];
+
+  document.getElementById("modalName").textContent = devil.name;
+  document.getElementById("modalEpithet").textContent = `〜 ${devil.epithet} 〜`;
+  document.getElementById("modalStars").textContent = `契約ランク ${getStarsHTML(count)}`;
+  document.getElementById("modalVoice").textContent = devil.voice;
+  document.getElementById("modalDesc").textContent = devil.desc;
+  document.getElementById("modalCount").textContent = `累計契約回数：${count} 回（★3まであと ${Math.max(0, 5 - count)} 回）`;
+
+  document.getElementById("devilModal").classList.add("active");
+}
+
+document.getElementById("closeModalBtn").addEventListener("click", () => {
+  document.getElementById("devilModal").classList.remove("active");
+});
+
+document.getElementById("revealAllBtn").addEventListener("click", () => {
+  initAudio();
+  for (let i = 0; i < 9; i++) {
+    if (!revealedCells[i]) revealSingleCell(i);
+  }
+});
+
+document.getElementById("nextCardBtn").addEventListener("click", () => {
+  initAudio();
+  setupNewCard(true);
+});
+
+document.getElementById("boostRarityBtn").addEventListener("click", () => {
+  if (state.souls < 2 || state.boostRarity) return;
+  initAudio();
+  playSummonBell();
+  state.souls -= 2;
+  state.boostRarity = true;
+  saveGame();
+  updateStatusUI();
+  renderAltar();
+});
+
+document.getElementById("boostWinBtn").addEventListener("click", () => {
+  if (state.souls < 3 || state.boostWin) return;
+  initAudio();
+  playSummonBell();
+  state.souls -= 3;
+  state.boostWin = true;
+  saveGame();
+  updateStatusUI();
+  renderAltar();
+});
+
+document.getElementById("soundToggle").addEventListener("click", () => {
+  initAudio();
+  state.soundOn = !state.soundOn;
+  document.getElementById("soundToggle").textContent = state.soundOn ? "🔊" : "🔇";
+  if (state.soundOn) startBGM();
+});
+
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".view-section").forEach(v => v.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById(btn.dataset.tab).classList.add("active");
+    if (btn.dataset.tab === "dexView") renderDex();
+    if (btn.dataset.tab === "altarView") renderAltar();
+  });
+});
+
+document.querySelectorAll(".filter-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentFilter = btn.dataset.filter;
+    renderDex();
+  });
+});
+
+try {
+  loadSave();
+  updateStatusUI();
+  renderDex();
+  renderAltar();
+  if (state.mana > 0) {
+    setupNewCard(true);
+  } else {
+    setupNewCard(false);
+    roundFinished = true;
+    finishTurnButtons();
+  }
+} catch (err) {
+  console.error(err);
+}
+</script>
+</body>
+</html>
