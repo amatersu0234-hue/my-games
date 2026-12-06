@@ -1,0 +1,2390 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>宇宙の星海フィッシング</title>
+<style>
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  body, html {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #030410;
+    font-family: 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif;
+    color: #fff;
+  }
+  #game-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 1;
+  }
+
+  /* UI Overlay */
+  #ui-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  /* Top Bar */
+  .top-wrap {
+    padding: 10px 12px 6px;
+    background: linear-gradient(180deg, rgba(6, 10, 32, 0.88) 0%, rgba(6, 10, 32, 0) 100%);
+    pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .stats-box {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .pill {
+    background: rgba(20, 28, 68, 0.82);
+    border: 1px solid rgba(130, 200, 255, 0.45);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    box-shadow: 0 0 12px rgba(80, 160, 255, 0.25);
+  }
+  .pill span.val { color: #7ee8ff; }
+  .title-pill {
+    background: linear-gradient(90deg, rgba(88, 28, 135, 0.85), rgba(30, 58, 138, 0.85));
+    border-color: rgba(244, 114, 182, 0.6);
+    color: #fde047;
+  }
+  .icon-btn {
+    background: rgba(20, 28, 68, 0.85);
+    border: 1px solid rgba(160, 210, 255, 0.45);
+    color: #fff;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 0 10px rgba(100, 180, 255, 0.3);
+  }
+  .icon-btn:active { transform: scale(0.92); }
+
+  /* Fever Gauge Bar */
+  .fever-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(12, 18, 48, 0.78);
+    border: 1px solid rgba(253, 224, 71, 0.35);
+    border-radius: 999px;
+    padding: 3px 10px;
+  }
+  .fever-label {
+    font-size: 11px;
+    font-weight: bold;
+    color: #fde047;
+    white-space: nowrap;
+  }
+  .fever-track {
+    flex: 1;
+    height: 8px;
+    background: rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  #fever-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #38bdf8, #e879f9, #fde047);
+    border-radius: 999px;
+    transition: width 0.2s;
+  }
+  .fever-active-glow {
+    border-color: #fde047 !important;
+    box-shadow: 0 0 18px rgba(253, 224, 71, 0.85) !important;
+    animation: feverPulse 0.45s infinite alternate;
+  }
+  @keyframes feverPulse {
+    from { filter: brightness(1); }
+    to { filter: brightness(1.3); }
+  }
+
+  /* Center Status & Battle UI */
+  #center-hud {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+  #fever-banner {
+    display: none;
+    background: linear-gradient(90deg, #f59e0b, #ec4899, #8b5cf6);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 900;
+    padding: 5px 16px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+    box-shadow: 0 0 22px rgba(236, 72, 153, 0.85);
+    letter-spacing: 0.05em;
+  }
+  #status-banner {
+    background: rgba(10, 16, 45, 0.82);
+    border: 1px solid rgba(126, 232, 255, 0.55);
+    padding: 10px 20px;
+    border-radius: 999px;
+    font-size: 14.5px;
+    font-weight: bold;
+    letter-spacing: 0.04em;
+    text-shadow: 0 0 8px #5ce1e6;
+    box-shadow: 0 0 20px rgba(92, 225, 230, 0.32);
+    transition: all 0.2s;
+    text-align: center;
+    max-width: 90%;
+  }
+  #status-banner.hit-alert {
+    background: rgba(255, 45, 110, 0.92);
+    border-color: #fff;
+    font-size: 21px;
+    transform: scale(1.1);
+    box-shadow: 0 0 32px rgba(255, 60, 130, 0.95);
+    animation: pulseHit 0.35s infinite alternate;
+  }
+  @keyframes pulseHit {
+    from { transform: scale(1.05); }
+    to { transform: scale(1.16); }
+  }
+
+  /* Battle Gauges */
+  #battle-panel {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    width: 86%;
+    max-width: 360px;
+    background: rgba(8, 12, 36, 0.88);
+    border: 1px solid rgba(140, 220, 255, 0.55);
+    border-radius: 18px;
+    padding: 14px 16px;
+    margin-top: 12px;
+    box-shadow: 0 0 25px rgba(0, 180, 255, 0.38);
+  }
+  .battle-label {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: bold;
+    margin-bottom: 4px;
+    color: #bde8ff;
+  }
+  .bar-wrap {
+    width: 100%;
+    height: 16px;
+    background: rgba(255, 255, 255, 0.12);
+    border-radius: 999px;
+    overflow: hidden;
+    position: relative;
+    margin-bottom: 10px;
+    border: 1px solid rgba(255,255,255,0.2);
+  }
+  #tension-bar {
+    height: 100%;
+    width: 35%;
+    background: linear-gradient(90deg, #38ef7d, #ffd200, #ff2a6d);
+    border-radius: 999px;
+    transition: width 0.05s linear;
+  }
+  .danger-zone {
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 22%;
+    background: rgba(255, 30, 80, 0.35);
+    border-left: 2px dashed #ff4d79;
+  }
+  #progress-bar {
+    height: 100%;
+    width: 30%;
+    background: linear-gradient(90deg, #00c6ff, #a855f7, #f472b6);
+    border-radius: 999px;
+    transition: width 0.05s linear;
+  }
+  .battle-hint {
+    font-size: 12.5px;
+    color: #ffe680;
+    font-weight: bold;
+    text-align: center;
+  }
+
+  /* Bottom Controls */
+  .bottom-bar {
+    padding: 12px 14px 20px;
+    background: linear-gradient(0deg, rgba(6, 10, 32, 0.94) 0%, rgba(6, 10, 32, 0) 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 9px;
+    pointer-events: auto;
+  }
+  #action-btn {
+    width: 88%;
+    max-width: 350px;
+    height: 56px;
+    border-radius: 999px;
+    border: 2px solid #9be7ff;
+    background: linear-gradient(135deg, #2563eb 0%, #7c3aed 50%, #db2777 100%);
+    color: #fff;
+    font-size: 17.5px;
+    font-weight: bold;
+    letter-spacing: 0.05em;
+    box-shadow: 0 0 22px rgba(139, 92, 246, 0.65);
+    cursor: pointer;
+    transition: transform 0.1s, filter 0.15s;
+  }
+  #action-btn:active, #action-btn.holding {
+    transform: scale(0.95);
+    filter: brightness(1.2);
+  }
+  .menu-row {
+    display: flex;
+    gap: 8px;
+    width: 92%;
+    max-width: 370px;
+  }
+  .sub-btn {
+    flex: 1;
+    height: 40px;
+    border-radius: 12px;
+    border: 1px solid rgba(150, 210, 255, 0.45);
+    background: rgba(18, 26, 66, 0.88);
+    color: #e0f2fe;
+    font-size: 12.5px;
+    font-weight: bold;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 0 6px;
+  }
+  .sub-btn:active { transform: scale(0.96); }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(3, 6, 22, 0.18);
+    z-index: 30;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    pointer-events: none;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-card {
+    width: 100%;
+    max-width: 440px;
+    max-height: 90vh;
+    background: transparent;
+    border: 1px solid rgba(130, 200, 255, 0.55);
+    border-radius: 22px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 0 35px rgba(80, 140, 255, 0.45);
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .modal-header, .filter-tabs, #zukan-info, #zukan-grid, .shop-list, .result-card > :not(#catch-3d-stage) {
+    pointer-events: auto;
+  }
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    background: rgba(10, 16, 45, 0.9);
+    padding: 8px 12px;
+    border-radius: 14px;
+  }
+  .modal-title {
+    font-size: 17px;
+    font-weight: bold;
+    color: #9be7ff;
+  }
+  .close-btn {
+    background: rgba(255,255,255,0.2);
+    border: none;
+    color: #fff;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    font-size: 16px;
+    cursor: pointer;
+  }
+
+  .result-card { text-align: center; align-items: center; }
+  .rarity-badge {
+    display: inline-block;
+    padding: 3px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: bold;
+    margin-bottom: 6px;
+  }
+  .rar-N { background: #475569; color: #f8fafc; }
+  .rar-R { background: #0284c7; color: #e0f2fe; box-shadow: 0 0 10px #38bdf8; }
+  .rar-SR { background: #9333ea; color: #fae8ff; box-shadow: 0 0 14px #c084fc; }
+  .rar-UR { background: linear-gradient(90deg, #f59e0b, #ec4899, #8b5cf6); color: #fff; box-shadow: 0 0 18px #f472b6; }
+
+  #catch-3d-stage {
+    width: 215px;
+    height: 215px;
+    margin: 6px auto;
+    border-radius: 20px;
+    background: transparent;
+    border: 2px solid #7ee8ff;
+    box-shadow: 0 0 20px rgba(126, 232, 255, 0.45), inset 0 0 20px rgba(126, 232, 255, 0.2);
+    touch-action: none;
+    cursor: grab;
+    pointer-events: auto;
+  }
+  .new-tag {
+    background: #ff2a6d;
+    color: #fff;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+  .rec-tag {
+    background: linear-gradient(90deg, #f59e0b, #eab308);
+    color: #1e1b4b;
+    font-weight: 900;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+
+  .filter-tabs { display: flex; gap: 5px; margin-bottom: 10px; }
+  .tab-btn {
+    flex: 1;
+    padding: 6px 0;
+    border-radius: 8px;
+    border: 1px solid rgba(140, 200, 255, 0.35);
+    background: rgba(15, 23, 58, 0.9);
+    color: #cbd5e1;
+    font-size: 11.5px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .tab-btn.active {
+    background: #3b82f6;
+    color: #fff;
+    border-color: #93c5fd;
+  }
+  #zukan-viewer {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    background: rgba(6, 10, 30, 0.25);
+    border: 1px solid rgba(120, 190, 255, 0.45);
+    border-radius: 14px;
+    padding: 10px;
+    margin-bottom: 10px;
+    pointer-events: none;
+  }
+  #zukan-3d-stage {
+    width: 132px;
+    height: 132px;
+    flex-shrink: 0;
+    border-radius: 14px;
+    background: transparent;
+    border: 2px solid #7ee8ff;
+    box-shadow: 0 0 16px rgba(126, 232, 255, 0.45);
+    touch-action: none;
+    cursor: grab;
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 36px;
+  }
+  #zukan-info {
+    flex: 1;
+    font-size: 12px;
+    line-height: 1.45;
+    background: rgba(10, 16, 45, 0.9);
+    padding: 8px 10px;
+    border-radius: 12px;
+    pointer-events: auto;
+  }
+  #zukan-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 7px;
+    overflow-y: auto;
+    padding-right: 2px;
+    flex: 1;
+  }
+  .zukan-cell {
+    aspect-ratio: 1 / 1;
+    border-radius: 12px;
+    background: rgba(15, 23, 58, 0.9);
+    border: 1px solid rgba(140, 200, 255, 0.3);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+    text-align: center;
+    cursor: pointer;
+    position: relative;
+  }
+  .zukan-cell.selected {
+    border: 2px solid #38bdf8;
+    background: rgba(56, 189, 248, 0.35);
+  }
+  .zukan-cell.unknown { opacity: 0.55; }
+  .cell-no {
+    position: absolute;
+    top: 4px;
+    left: 6px;
+    font-size: 9px;
+    color: #94a3b8;
+  }
+  .cell-icon { font-size: 22px; margin-bottom: 2px; }
+  .cell-name {
+    font-size: 9.5px;
+    line-height: 1.15;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+
+  .shop-list { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+  .shop-item {
+    background: rgba(15, 23, 58, 0.92);
+    border: 1px solid rgba(140, 200, 255, 0.35);
+    border-radius: 14px;
+    padding: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .shop-item.active-area {
+    border: 2px solid #38bdf8;
+    background: rgba(30, 58, 138, 0.9);
+  }
+  .shop-item-info h4 { margin: 0 0 4px; font-size: 14px; color: #e0f2fe; }
+  .shop-item-info p { margin: 0; font-size: 11.5px; color: #94a3b8; line-height: 1.35; }
+  .buy-btn {
+    background: linear-gradient(135deg, #0ea5e9, #6366f1);
+    border: none;
+    color: #fff;
+    font-weight: bold;
+    font-size: 12px;
+    padding: 9px 13px;
+    border-radius: 10px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .buy-btn.selected-btn {
+    background: #10b981;
+  }
+  .buy-btn:disabled { background: #334155; color: #64748b; cursor: not-allowed; }
+
+  #title-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: radial-gradient(circle at center, rgba(20, 28, 75, 0.72) 0%, rgba(4, 6, 20, 0.94) 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px;
+  }
+  .game-logo {
+    font-size: 30px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    background: linear-gradient(90deg, #7ee8ff, #e879f9, #fde047);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 14px rgba(126, 232, 255, 0.55));
+    margin-bottom: 6px;
+  }
+  .game-sub { font-size: 14px; color: #bae6fd; margin-bottom: 28px; }
+  #start-btn {
+    padding: 15px 44px;
+    font-size: 18px;
+    font-weight: bold;
+    border-radius: 999px;
+    border: 2px solid #a5f3fc;
+    background: linear-gradient(135deg, #3b82f6, #9333ea);
+    color: #fff;
+    box-shadow: 0 0 28px rgba(147, 51, 234, 0.75);
+    cursor: pointer;
+  }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+
+<canvas id="game-canvas"></canvas>
+
+<!-- Title Screen -->
+<div id="title-overlay">
+  <div style="font-size:48px; margin-bottom:8px;">🪐🌠🎣</div>
+  <div class="game-logo">STARLIGHT FISHING 3D</div>
+  <div class="game-sub">〜 全36種！星海ごとに異なる宇宙生物を釣り上げよう 〜</div>
+  <button id="start-btn">宇宙へ釣りに出かける</button>
+</div>
+
+<!-- Main HUD -->
+<div id="ui-layer">
+  <div class="top-wrap">
+    <div class="top-bar">
+      <div class="stats-box">
+        <div class="pill">✨ <span id="dust-val" class="val">0</span></div>
+        <div class="pill">📖 <span id="zukan-count" class="val">0</span>/36</div>
+        <div class="pill title-pill">🏅 <span id="rank-title">見習い星釣り人</span></div>
+      </div>
+      <button id="bgm-btn" class="icon-btn" title="BGM/効果音">🔊</button>
+    </div>
+    <div id="fever-box" class="fever-row">
+      <span id="fever-text" class="fever-label">🌠 流星ゲージ 0%</span>
+      <div class="fever-track">
+        <div id="fever-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="center-hud">
+    <div id="fever-banner">🌠 スターシャワー発動中！レア確定＆スターダスト2倍！</div>
+    <div id="status-banner">下のボタンで星海にウキを投げよう！</div>
+
+    <div id="battle-panel">
+      <div class="battle-label">
+        <span>糸のテンション（危険ゾーン注意！）</span>
+        <span id="tension-pct">35%</span>
+      </div>
+      <div class="bar-wrap">
+        <div class="danger-zone"></div>
+        <div id="tension-bar"></div>
+      </div>
+      <div class="battle-label">
+        <span>引き上げ距離</span>
+        <span id="progress-pct">30%</span>
+      </div>
+      <div class="bar-wrap" style="margin-bottom:6px;">
+        <div id="progress-bar"></div>
+      </div>
+      <div class="battle-hint">長押しでリールを巻く ／ 離して糸を緩める！</div>
+    </div>
+  </div>
+
+  <div class="bottom-bar">
+    <button id="action-btn">🎣 キャスト（ウキを投げる）</button>
+    <div class="menu-row">
+      <button id="open-zukan-btn" class="sub-btn">📖 宇宙図鑑</button>
+      <button id="open-area-btn" class="sub-btn">🌌 星海エリア</button>
+      <button id="open-shop-btn" class="sub-btn">⚡ 装備強化</button>
+    </div>
+  </div>
+</div>
+
+<!-- Catch Result Modal -->
+<div id="result-modal" class="modal-backdrop">
+  <div class="modal-card result-card">
+    <div style="background:rgba(10,16,45,0.9); padding:10px 14px; border-radius:14px; margin-bottom:4px;">
+      <div id="res-rarity" class="rarity-badge rar-N">N</div>
+      <div style="font-size:19px; font-weight:bold; margin-bottom:2px;">
+        <span id="res-name">コメットフィッシュ</span><span id="res-new" class="new-tag" style="display:none;">NEW!</span><span id="res-rec" class="rec-tag" style="display:none;">👑 NEW RECORD!</span>
+      </div>
+      <div id="res-size" style="font-size:13px; color:#93c5fd;">サイズ: 42.5 cm ／ ✨ +30</div>
+    </div>
+    <div id="catch-3d-stage" title="ドラッグで回転"></div>
+    <p id="res-desc" style="font-size:12.5px; color:#cbd5e1; margin:8px 0 12px; line-height:1.45; background:rgba(10,16,45,0.9); padding:8px 12px; border-radius:12px;"></p>
+    <button id="res-close-btn" class="buy-btn" style="width:80%; padding:12px; font-size:15px;">星海へ戻る</button>
+  </div>
+</div>
+
+<!-- Zukan Modal -->
+<div id="zukan-modal" class="modal-backdrop">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title">📖 宇宙生物図鑑 (<span id="zukan-modal-progress">0/36</span>)</div>
+      <button class="close-btn" onclick="closeModal('zukan-modal')">✕</button>
+    </div>
+    <div class="filter-tabs">
+      <button class="tab-btn active" data-filter="ALL">全36種</button>
+      <button class="tab-btn" data-filter="AREA0">始まりの星海</button>
+      <button class="tab-btn" data-filter="AREA1">オーロラ星雲</button>
+      <button class="tab-btn" data-filter="AREA2">深淵宙域</button>
+      <button class="tab-btn" data-filter="UR">URのみ</button>
+    </div>
+    <div id="zukan-viewer">
+      <div id="zukan-3d-stage" title="ドラッグで回転"></div>
+      <div id="zukan-info">
+        <div style="color:#7ee8ff; font-weight:bold;">生物をタップして3D観察</div>
+        <div style="color:#94a3b8; margin-top:4px;">指でドラッグすると3Dモデルを回転できます！</div>
+      </div>
+    </div>
+    <div id="zukan-grid"></div>
+  </div>
+</div>
+
+<!-- Area Modal -->
+<div id="area-modal" class="modal-backdrop">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title">🌌 星海エリア選択</div>
+      <button class="close-btn" onclick="closeModal('area-modal')">✕</button>
+    </div>
+    <div style="font-size:12.5px; color:#bae6fd; margin-bottom:10px; background:rgba(10,16,45,0.9); padding:7px 12px; border-radius:10px;">
+      各エリアに12種類の宇宙生物が棲息！新しい星海へワープしよう！
+    </div>
+    <div class="shop-list" id="area-list"></div>
+  </div>
+</div>
+
+<!-- Shop Modal -->
+<div id="shop-modal" class="modal-backdrop">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title">⚡ 宇宙装備ショップ</div>
+      <button class="close-btn" onclick="closeModal('shop-modal')">✕</button>
+    </div>
+    <div style="font-size:13px; color:#7ee8ff; margin-bottom:10px; background:rgba(10,16,45,0.9); padding:6px 12px; border-radius:10px;">
+      所持スターダスト：✨ <span id="shop-dust-val" style="font-weight:bold;">0</span>
+    </div>
+    <div class="shop-list" id="shop-list"></div>
+  </div>
+</div>
+
+<script>
+// ==========================================
+// 1. 宇宙魚データベース（全36種類：3エリア×各12種）
+// ==========================================
+const FISH_DB = [
+  // --- エリア0：始まりの星海 (No.01〜12) ---
+  { id: 1, area: 0, rar: 'N', name: 'コメットフィッシュ', icon: '☄️', model: 'comet_fish', color: 0x38bdf8, accent: 0xfef08a, baseSize: 35, reward: 25, power: 1.0, desc: '尾びれから小さな彗星の尾を引いて泳ぐ、始まりの星海で最も身近な小魚。' },
+  { id: 2, area: 0, rar: 'N', name: '星屑クラゲ', icon: '🪼', model: 'star_jelly', color: 0xa5b4fc, accent: 0x67e8f9, baseSize: 28, reward: 25, power: 0.9, desc: '半透明の傘の中に無数の星屑を閉じ込めた、ふわふわ漂う宇宙クラゲ。' },
+  { id: 3, area: 0, rar: 'N', name: '三日月イカ', icon: '🌙', model: 'crescent_squid', color: 0xfde047, accent: 0xf97316, baseSize: 42, reward: 30, power: 1.1, desc: '夜空の三日月そっくりのヒレを持つイカ。暗闇で淡く黄色に光る。' },
+  { id: 4, area: 0, rar: 'N', name: 'メテオベタ', icon: '🔥', model: 'meteor_betta', color: 0xfb7185, accent: 0xfdba74, baseSize: 22, reward: 30, power: 1.15, desc: '流星のように真っ赤なヒレを広げる小型魚。気性は少し荒い。' },
+  { id: 5, area: 0, rar: 'N', name: 'ルナクリオネ', icon: '👼', model: 'luna_clione', color: 0xe0f2fe, accent: 0x7dd3fc, baseSize: 15, reward: 35, power: 1.0, desc: '月の光を食べて育つ星海の天使。パタパタと翼を羽ばたかせる。' },
+  { id: 6, area: 0, rar: 'N', name: 'ミニプラネットフグ', icon: '🐡', model: 'planet_puffer', color: 0x34d399, accent: 0xa7f3d0, baseSize: 30, reward: 35, power: 1.2, desc: '驚くと小さな惑星のように丸く膨らむフグ。体の模様は大陸に似ている。' },
+  { id: 7, area: 0, rar: 'R', name: '土星ウミウシ', icon: '🪐', model: 'saturn_slug', color: 0xfbbf24, accent: 0x38bdf8, baseSize: 45, reward: 75, power: 1.45, desc: '背中に美しい光の環（リング）を浮かべる珍しいウミウシ。' },
+  { id: 8, area: 0, rar: 'R', name: 'コスモウミガメ', icon: '🐢', model: 'cosmo_turtle', color: 0x3b82f6, accent: 0x93c5fd, baseSize: 130, reward: 110, power: 1.75, desc: '甲羅に星座の地図が刻まれた長寿のウミガメ。何百年も星海を旅する。' },
+  { id: 9, area: 0, rar: 'R', name: 'パルサーマグロ', icon: '⚡', model: 'pulsar_tuna', color: 0x60a5fa, accent: 0xfacc15, baseSize: 190, reward: 120, power: 1.85, desc: '光速に近いスピードで星海を回遊する高速魚。強烈な引きで釣り人を試す。' },
+  { id: 10, area: 0, rar: 'SR', name: 'ステラシャーク', icon: '🦈', model: 'stella_shark', color: 0x2563eb, accent: 0x22d3ee, baseSize: 320, reward: 290, power: 2.35, desc: '星々のエネルギーを噛み砕く星海のハンター。背びれが鋭く青白く輝く。' },
+  { id: 11, area: 0, rar: 'SR', name: 'アストラルユニコーンイルカ', icon: '🦄', model: 'astral_unicorn', color: 0xc4b5fd, accent: 0xfef08a, baseSize: 240, reward: 340, power: 2.5, desc: '額に螺旋の光の角を持つ優雅なイルカ。美しい超音波で星々を共鳴させる。' },
+  { id: 12, area: 0, rar: 'UR', name: '星座のクジラ・セタス', icon: '🐋', model: 'cetus_whale', color: 0x0284c7, accent: 0xe0f2fe, baseSize: 980, reward: 850, power: 3.0, desc: '無数の星々を背負って宇宙の海を渡る巨鯨。その潮吹きは新しい星雲を生む。' },
+
+  // --- エリア1：オーロラ星雲 (No.13〜24) ---
+  { id: 13, area: 1, rar: 'N', name: 'オーロラテトラ', icon: '🌈', model: 'aurora_tetra', color: 0x2dd4bf, accent: 0xf472b6, baseSize: 19, reward: 40, power: 1.1, desc: '極光の光を帯びた小さな群れ魚。光を受けるとエメラルドと桃色に輝く。' },
+  { id: 14, area: 1, rar: 'N', name: 'スターダストシュリンプ', icon: '🦐', model: 'star_shrimp', color: 0xf472b6, accent: 0xfce7f3, baseSize: 18, reward: 40, power: 1.05, desc: '星雲の砂底を跳ね回るエビ。全身がキャンディのように透き通っている。' },
+  { id: 15, area: 1, rar: 'N', name: 'プラズマタツノオトシゴ', icon: '🐉', model: 'plasma_seahorse', color: 0xc084fc, accent: 0x22d3ee, baseSize: 26, reward: 45, power: 1.2, desc: '尻尾を極光の藻に絡ませて眠る、電気を帯びた小さな竜の落とし子。' },
+  { id: 16, area: 1, rar: 'N', name: 'プリズムバブルフィッシュ', icon: '🫧', model: 'prism_bubble', color: 0x67e8f9, accent: 0xfef08a, baseSize: 24, reward: 45, power: 1.15, desc: 'シャボン玉のように丸く軽やかな体を持つ星雲魚。ふわふわと跳ねる。' },
+  { id: 17, area: 1, rar: 'N', name: 'ネオンリーフフィッシュ', icon: '🍃', model: 'neon_leaf', color: 0x4ade80, accent: 0xa7f3d0, baseSize: 27, reward: 50, power: 1.2, desc: 'オーロラの葉っぱのようなヒレを持つ魚。穏やかな気流に乗って泳ぐ。' },
+  { id: 18, area: 1, rar: 'R', name: 'オーロラマンタ', icon: '🛸', model: 'aurora_manta', color: 0x2dd4bf, accent: 0xc084fc, baseSize: 160, reward: 115, power: 1.65, desc: '極光のカーテンをまとって滑空する大型エイ。UFOと見間違われることも。' },
+  { id: 19, area: 1, rar: 'R', name: 'クリスタルエンゼル', icon: '💎', model: 'crystal_angel', color: 0x67e8f9, accent: 0xf0abfc, baseSize: 48, reward: 110, power: 1.55, desc: '全身が純粋な氷晶でできた熱帯魚。光が当たると虹色のプリズムを放つ。' },
+  { id: 20, area: 1, rar: 'R', name: 'ネビュラオクトパス', icon: '🐙', model: 'nebula_octopus', color: 0xe879f9, accent: 0x6366f1, baseSize: 85, reward: 120, power: 1.7, desc: '危険を感じると鮮やかな星雲の墨を吐いて姿をくらます宇宙ダコ。' },
+  { id: 21, area: 1, rar: 'R', name: 'ソーラーシードラゴン', icon: '☀️', model: 'solar_seadragon', color: 0xf97316, accent: 0xfef08a, baseSize: 70, reward: 125, power: 1.75, desc: '恒星のフレアのようなヒレを持つ海竜。近づくとほんのり温かい。' },
+  { id: 22, area: 1, rar: 'SR', name: '銀河リュウグウノツカイ', icon: '🎀', model: 'galaxy_oarfish', color: 0xf472b6, accent: 0x38bdf8, baseSize: 380, reward: 320, power: 2.35, desc: '天の川のように長くたなびく銀色の体を持つ、神秘的な長大魚。' },
+  { id: 23, area: 1, rar: 'SR', name: 'プリズムフェニックスフィッシュ', icon: '🔥', model: 'prism_phoenix', color: 0xf59e0b, accent: 0xec4899, baseSize: 115, reward: 350, power: 2.45, desc: '超新星爆発の輝きから生まれたと伝えられる、七色の羽を持つ不死鳥魚。' },
+  { id: 24, area: 1, rar: 'UR', name: 'オーロラ・セレスティア龍', icon: '🐲', model: 'aurora_dragon', color: 0x10b981, accent: 0xf472b6, baseSize: 640, reward: 950, power: 3.1, desc: '極光の天を舞う蒼翠と桃色の龍。その尾が通った跡には光の帯が残る。' },
+
+  // --- エリア2：深淵ブラックホール宙域 (No.25〜36) ---
+  { id: 25, area: 2, rar: 'N', name: 'アビスグロウフィッシュ', icon: '🏮', model: 'abyss_glow', color: 0x818cf8, accent: 0xf43f5e, baseSize: 29, reward: 55, power: 1.25, desc: '漆黒の深宇宙で赤いランプを灯す小魚。闇の中でも迷わず群れを導く。' },
+  { id: 26, area: 2, rar: 'N', name: 'ヴォイドシードラゴン', icon: '🌑', model: 'void_drake', color: 0x6366f1, accent: 0xe879f9, baseSize: 38, reward: 60, power: 1.3, desc: '重力波に乗ってゆらゆら泳ぐ深淵の小竜。紫のヒレが神秘的に揺れる。' },
+  { id: 27, area: 2, rar: 'N', name: 'ダークマタークラゲ', icon: '🔮', model: 'darkmatter_jelly', color: 0xa855f7, accent: 0x38bdf8, baseSize: 34, reward: 60, power: 1.3, desc: '暗黒物質を思わせる深い紫の傘を持つクラゲ。静かに脈動しながら浮遊する。' },
+  { id: 28, area: 2, rar: 'N', name: 'グラビティクラブ', icon: '🦀', model: 'gravity_crab', color: 0xec4899, accent: 0xfacc15, baseSize: 32, reward: 65, power: 1.35, desc: '強い重力場でも平気で歩き回る宇宙カニ。小さな光のハサミを掲げる。' },
+  { id: 29, area: 2, rar: 'R', name: 'エクリプスレイ', icon: '🌘', model: 'eclipse_ray', color: 0x7c3aed, accent: 0xfbbf24, baseSize: 155, reward: 145, power: 1.85, desc: '皆既日食のコロナのような金色の縁取りを持つエイ。深淵を滑るように進む。' },
+  { id: 30, area: 2, rar: 'R', name: 'クエーサーウツボ', icon: '🐍', model: 'quasar_eel', color: 0xd946ef, accent: 0x67e8f9, baseSize: 175, reward: 155, power: 1.9, desc: 'クエーサーのジェットのように細長く伸びる宇宙ウツボ。素早い動きで翻弄する。' },
+  { id: 31, area: 2, rar: 'R', name: 'パルサーコアフィッシュ', icon: '💫', model: 'pulsar_core', color: 0x38bdf8, accent: 0xf43f5e, baseSize: 65, reward: 150, power: 1.85, desc: '中心に脈動する光の核を抱えた魚。一定の周期でまばゆく点滅する。' },
+  { id: 32, area: 2, rar: 'SR', name: 'ブラックホールアンコウ', icon: '🕳️', model: 'blackhole_angler', color: 0x4338ca, accent: 0xf43f5e, baseSize: 140, reward: 380, power: 2.55, desc: '頭の提灯が小さなブラックホールになっており、周りの星屑を吸い寄せる深宇宙魚。' },
+  { id: 33, area: 2, rar: 'SR', name: 'スーパーノヴァマンタ', icon: '💥', model: 'supernova_manta', color: 0xf43f5e, accent: 0xfef08a, baseSize: 260, reward: 410, power: 2.65, desc: '超新星の爆炎を翼に宿す猛々しい巨大エイ。圧倒的な存在感を放つ。' },
+  { id: 34, area: 2, rar: 'UR', name: 'ギャラクシー龍魚', icon: '🐲', model: 'galaxy_dragon', color: 0x8b5cf6, accent: 0xfde047, baseSize: 550, reward: 1100, power: 3.15, desc: '渦巻く銀河そのものを体に宿した伝説の龍魚。釣り上げた者には幸運が訪れる。' },
+  { id: 35, area: 2, rar: 'UR', name: 'クロノス・タイムフィッシュ', icon: '⏳', model: 'chronos_fish', color: 0xfacc15, accent: 0xc084fc, baseSize: 210, reward: 1250, power: 3.25, desc: '時の砂時計の環をまとう幻の魚。鱗の輝きは過去と未来の星を映し出す。' },
+  { id: 36, area: 2, rar: 'UR', name: '創世の星海神・アストライア', icon: '👑', model: 'astraea_goddess', color: 0xf43f5e, accent: 0xfef08a, baseSize: 777, reward: 1800, power: 3.5, desc: '星海の最奥に君臨する光の守護神。すべての宇宙生物の頂点に立つ究極の主。' }
+];
+
+// 星海エリア定義
+const AREAS = [
+  {
+    id: 0,
+    name: '🌌 始まりの星海',
+    cost: 0,
+    desc: 'No.01〜12の宇宙生物が棲息！青と金の星屑がきらめく穏やかな宙域。',
+    fogColor: 0x04071a,
+    seaColor: 0x0b1644,
+    seaEmissive: 0x1e1b4b,
+    ringColor: 0x38bdf8,
+    bonusR: 0, bonusSR: 0, bonusUR: 0
+  },
+  {
+    id: 1,
+    name: '🌈 オーロラ星雲',
+    cost: 350,
+    desc: 'No.13〜24の宇宙生物が棲息！極光と星雲に集うR・SRが狙い目。',
+    fogColor: 0x051a24,
+    seaColor: 0x064e3b,
+    seaEmissive: 0x311042,
+    ringColor: 0x2dd4bf,
+    bonusR: 12, bonusSR: 10, bonusUR: 2
+  },
+  {
+    id: 2,
+    name: '🕳️ 深淵ブラックホール宙域',
+    cost: 1200,
+    desc: 'No.25〜36の宇宙生物が棲息！時空が歪む最奥でUR伝説生物が待つ。',
+    fogColor: 0x14041c,
+    seaColor: 0x2e0927,
+    seaEmissive: 0x4c0519,
+    ringColor: 0xf43f5e,
+    bonusR: 10, bonusSR: 16, bonusUR: 11
+  }
+];
+
+// ==========================================
+// 2. セーブデータ & ゲーム状態
+// ==========================================
+const SAVE_KEY = 'starlight_fishing_3d_v36';
+let saveData = {
+  dust: 0,
+  rodLv: 1,
+  lineLv: 1,
+  lureLv: 1,
+  currentArea: 0,
+  unlockedAreas: [0],
+  caught: {}
+};
+
+function loadSave() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      saveData = { ...saveData, ...parsed };
+    }
+  } catch (e) {}
+}
+function writeSave() {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
+  } catch (e) {}
+}
+loadSave();
+
+let gameState = 'IDLE';
+let stateTimer = 0;
+let currentFish = null;
+let tension = 35;
+let progress = 30;
+let isHolding = false;
+let fishPullBurst = 0;
+
+let feverGauge = 0;
+let isFeverActive = false;
+let feverTimeLeft = 0;
+
+// ==========================================
+// 3. Web Audio API（幻想BGM & 効果音）
+// ==========================================
+let audioCtx = null;
+let bgmEnabled = true;
+let bgmInterval = null;
+let bgmStep = 0;
+
+function initAudio() {
+  if (!audioCtx) {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (AudioContext) audioCtx = new AudioContext();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+  startBgmLoop();
+}
+
+function playTone(freq, type = 'sine', duration = 0.4, vol = 0.08, delay = 0) {
+  if (!bgmEnabled || !audioCtx) return;
+  const now = audioCtx.currentTime + delay;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, now);
+
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.linearRampToValueAtTime(vol, now + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(now);
+  osc.stop(now + duration + 0.05);
+}
+
+const BGM_NOTES = [
+  523.25, 659.25, 783.99, 987.77,
+  880.00, 783.99, 659.25, 587.33,
+  440.00, 523.25, 659.25, 783.99,
+  698.46, 659.25, 587.33, 493.88
+];
+function startBgmLoop() {
+  if (bgmInterval) clearInterval(bgmInterval);
+  bgmInterval = setInterval(() => {
+    if (!bgmEnabled || !audioCtx || audioCtx.state !== 'running') return;
+    const note = BGM_NOTES[bgmStep % BGM_NOTES.length] * (isFeverActive ? 1.25 : 1.0);
+    playTone(note, 'sine', 1.4, 0.032, 0);
+    if (bgmStep % 4 === 0) {
+      playTone(note * 0.5, 'triangle', 2.2, 0.025, 0);
+    }
+    bgmStep++;
+  }, isFeverActive ? 380 : 520);
+}
+
+function sfxCast() {
+  playTone(440, 'sine', 0.25, 0.09, 0);
+  playTone(660, 'sine', 0.3, 0.09, 0.08);
+  playTone(987, 'triangle', 0.45, 0.07, 0.16);
+}
+function sfxBite() {
+  playTone(880, 'square', 0.12, 0.08, 0);
+  playTone(1318.5, 'square', 0.25, 0.09, 0.1);
+}
+function sfxReelTick() {
+  playTone(320 + tension * 4, 'triangle', 0.07, 0.04, 0);
+}
+function sfxCatch(rar) {
+  const chord = rar === 'UR' || rar === 'SR'
+    ? [523.25, 659.25, 783.99, 1046.5, 1318.5]
+    : [523.25, 659.25, 783.99, 1046.5];
+  chord.forEach((f, i) => playTone(f, 'triangle', 0.65, 0.11, i * 0.09));
+}
+function sfxFeverStart() {
+  [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach((f, i) => {
+    playTone(f, 'sine', 0.5, 0.1, i * 0.06);
+  });
+}
+function sfxFail() {
+  playTone(300, 'sawtooth', 0.25, 0.07, 0);
+  playTone(210, 'sawtooth', 0.45, 0.07, 0.18);
+}
+
+// ==========================================
+// 4. 全36種類・立体3Dメッシュ宇宙生物ビルダー
+// ==========================================
+function makeCuteEyes(parent, x, y, z, scale = 1.0) {
+  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.35, roughness: 0.1 });
+  const pupilMat = new THREE.MeshBasicMaterial({ color: 0x090d26 });
+  const shineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  [-1, 1].forEach(d => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.11 * scale, 14, 14), whiteMat);
+    eye.position.set(d * x, y, z);
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.065 * scale, 12, 12), pupilMat);
+    pupil.position.set(d * (x + 0.04 * scale), y, z + 0.06 * scale);
+    const shine = new THREE.Mesh(new THREE.SphereGeometry(0.025 * scale, 8, 8), shineMat);
+    shine.position.set(d * (x + 0.06 * scale), y + 0.04 * scale, z + 0.1 * scale);
+    parent.add(eye, pupil, shine);
+  });
+}
+
+function createSpaceFishMesh(fish) {
+  const group = new THREE.Group();
+  const isHighTier = fish.rar === 'SR' || fish.rar === 'UR';
+
+  const bodyMat = new THREE.MeshPhysicalMaterial({
+    color: fish.color,
+    emissive: fish.color,
+    emissiveIntensity: isHighTier ? 0.38 : 0.22,
+    roughness: 0.18,
+    metalness: isHighTier ? 0.45 : 0.2,
+    clearcoat: 0.9,
+    clearcoatRoughness: 0.1
+  });
+  const accMat = new THREE.MeshPhysicalMaterial({
+    color: fish.accent,
+    emissive: fish.accent,
+    emissiveIntensity: 0.5,
+    roughness: 0.2,
+    transparent: true,
+    opacity: 0.88,
+    side: THREE.DoubleSide
+  });
+  const goldMat = new THREE.MeshStandardMaterial({
+    color: 0xfef08a,
+    emissive: 0xf59e0b,
+    emissiveIntensity: 0.55,
+    roughness: 0.2,
+    metalness: 0.85
+  });
+
+  switch (fish.model) {
+    case 'comet_fish': {
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.42, 22, 20), bodyMat);
+      body.scale.set(0.75, 0.95, 1.3);
+      group.add(body);
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.15, 6), accMat);
+      tail.rotation.x = -Math.PI * 0.5;
+      tail.position.set(0, 0.05, -1.05);
+      group.add(tail);
+      const starTail = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), goldMat);
+      starTail.position.set(0, 0.1, -1.55);
+      group.add(starTail);
+      makeCuteEyes(group, 0.24, 0.1, 0.38, 0.95);
+      break;
+    }
+    case 'star_jelly': {
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(0.62, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.55), bodyMat);
+      dome.position.y = 0.22;
+      group.add(dome);
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2 + 0.4;
+        const curve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(Math.cos(a) * 0.25, 0.18, Math.sin(a) * 0.25),
+          new THREE.Vector3(Math.cos(a + 0.6) * 0.35, -0.25, Math.sin(a + 0.6) * 0.35),
+          new THREE.Vector3(Math.cos(a - 0.5) * 0.22, -0.68, Math.sin(a - 0.5) * 0.22)
+        ]);
+        group.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 12, 0.035, 8, false), accMat));
+      }
+      makeCuteEyes(group, 0.22, 0.26, 0.52, 0.85);
+      break;
+    }
+    case 'crescent_squid': {
+      const mantle = new THREE.Mesh(new THREE.ConeGeometry(0.38, 1.05, 18), bodyMat);
+      mantle.rotation.x = -Math.PI * 0.5;
+      mantle.position.z = -0.15;
+      group.add(mantle);
+      const crescent = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.08, 10, 24, Math.PI * 1.25), accMat);
+      crescent.rotation.z = -Math.PI * 0.62;
+      crescent.position.set(0, 0.05, -0.45);
+      group.add(crescent);
+      for (let i = -2; i <= 2; i++) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.015, 0.55, 8), bodyMat);
+        leg.rotation.x = Math.PI * 0.42;
+        leg.position.set(i * 0.1, -0.05, 0.55);
+        group.add(leg);
+      }
+      makeCuteEyes(group, 0.26, 0.05, 0.32, 1.0);
+      break;
+    }
+    case 'meteor_betta': {
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.36, 20, 18), bodyMat);
+      body.scale.set(0.65, 0.9, 1.2);
+      group.add(body);
+      const topVeil = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.85, 8), accMat);
+      topVeil.rotation.x = -Math.PI * 0.72;
+      topVeil.position.set(0, 0.22, -0.45);
+      const botVeil = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.75, 8), accMat);
+      botVeil.rotation.x = -Math.PI * 0.35;
+      botVeil.position.set(0, -0.2, -0.4);
+      group.add(topVeil, botVeil);
+      makeCuteEyes(group, 0.2, 0.08, 0.34, 0.9);
+      break;
+    }
+    case 'luna_clione': {
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.28, 18, 16), bodyMat);
+      body.scale.set(0.7, 0.75, 1.55);
+      group.add(body);
+      [-1, 1].forEach(d => {
+        const wing = new THREE.Mesh(new THREE.SphereGeometry(0.38, 16, 12), accMat);
+        wing.scale.set(1.2, 0.08, 0.65);
+        wing.position.set(d * 0.42, 0.12, 0.05);
+        wing.rotation.z = d * 0.35;
+        group.add(wing);
+      });
+      makeCuteEyes(group, 0.16, 0.08, 0.35, 0.8);
+      break;
+    }
+    case 'planet_puffer': {
+      const sphere = new THREE.Mesh(new THREE.SphereGeometry(0.62, 24, 24), bodyMat);
+      group.add(sphere);
+      const miniRing = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.03, 8, 28), accMat);
+      miniRing.rotation.x = Math.PI * 0.45;
+      group.add(miniRing);
+      const tinyTail = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.35, 6), accMat);
+      tinyTail.rotation.x = -Math.PI * 0.5;
+      tinyTail.position.set(0, 0, -0.72);
+      group.add(tinyTail);
+      makeCuteEyes(group, 0.34, 0.14, 0.48, 1.1);
+      break;
+    }
+    case 'saturn_slug': {
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.45, 24, 20), bodyMat);
+      body.scale.set(0.85, 0.68, 1.55);
+      group.add(body);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.82, 0.055, 10, 36), accMat);
+      ring.rotation.x = Math.PI * 0.45;
+      ring.position.y = 0.28;
+      group.add(ring);
+      makeCuteEyes(group, 0.26, 0.16, 0.56, 0.95);
+      break;
+    }
+    case 'cosmo_turtle': {
+      const shell = new THREE.Mesh(new THREE.SphereGeometry(0.68, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.55), bodyMat);
+      shell.scale.set(0.95, 0.72, 1.2);
+      group.add(shell);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 16, 16), accMat);
+      head.position.set(0, 0.05, 0.85);
+      group.add(head);
+      [[-0.65, 0.45], [0.65, 0.45], [-0.55, -0.55], [0.55, -0.55]].forEach(([fx, fz]) => {
+        const flipper = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 10), accMat);
+        flipper.scale.set(1.1, 0.12, 0.55);
+        flipper.position.set(fx, -0.05, fz);
+        flipper.rotation.y = fx * -0.5;
+        group.add(flipper);
+      });
+      makeCuteEyes(group, 0.16, 0.12, 1.02, 0.8);
+      break;
+    }
+    case 'pulsar_tuna': {
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.48, 22, 18), bodyMat);
+      body.scale.set(0.75, 0.85, 1.85);
+      group.add(body);
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.55, 4), goldMat);
+      tail.rotation.x = -Math.PI * 0.5;
+      tail.scale.set(0.3, 1.3, 1);
+      tail.position.set(0, 0, -1.05);
+      group.add(tail);
+      const bolt = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), accMat);
+      bolt.position.set(0, 0.58, 0.1);
+      group.add(bolt);
+      makeCuteEyes(group, 0.25, 0.1, 0.65, 0.85);
+      break;
+    }
+    case 'stella_shark': {
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.52, 1.75, 18), bodyMat);
+      body.rotation.x = Math.PI * 0.5;
+      group.add(body);
+      const dorsal = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.72, 4), accMat);
+      dorsal.position.set(0, 0.55, 0.05);
+      dorsal.rotation.x = -0.25;
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.68, 4), accMat);
+      tail.rotation.x = -Math.PI * 0.35;
+      tail.position.set(0, 0.22, -1.05);
+      group.add(dorsal, tail);
+      makeCuteEyes(group, 0.28, 0.1, 0.68, 0.9);
+      break;
+    }
+    case 'astral_unicorn': {
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.46, 22, 18), bodyMat);
+      body.scale.set(0.78, 0.82, 1.65);
+      group.add(body);
+      const horn = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.78, 12), goldMat);
+      horn.position.set(0, 0.42, 0.78);
+      horn.rotation.x = 0.55;
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.38, 4), accMat);
+      tail.rotation.x = Math.PI * 0.5;
+      tail.scale.set(1.4, 1, 0.2);
+      tail.position.set(0, 0.05, -0.95);
+      group.add(horn, tail);
+      makeCuteEyes(group, 0.25, 0.12, 0.58, 0.95);
+      break;
+    }
+    case 'cetus_whale': {
+      const whaleBody = new THREE.Mesh(new THREE.SphereGeometry(0.78, 28, 22), bodyMat);
+      whaleBody.scale.set(0.85, 0.88, 1.55);
+      group.add(whaleBody);
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.55, 4), accMat);
+      tail.rotation.x = Math.PI * 0.5;
+      tail.scale.set(1.5, 1, 0.2);
+      tail.position.set(0, 0.08, -1.28);
+      group.add(tail);
+      for (let i = 0; i < 6; i++) {
+        const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), goldMat);
+        star.position.set((i % 2 === 0 ? 1 : -1) * 0.32, 0.68, 0.45 - i * 0.22);
+        group.add(star);
+      }
+      makeCuteEyes(group, 0.42, 0.12, 0.78, 1.0);
+      break;
+    }
+    case 'aurora_tetra': {
+      const body = new THREE.Mesh(new THREE.OctahedronGeometry(0.4, 1), bodyMat);
+      body.scale.set(0.65, 0.95, 1.35);
+      group.add(body);
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.6, 5), accMat);
+      tail.rotation.x = -Math.PI * 0.5;
+      tail.position.set(0, 0, -0.72);
+      group.add(tail);
+      makeCuteEyes(group, 0.2, 0.08, 0.35, 0.85);
+      break;
+    }
+    case 'star_shrimp': {
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0.25, 0.35),
+        new THREE.Vector3(0, 0.38, -0.05),
+        new THREE.Vector3(0, 0.02, -0.42),
+        new THREE.Vector3(0, -0.25, -0.15)
+      ]);
+      group.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 0.2, 12, false), bodyMat));
+      [-1, 1].forEach(d => {
+        const whisk = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.004, 0.85, 6), accMat);
+        whisk.rotation.x = Math.PI * 0.35;
+        whisk.rotation.z = d * 0.25;
+        whisk.position.set(d * 0.16, 0.45, 0.65);
+        group.add(whisk);
+      });
+      makeCuteEyes(group, 0.16, 0.32, 0.36, 0.75);
+      break;
+    }
+    case 'plasma_seahorse': {
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0.65, 0.12),
+        new THREE.Vector3(0, 0.25, -0.05),
+        new THREE.Vector3(0, -0.2, 0.12),
+        new THREE.Vector3(0, -0.55, -0.15),
+        new THREE.Vector3(0, -0.65, -0.42)
+      ]);
+      group.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 20, 0.18, 12, false), bodyMat));
+      const snout = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.1, 0.28, 10), bodyMat);
+      snout.rotation.x = Math.PI * 0.5;
+      snout.position.set(0, 0.65, 0.28);
+      const fin = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.35, 6), accMat);
+      fin.rotation.x = -0.4;
+      fin.position.set(0, 0.1, -0.22);
+      group.add(snout, fin);
+      makeCuteEyes(group, 0.16, 0.72, 0.18, 0.85);
+      break;
+    }
+    case 'prism_bubble': {
+      const bubble = new THREE.Mesh(new THREE.SphereGeometry(0.52, 24, 24), bodyMat);
+      group.add(bubble);
+      const crownRing = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.035, 8, 28), accMat);
+      crownRing.rotation.x = Math.PI * 0.5;
+      crownRing.position.y = 0.25;
+      group.add(crownRing);
+      makeCuteEyes(group, 0.26, 0.1, 0.42, 0.95);
+      break;
+    }
+    case 'neon_leaf': {
+      const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.45, 20, 16), bodyMat);
+      leaf.scale.set(0.45, 1.15, 1.45);
+      group.add(leaf);
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.02, 0.55, 8), accMat);
+      stem.rotation.x = Math.PI * 0.5;
+      stem.position.set(0, 0, -0.82);
+      group.add(stem);
+      makeCuteEyes(group, 0.16, 0.1, 0.48, 0.85);
+      break;
+    }
+    case 'aurora_manta': {
+      const center = new THREE.Mesh(new THREE.SphereGeometry(0.48, 22, 18), bodyMat);
+      center.scale.set(1.1, 0.32, 1.15);
+      group.add(center);
+      [-1, 1].forEach(d => {
+        const wing = new THREE.Mesh(new THREE.SphereGeometry(0.85, 20, 14), accMat);
+        wing.scale.set(1.35, 0.05, 0.68);
+        wing.position.set(d * 0.95, 0.04, -0.05);
+        wing.rotation.z = d * 0.12;
+        group.add(wing);
+      });
+      const whip = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.005, 1.25, 8), goldMat);
+      whip.rotation.x = Math.PI * 0.5;
+      whip.position.set(0, 0, -1.1);
+      group.add(whip);
+      makeCuteEyes(group, 0.38, 0.08, 0.35, 0.85);
+      break;
+    }
+    case 'crystal_angel': {
+      const diamond = new THREE.Mesh(new THREE.OctahedronGeometry(0.62, 1), bodyMat);
+      diamond.scale.set(0.35, 1.25, 1.05);
+      group.add(diamond);
+      const topFin = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.85, 6), accMat);
+      topFin.position.set(0, 0.65, -0.25);
+      topFin.rotation.x = 0.45;
+      const botFin = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.85, 6), accMat);
+      botFin.position.set(0, -0.65, -0.25);
+      botFin.rotation.x = Math.PI - 0.45;
+      group.add(topFin, botFin);
+      makeCuteEyes(group, 0.16, 0.1, 0.48, 0.9);
+      break;
+    }
+    case 'nebula_octopus': {
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.55, 24, 22), bodyMat);
+      head.position.y = 0.22;
+      group.add(head);
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const arm = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 12), accMat);
+        arm.scale.set(0.8, 1.8, 0.8);
+        arm.position.set(Math.cos(a) * 0.38, -0.22, Math.sin(a) * 0.38);
+        arm.rotation.z = -Math.cos(a) * 0.35;
+        arm.rotation.x = Math.sin(a) * 0.35;
+        group.add(arm);
+      }
+      makeCuteEyes(group, 0.25, 0.16, 0.48, 1.0);
+      break;
+    }
+    case 'solar_seadragon': {
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.12, 1.35, 14), bodyMat);
+      body.rotation.x = Math.PI * 0.45;
+      group.add(body);
+      for (let i = 0; i < 7; i++) {
+        const flare = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.45, 6), accMat);
+        flare.position.set((i % 2 === 0 ? 1 : -1) * 0.25, 0.12, 0.45 - i * 0.18);
+        flare.rotation.z = (i % 2 === 0 ? -1 : 1) * 0.9;
+        group.add(flare);
+      }
+      makeCuteEyes(group, 0.18, 0.16, 0.55, 0.9);
+      break;
+    }
+    case 'galaxy_oarfish': {
+      const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.48, 2.35), bodyMat);
+      group.add(ribbon);
+      for (let i = -4; i <= 4; i++) {
+        const crest = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.35, 6), accMat);
+        crest.position.set(0, 0.36, i * 0.22);
+        crest.rotation.x = -0.3;
+        group.add(crest);
+      }
+      makeCuteEyes(group, 0.12, 0.08, 1.05, 0.85);
+      break;
+    }
+    case 'prism_phoenix': {
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.45, 22, 18), bodyMat);
+      body.scale.set(0.75, 0.85, 1.35);
+      group.add(body);
+      [-1, 1].forEach(d => {
+        const wing = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.15, 6), accMat);
+        wing.position.set(d * 0.68, 0.22, 0.05);
+        wing.rotation.z = d * -1.05;
+        group.add(wing);
+      });
+      const plume = new THREE.Mesh(new THREE.ConeGeometry(0.32, 1.1, 8), goldMat);
+      plume.rotation.x = -Math.PI * 0.5;
+      plume.position.set(0, 0.08, -1.0);
+      group.add(plume);
+      makeCuteEyes(group, 0.24, 0.12, 0.45, 0.95);
+      break;
+    }
+    case 'aurora_dragon': {
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0.18, 0.95),
+        new THREE.Vector3(-0.32, 0.35, 0.35),
+        new THREE.Vector3(0.32, -0.05, -0.25),
+        new THREE.Vector3(-0.2, 0.22, -0.85)
+      ]);
+      group.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.25, 14, false), bodyMat));
+      const ribbonRing = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.045, 10, 36), accMat);
+      ribbonRing.position.set(0, 0.15, 0.0);
+      ribbonRing.rotation.y = 0.5;
+      group.add(ribbonRing);
+      makeCuteEyes(group, 0.22, 0.22, 0.95, 0.95);
+      break;
+    }
+    case 'abyss_glow': {
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.4, 20, 18), bodyMat);
+      body.scale.set(0.8, 0.85, 1.25);
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 14), accMat);
+      lamp.position.set(0, 0.55, 0.35);
+      group.add(body, lamp);
+      makeCuteEyes(group, 0.22, 0.1, 0.38, 0.9);
+      break;
+    }
+    case 'void_drake': {
+      const body = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.25, 10), bodyMat);
+      body.rotation.x = Math.PI * 0.5;
+      const fin = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.04, 8, 24), accMat);
+      fin.rotation.x = Math.PI * 0.5;
+      group.add(body, fin);
+      makeCuteEyes(group, 0.2, 0.08, 0.45, 0.85);
+      break;
+    }
+    case 'darkmatter_jelly': {
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(0.58, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.6), bodyMat);
+      dome.position.y = 0.2;
+      const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), accMat);
+      core.position.y = 0.15;
+      group.add(dome, core);
+      makeCuteEyes(group, 0.22, 0.22, 0.48, 0.85);
+      break;
+    }
+    case 'gravity_crab': {
+      const shell = new THREE.Mesh(new THREE.SphereGeometry(0.48, 20, 16), bodyMat);
+      shell.scale.set(1.3, 0.65, 0.95);
+      group.add(shell);
+      [-1, 1].forEach(d => {
+        const claw = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 14), accMat);
+        claw.position.set(d * 0.68, 0.15, 0.35);
+        group.add(claw);
+      });
+      makeCuteEyes(group, 0.24, 0.25, 0.35, 0.85);
+      break;
+    }
+    case 'eclipse_ray': {
+      const disc = new THREE.Mesh(new THREE.SphereGeometry(0.58, 22, 16), bodyMat);
+      disc.scale.set(1.35, 0.22, 1.15);
+      const corona = new THREE.Mesh(new THREE.TorusGeometry(0.76, 0.04, 10, 32), accMat);
+      corona.rotation.x = Math.PI * 0.5;
+      group.add(disc, corona);
+      makeCuteEyes(group, 0.35, 0.08, 0.42, 0.85);
+      break;
+    }
+    case 'quasar_eel': {
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0.1, 0.85),
+        new THREE.Vector3(0.25, 0.2, 0.25),
+        new THREE.Vector3(-0.25, -0.1, -0.35),
+        new THREE.Vector3(0.15, 0.05, -0.95)
+      ]);
+      group.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 22, 0.17, 12, false), bodyMat));
+      const tip = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), accMat);
+      tip.position.set(0.15, 0.05, -0.95);
+      group.add(tip);
+      makeCuteEyes(group, 0.16, 0.14, 0.82, 0.85);
+      break;
+    }
+    case 'pulsar_core': {
+      const outer = new THREE.Mesh(new THREE.OctahedronGeometry(0.54, 1), bodyMat);
+      const inner = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 16), accMat);
+      group.add(outer, inner);
+      makeCuteEyes(group, 0.22, 0.08, 0.44, 0.9);
+      break;
+    }
+    case 'blackhole_angler': {
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.62, 24, 20), bodyMat);
+      body.scale.set(0.95, 0.88, 1.15);
+      group.add(body);
+      const bhRing = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.045, 10, 28), accMat);
+      bhRing.position.set(0, 0.85, 0.55);
+      bhRing.rotation.x = 0.4;
+      const bhCore = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 16), new THREE.MeshBasicMaterial({ color: 0x050510 }));
+      bhCore.position.set(0, 0.85, 0.55);
+      group.add(bhRing, bhCore);
+      makeCuteEyes(group, 0.34, 0.16, 0.52, 1.05);
+      break;
+    }
+    case 'supernova_manta': {
+      const center = new THREE.Mesh(new THREE.SphereGeometry(0.52, 22, 18), bodyMat);
+      center.scale.set(1.15, 0.35, 1.2);
+      group.add(center);
+      [-1, 1].forEach(d => {
+        const wing = new THREE.Mesh(new THREE.ConeGeometry(0.52, 1.25, 6), accMat);
+        wing.position.set(d * 0.88, 0.12, -0.05);
+        wing.rotation.z = d * -1.15;
+        group.add(wing);
+      });
+      makeCuteEyes(group, 0.38, 0.08, 0.38, 0.9);
+      break;
+    }
+    case 'galaxy_dragon': {
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0.15, 0.95),
+        new THREE.Vector3(0.35, 0.32, 0.35),
+        new THREE.Vector3(-0.32, -0.1, -0.25),
+        new THREE.Vector3(0.22, 0.18, -0.85)
+      ]);
+      group.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.26, 14, false), bodyMat));
+      [-1, 1].forEach(d => {
+        const horn = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.55, 8), goldMat);
+        horn.position.set(d * 0.16, 0.48, 0.85);
+        horn.rotation.z = d * -0.35;
+        horn.rotation.x = -0.35;
+        group.add(horn);
+      });
+      const halo = new THREE.Mesh(new THREE.TorusGeometry(0.65, 0.03, 8, 32), accMat);
+      halo.position.set(0, 0.1, -0.1);
+      halo.rotation.x = 0.6;
+      group.add(halo);
+      makeCuteEyes(group, 0.22, 0.22, 0.96, 0.95);
+      break;
+    }
+    case 'chronos_fish': {
+      const body = new THREE.Mesh(new THREE.OctahedronGeometry(0.52, 2), bodyMat);
+      body.scale.set(0.75, 0.95, 1.25);
+      group.add(body);
+      const hourGlass1 = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.65, 16, 1, true), accMat);
+      hourGlass1.rotation.x = Math.PI * 0.5;
+      hourGlass1.position.z = 0.28;
+      const hourGlass2 = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.65, 16, 1, true), goldMat);
+      hourGlass2.rotation.x = -Math.PI * 0.5;
+      hourGlass2.position.z = -0.28;
+      group.add(hourGlass1, hourGlass2);
+      makeCuteEyes(group, 0.24, 0.1, 0.46, 0.95);
+      break;
+    }
+    case 'astraea_goddess':
+    default: {
+      const core = new THREE.Mesh(new THREE.SphereGeometry(0.55, 24, 20), bodyMat);
+      core.scale.set(0.8, 0.9, 1.45);
+      group.add(core);
+      const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.22, 0.28, 8, 1, true), goldMat);
+      crown.position.set(0, 0.55, 0.45);
+      const backHalo = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.045, 10, 40), goldMat);
+      backHalo.position.set(0, 0.25, -0.35);
+      group.add(crown, backHalo);
+      [-1, 1].forEach(d => {
+        const wing = new THREE.Mesh(new THREE.SphereGeometry(0.75, 18, 12), accMat);
+        wing.scale.set(1.25, 0.06, 0.55);
+        wing.position.set(d * 0.78, 0.25, 0.05);
+        wing.rotation.z = d * 0.28;
+        group.add(wing);
+      });
+      makeCuteEyes(group, 0.26, 0.14, 0.58, 1.0);
+      break;
+    }
+  }
+
+  const auraCount = isHighTier ? 12 : 6;
+  const starGeo = new THREE.OctahedronGeometry(isHighTier ? 0.075 : 0.055, 0);
+  for (let i = 0; i < auraCount; i++) {
+    const st = new THREE.Mesh(starGeo, i % 2 === 0 ? goldMat : accMat);
+    const a = (i / auraCount) * Math.PI * 2;
+    const rad = 0.95 + (i % 2) * 0.25;
+    st.position.set(Math.cos(a) * rad, Math.sin(a * 2) * 0.35, Math.sin(a) * rad);
+    group.add(st);
+  }
+
+  return group;
+}
+
+// ==========================================
+// 5. 単一WebGLレンダラー（星海・惑星・流れ星・アクアリウム）
+// ==========================================
+const canvas = document.getElementById('game-canvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'default' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.25;
+
+canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); }, false);
+canvas.addEventListener('webglcontextrestored', () => {
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.render(scene, camera);
+}, false);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x04071a, 0.016);
+
+const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 260);
+camera.position.set(0, 7.5, 11.5);
+camera.lookAt(0, 0, -1);
+
+const ambLight = new THREE.AmbientLight(0x9ec5ff, 1.35);
+scene.add(ambLight);
+const dirLight = new THREE.DirectionalLight(0xffffff, 1.8);
+dirLight.position.set(8, 16, 10);
+scene.add(dirLight);
+const pinkLight = new THREE.PointLight(0xe879f9, 2.5, 40);
+pinkLight.position.set(-7, 6, -5);
+scene.add(pinkLight);
+const cyanLight = new THREE.PointLight(0x22d3ee, 2.2, 35);
+cyanLight.position.set(7, 4, -8);
+scene.add(cyanLight);
+
+const starCount = 1500;
+const starPositions = new Float32Array(starCount * 3);
+for (let i = 0; i < starCount * 3; i += 3) {
+  starPositions[i] = (Math.random() - 0.5) * 120;
+  starPositions[i + 1] = Math.random() * 55 - 8;
+  starPositions[i + 2] = (Math.random() - 0.5) * 120;
+}
+const starGeo = new THREE.BufferGeometry();
+starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+const starMat = new THREE.PointsMaterial({ color: 0xe0f2fe, size: 0.28, transparent: true, opacity: 0.9 });
+const starField = new THREE.Points(starGeo, starMat);
+scene.add(starField);
+
+const planets = [];
+const saturnGroup = new THREE.Group();
+const saturnBody = new THREE.Mesh(
+  new THREE.SphereGeometry(4.2, 32, 32),
+  new THREE.MeshPhysicalMaterial({ color: 0xf59e0b, emissive: 0x78350f, emissiveIntensity: 0.35, roughness: 0.4, metalness: 0.15 })
+);
+const saturnBand = new THREE.Mesh(
+  new THREE.TorusGeometry(4.22, 0.22, 10, 40),
+  new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.45 })
+);
+saturnBand.rotation.x = Math.PI * 0.5;
+const saturnRing = new THREE.Mesh(
+  new THREE.RingGeometry(5.6, 8.2, 64),
+  new THREE.MeshBasicMaterial({ color: 0xfde68a, side: THREE.DoubleSide, transparent: true, opacity: 0.52 })
+);
+saturnRing.rotation.x = Math.PI * 0.5;
+saturnGroup.add(saturnBody, saturnBand, saturnRing);
+saturnGroup.position.set(-16, 11, -38);
+saturnGroup.rotation.set(0.38, 0.2, -0.32);
+scene.add(saturnGroup);
+planets.push({ mesh: saturnGroup, rotSpeed: 0.06, floatAmp: 0.35, baseY: 11, phase: 0 });
+
+const bluePlanet = new THREE.Mesh(
+  new THREE.SphereGeometry(3.0, 28, 28),
+  new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, emissive: 0x312e81, emissiveIntensity: 0.45, roughness: 0.25, metalness: 0.3, clearcoat: 0.6 })
+);
+bluePlanet.position.set(17, 13, -42);
+scene.add(bluePlanet);
+planets.push({ mesh: bluePlanet, rotSpeed: -0.09, floatAmp: 0.45, baseY: 13, phase: 1.7 });
+
+const rosePlanet = new THREE.Mesh(
+  new THREE.SphereGeometry(1.45, 24, 24),
+  new THREE.MeshPhysicalMaterial({ color: 0xf472b6, emissive: 0x831843, emissiveIntensity: 0.4, roughness: 0.35 })
+);
+rosePlanet.position.set(12, 5.5, -24);
+scene.add(rosePlanet);
+planets.push({ mesh: rosePlanet, rotSpeed: 0.14, floatAmp: 0.25, baseY: 5.5, phase: 3.1 });
+
+const shootingStarGroup = new THREE.Group();
+const meteorHead = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 12), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+const meteorTail = new THREE.Mesh(new THREE.ConeGeometry(0.14, 3.8, 10), new THREE.MeshBasicMaterial({ color: 0x7ee8ff, transparent: true, opacity: 0.72 }));
+meteorTail.rotation.x = Math.PI * 0.5;
+meteorTail.position.z = -1.9;
+shootingStarGroup.add(meteorHead, meteorTail);
+shootingStarGroup.visible = false;
+scene.add(shootingStarGroup);
+
+let meteorActive = false;
+let meteorCooldown = 2.0;
+let meteorVel = new THREE.Vector3();
+
+function spawnShootingStar() {
+  meteorActive = true;
+  shootingStarGroup.visible = true;
+  const startX = (Math.random() - 0.3) * 28 + 6;
+  const startY = 10 + Math.random() * 8;
+  const startZ = -18 - Math.random() * 18;
+  shootingStarGroup.position.set(startX, startY, startZ);
+  const dir = new THREE.Vector3(-0.85, -0.45, 0.25).normalize();
+  meteorVel.copy(dir).multiplyScalar(isFeverActive ? 36 : 28);
+  shootingStarGroup.lookAt(shootingStarGroup.position.clone().add(dir));
+}
+
+const seaGeo = new THREE.PlaneGeometry(70, 70, 32, 32);
+const seaMat = new THREE.MeshPhysicalMaterial({
+  color: 0x0b1644, emissive: 0x1e1b4b, emissiveIntensity: 0.65,
+  roughness: 0.14, metalness: 0.82, clearcoat: 0.7, transparent: true, opacity: 0.86
+});
+const seaMesh = new THREE.Mesh(seaGeo, seaMat);
+seaMesh.rotation.x = -Math.PI * 0.5;
+scene.add(seaMesh);
+
+const pondRing = new THREE.Mesh(
+  new THREE.RingGeometry(4.2, 4.45, 48),
+  new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.55 })
+);
+pondRing.rotation.x = -Math.PI * 0.5;
+pondRing.position.set(0, 0.03, -1);
+scene.add(pondRing);
+
+function applyAreaTheme(areaId) {
+  const area = AREAS[areaId] || AREAS[0];
+  scene.fog.color.setHex(area.fogColor);
+  seaMat.color.setHex(area.seaColor);
+  seaMat.emissive.setHex(area.seaEmissive);
+  pondRing.material.color.setHex(area.ringColor);
+}
+applyAreaTheme(saveData.currentArea);
+
+// 星海アクアリウム：釣れた宇宙生物を星海で泳がせる
+const aquariumGroup = new THREE.Group();
+scene.add(aquariumGroup);
+let aquariumSwimmers = [];
+
+function rebuildAquariumSwimmers() {
+  while (aquariumGroup.children.length > 0) {
+    aquariumGroup.remove(aquariumGroup.children[0]);
+  }
+  aquariumSwimmers = [];
+
+  const caughtIds = Object.keys(saveData.caught).map(Number);
+  if (caughtIds.length === 0) return;
+
+  const rarOrder = { UR: 4, SR: 3, R: 2, N: 1 };
+  const sorted = caughtIds
+    .map(id => FISH_DB.find(f => f.id === id))
+    .filter(Boolean)
+    .sort((a, b) => (rarOrder[b.rar] - rarOrder[a.rar]) || (b.id - a.id))
+    .slice(0, 10);
+
+  sorted.forEach((fish, idx) => {
+    const mesh = createSpaceFishMesh(fish);
+    const tierScale = fish.rar === 'UR' ? 0.85 : fish.rar === 'SR' ? 0.65 : fish.rar === 'R' ? 0.52 : 0.42;
+    mesh.scale.setScalar(tierScale);
+    aquariumGroup.add(mesh);
+
+    aquariumSwimmers.push({
+      mesh,
+      radiusX: 5.5 + (idx % 4) * 2.2,
+      radiusZ: 4.5 + (idx % 3) * 1.8,
+      baseY: 0.45 + (idx % 3) * 0.55,
+      speed: (0.18 + (idx % 3) * 0.06) * (idx % 2 === 0 ? 1 : -1),
+      phase: idx * 1.15
+    });
+  });
+}
+rebuildAquariumSwimmers();
+
+const floatGroup = new THREE.Group();
+const floatSphere = new THREE.Mesh(
+  new THREE.SphereGeometry(0.32, 20, 20),
+  new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 0.85, roughness: 0.15, clearcoat: 1.0 })
+);
+const floatRing = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.04, 10, 32), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+floatRing.rotation.x = Math.PI * 0.5;
+floatGroup.add(floatSphere, floatRing);
+floatGroup.visible = false;
+floatGroup.position.set(0, 0.1, -1);
+scene.add(floatGroup);
+
+const lineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 2.2, 7.5), new THREE.Vector3(0, 0.2, -1)]);
+const lineMat = new THREE.LineBasicMaterial({ color: 0x7ee8ff, transparent: true, opacity: 0.78 });
+const fishingLine = new THREE.Line(lineGeo, lineMat);
+fishingLine.visible = false;
+scene.add(fishingLine);
+
+const shadowFish = new THREE.Mesh(new THREE.SphereGeometry(0.45, 16, 12), new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: 0.45 }));
+shadowFish.scale.set(0.6, 0.2, 1.8);
+shadowFish.position.set(3, -0.25, -3);
+shadowFish.visible = false;
+scene.add(shadowFish);
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ==========================================
+// 6. 単一WebGL内・3D魚ビューワー管理
+// ==========================================
+let showcaseFishMesh = null;
+let showcaseHaloRing = null;
+let viewerTargetStageId = null;
+let isViewerDragging = false;
+let prevDragX = 0, prevDragY = 0;
+
+function clearShowcaseFish() {
+  if (showcaseFishMesh) {
+    scene.remove(showcaseFishMesh);
+    showcaseFishMesh = null;
+  }
+  if (showcaseHaloRing) {
+    scene.remove(showcaseHaloRing);
+    showcaseHaloRing = null;
+  }
+  viewerTargetStageId = null;
+}
+
+function showFishInMain3D(fish, stageElementId) {
+  clearShowcaseFish();
+  viewerTargetStageId = stageElementId;
+
+  showcaseFishMesh = createSpaceFishMesh(fish);
+  showcaseFishMesh.rotation.set(0.25, 0.5, 0);
+  scene.add(showcaseFishMesh);
+
+  showcaseHaloRing = new THREE.Mesh(
+    new THREE.TorusGeometry(1.15, 0.04, 12, 48),
+    new THREE.MeshBasicMaterial({ color: fish.accent, transparent: true, opacity: 0.85 })
+  );
+  scene.add(showcaseHaloRing);
+  syncShowcasePosition();
+}
+
+function syncShowcasePosition() {
+  if (!showcaseFishMesh || !viewerTargetStageId) return;
+  const el = document.getElementById(viewerTargetStageId);
+  if (!el) return;
+  const rect = el.getBoundingClientRect();
+  if (rect.width === 0 || rect.height === 0) return;
+
+  const isZukan = viewerTargetStageId === 'zukan-3d-stage';
+  const dist = isZukan ? 4.2 : 3.8;
+
+  const vFov = THREE.MathUtils.degToRad(camera.fov);
+  const viewHeight = 2 * Math.tan(vFov * 0.5) * dist;
+  const viewWidth = viewHeight * camera.aspect;
+
+  const centerX = rect.left + rect.width * 0.5;
+  const centerY = rect.top + rect.height * 0.5;
+
+  const normX = (centerX / window.innerWidth) - 0.5;
+  const normY = 0.5 - (centerY / window.innerHeight);
+
+  const localX = normX * viewWidth;
+  const localY = normY * viewHeight;
+
+  camera.updateMatrixWorld();
+  const worldPos = new THREE.Vector3(localX, localY, -dist).applyMatrix4(camera.matrixWorld);
+
+  showcaseFishMesh.position.copy(worldPos);
+  const scaleFactor = isZukan ? 0.78 : 1.05;
+  showcaseFishMesh.scale.setScalar(scaleFactor);
+
+  if (showcaseHaloRing) {
+    showcaseHaloRing.position.copy(worldPos);
+    showcaseHaloRing.scale.setScalar(scaleFactor);
+    showcaseHaloRing.lookAt(camera.position);
+  }
+}
+
+function bindStageDrag(stageId) {
+  const el = document.getElementById(stageId);
+  el.addEventListener('pointerdown', (e) => {
+    isViewerDragging = true;
+    prevDragX = e.clientX;
+    prevDragY = e.clientY;
+  });
+}
+bindStageDrag('catch-3d-stage');
+bindStageDrag('zukan-3d-stage');
+
+window.addEventListener('pointermove', (e) => {
+  if (!isViewerDragging || !showcaseFishMesh) return;
+  showcaseFishMesh.rotation.y += (e.clientX - prevDragX) * 0.025;
+  showcaseFishMesh.rotation.x += (e.clientY - prevDragY) * 0.025;
+  prevDragX = e.clientX;
+  prevDragY = e.clientY;
+});
+window.addEventListener('pointerup', () => { isViewerDragging = false; });
+window.addEventListener('pointercancel', () => { isViewerDragging = false; });
+
+// ==========================================
+// 7. エリア別抽選・釣りロジック＆フィーバー＆UI更新
+// ==========================================
+const banner = document.getElementById('status-banner');
+const feverBanner = document.getElementById('fever-banner');
+const actionBtn = document.getElementById('action-btn');
+const battlePanel = document.getElementById('battle-panel');
+const tensionBar = document.getElementById('tension-bar');
+const progressBar = document.getElementById('progress-bar');
+
+const TOTAL_FISH = FISH_DB.length; // 36
+
+function getRankTitle(count) {
+  if (count >= 36) return '創世の星海神';
+  if (count >= 28) return '銀河の釣聖';
+  if (count >= 18) return '星雲ハンター';
+  if (count >= 9) return '一人前の星釣り人';
+  return '見習い星釣り人';
+}
+
+function updateHud() {
+  document.getElementById('dust-val').textContent = saveData.dust.toLocaleString();
+  document.getElementById('shop-dust-val').textContent = saveData.dust.toLocaleString();
+  const count = Object.keys(saveData.caught).length;
+  document.getElementById('zukan-count').textContent = count;
+  document.getElementById('zukan-modal-progress').textContent = `${count}/${TOTAL_FISH}`;
+  document.getElementById('rank-title').textContent = getRankTitle(count);
+
+  const feverBox = document.getElementById('fever-box');
+  const feverFill = document.getElementById('fever-fill');
+  const feverText = document.getElementById('fever-text');
+  if (isFeverActive) {
+    feverBox.classList.add('fever-active-glow');
+    feverBanner.style.display = 'block';
+    const pct = Math.max(0, Math.round((feverTimeLeft / 20) * 100));
+    feverFill.style.width = `${pct}%`;
+    feverText.textContent = `🔥 FEVER 残り ${Math.ceil(feverTimeLeft)}秒`;
+  } else {
+    feverBox.classList.remove('fever-active-glow');
+    feverBanner.style.display = 'none';
+    feverFill.style.width = `${Math.min(100, feverGauge)}%`;
+    feverText.textContent = `🌠 流星ゲージ ${Math.round(feverGauge)}%`;
+  }
+}
+updateHud();
+
+function startFeverMode() {
+  isFeverActive = true;
+  feverTimeLeft = 20;
+  feverGauge = 100;
+  sfxFeverStart();
+  startBgmLoop();
+  spawnShootingStar();
+  updateHud();
+}
+
+function chooseRandomFish() {
+  const area = AREAS[saveData.currentArea] || AREAS[0];
+  const boost = (saveData.lureLv - 1) * 3.5;
+
+  // 82%は現在の星海エリアの固有魚、18%は他エリアの魚も少し混ざる（全エリアコンプしやすく）
+  let areaPool = FISH_DB.filter(f => f.area === saveData.currentArea);
+  if (Math.random() < 0.18) {
+    areaPool = FISH_DB;
+  }
+
+  if (isFeverActive) {
+    const wUR = Math.min(38, 16 + area.bonusUR + boost * 0.6);
+    const wSR = Math.min(46, 36 + area.bonusSR + boost * 0.7);
+    const wR  = Math.max(18, 100 - (wUR + wSR));
+    const roll = Math.random() * (wR + wSR + wUR);
+    let targetRar = 'R';
+    if (roll < wUR) targetRar = 'UR';
+    else if (roll < wUR + wSR) targetRar = 'SR';
+    let candidates = areaPool.filter(f => f.rar === targetRar);
+    if (candidates.length === 0) candidates = FISH_DB.filter(f => f.rar === targetRar);
+    return candidates[Math.floor(Math.random() * candidates.length)];
+  }
+
+  const wUR = Math.min(28, 4 + area.bonusUR + boost * 0.5);
+  const wSR = Math.min(36, 12 + area.bonusSR + boost * 0.8);
+  const wR  = Math.min(45, 28 + area.bonusR + boost * 0.5);
+  const wN  = Math.max(10, 100 - (wUR + wSR + wR));
+
+  const roll = Math.random() * (wN + wR + wSR + wUR);
+  let targetRar = 'N';
+  if (roll < wUR) targetRar = 'UR';
+  else if (roll < wUR + wSR) targetRar = 'SR';
+  else if (roll < wUR + wSR + wR) targetRar = 'R';
+
+  let candidates = areaPool.filter(f => f.rar === targetRar);
+  if (candidates.length === 0) candidates = FISH_DB.filter(f => f.rar === targetRar);
+  return candidates[Math.floor(Math.random() * candidates.length)];
+}
+
+function setState(newState) {
+  gameState = newState;
+  banner.classList.remove('hit-alert');
+
+  if (newState === 'IDLE') {
+    floatGroup.visible = false;
+    fishingLine.visible = false;
+    shadowFish.visible = false;
+    battlePanel.style.display = 'none';
+    clearShowcaseFish();
+    const curArea = AREAS[saveData.currentArea] || AREAS[0];
+    banner.textContent = `${curArea.name}：下のボタンでウキを投げよう！`;
+    actionBtn.textContent = '🎣 キャスト（ウキを投げる）';
+  }
+  else if (newState === 'WAITING') {
+    sfxCast();
+    clearShowcaseFish();
+    floatGroup.visible = true;
+    floatGroup.position.set(0, 0.1, -1);
+    floatSphere.material.color.setHex(0x38bdf8);
+    floatSphere.material.emissive.setHex(0x38bdf8);
+    fishingLine.visible = true;
+    shadowFish.visible = true;
+    shadowFish.position.set((Math.random() - 0.5) * 6, -0.25, -4.5);
+    stateTimer = isFeverActive ? (0.9 + Math.random() * 1.1) : (1.8 + Math.random() * 2.4);
+    banner.textContent = '星影が近づいている… ウキが沈んだらタップ！';
+    actionBtn.textContent = '⏳ 魚影を待っています…';
+  }
+  else if (newState === 'BITE') {
+    sfxBite();
+    floatSphere.material.color.setHex(0xff2a6d);
+    floatSphere.material.emissive.setHex(0xff2a6d);
+    floatGroup.position.y = -0.25;
+    stateTimer = 1.75;
+    banner.textContent = '‼️ HIT!! 今すぐタップしてフッキング！';
+    banner.classList.add('hit-alert');
+    actionBtn.textContent = '⚡ フッキング！！（タップ）';
+  }
+  else if (newState === 'BATTLE') {
+    currentFish = chooseRandomFish();
+    tension = 35;
+    progress = 30;
+    isHolding = false;
+    fishPullBurst = 0;
+    battlePanel.style.display = 'flex';
+    banner.textContent = `宇宙生物と格闘中！（レア度：${currentFish.rar}気配）`;
+    actionBtn.textContent = '🔥 長押しでリールを巻く！';
+  }
+}
+
+function handleActionDown(e) {
+  e.preventDefault();
+  initAudio();
+  if (gameState === 'IDLE') {
+    setState('WAITING');
+  } else if (gameState === 'WAITING') {
+    sfxFail();
+    banner.textContent = '早すぎた！星魚が驚いて逃げてしまった…';
+    setTimeout(() => { if (gameState === 'WAITING') setState('IDLE'); }, 900);
+  } else if (gameState === 'BITE') {
+    setState('BATTLE');
+  } else if (gameState === 'BATTLE') {
+    isHolding = true;
+    actionBtn.classList.add('holding');
+  }
+}
+function handleActionUp(e) {
+  if (e) e.preventDefault();
+  isHolding = false;
+  actionBtn.classList.remove('holding');
+}
+
+actionBtn.addEventListener('pointerdown', handleActionDown);
+window.addEventListener('pointerup', handleActionUp);
+window.addEventListener('pointercancel', handleActionUp);
+
+function onCatchSuccess() {
+  const fish = currentFish;
+  sfxCatch(fish.rar);
+
+  const sizeMult = 0.8 + Math.random() * 0.48;
+  const size = Math.round(fish.baseSize * sizeMult * 10) / 10;
+  const isNew = !saveData.caught[fish.id];
+  let isRecord = false;
+
+  if (isNew) {
+    saveData.caught[fish.id] = { count: 1, maxSize: size };
+  } else {
+    saveData.caught[fish.id].count++;
+    if (size > saveData.caught[fish.id].maxSize) {
+      saveData.caught[fish.id].maxSize = size;
+      isRecord = true;
+    }
+  }
+
+  const rewardEarned = fish.reward * (isFeverActive ? 2 : 1);
+  saveData.dust += rewardEarned;
+  writeSave();
+
+  rebuildAquariumSwimmers();
+
+  if (!isFeverActive) {
+    const gain = fish.rar === 'UR' ? 50 : fish.rar === 'SR' ? 40 : fish.rar === 'R' ? 32 : 25;
+    feverGauge += gain;
+    if (feverGauge >= 100) {
+      startFeverMode();
+    }
+  }
+  updateHud();
+
+  const rarEl = document.getElementById('res-rarity');
+  rarEl.textContent = fish.rar;
+  rarEl.className = `rarity-badge rar-${fish.rar}`;
+  document.getElementById('res-name').textContent = fish.name;
+  document.getElementById('res-new').style.display = isNew ? 'inline-block' : 'none';
+  document.getElementById('res-rec').style.display = (!isNew && isRecord) ? 'inline-block' : 'none';
+  document.getElementById('res-size').textContent = `サイズ: ${size} cm ／ ✨ +${rewardEarned}${isFeverActive ? ' (2倍!)' : ''}`;
+  document.getElementById('res-desc').textContent = fish.desc;
+
+  setState('RESULT');
+  battlePanel.style.display = 'none';
+  banner.textContent = `✨ ${fish.name} を釣り上げた！`;
+
+  document.getElementById('result-modal').classList.add('open');
+  showFishInMain3D(fish, 'catch-3d-stage');
+}
+
+document.getElementById('res-close-btn').addEventListener('click', () => {
+  closeModal('result-modal');
+});
+
+// ==========================================
+// 8. 宇宙図鑑（全36種）＆ エリア選択 ＆ 装備強化
+// ==========================================
+let currentFilter = 'ALL';
+let selectedZukanId = 1;
+
+function getFilteredFishList() {
+  if (currentFilter === 'AREA0') return FISH_DB.filter(f => f.area === 0);
+  if (currentFilter === 'AREA1') return FISH_DB.filter(f => f.area === 1);
+  if (currentFilter === 'AREA2') return FISH_DB.filter(f => f.area === 2);
+  if (currentFilter === 'UR') return FISH_DB.filter(f => f.rar === 'UR');
+  return FISH_DB;
+}
+
+function renderZukan() {
+  const grid = document.getElementById('zukan-grid');
+  grid.innerHTML = '';
+  const list = getFilteredFishList();
+
+  list.forEach(fish => {
+    const rec = saveData.caught[fish.id];
+    const cell = document.createElement('div');
+    cell.className = 'zukan-cell' + (rec ? '' : ' unknown') + (selectedZukanId === fish.id ? ' selected' : '');
+    cell.innerHTML = `
+      <span class="cell-no">No.${String(fish.id).padStart(2, '0')}</span>
+      <div class="cell-icon">${rec ? fish.icon : '❓'}</div>
+      <div class="cell-name">${rec ? fish.name : '？？？'}</div>
+    `;
+    cell.addEventListener('click', () => {
+      selectedZukanId = fish.id;
+      renderZukan();
+      showZukanDetail(fish);
+    });
+    grid.appendChild(cell);
+  });
+}
+
+function showZukanDetail(fish) {
+  const rec = saveData.caught[fish.id];
+  const info = document.getElementById('zukan-info');
+  const stage = document.getElementById('zukan-3d-stage');
+  const areaLabel = AREAS[fish.area] ? AREAS[fish.area].name : '';
+
+  if (!rec) {
+    clearShowcaseFish();
+    stage.textContent = '❓';
+    info.innerHTML = `
+      <div class="rarity-badge rar-${fish.rar}">${fish.rar}</div>
+      <div style="font-weight:bold; font-size:13.5px;">No.${String(fish.id).padStart(2, '0')} 未発見の宇宙生物</div>
+      <div style="color:#7ee8ff; font-size:11px; margin-top:2px;">生息域：${areaLabel}</div>
+      <div style="color:#94a3b8; font-size:11px; margin-top:3px;">捕獲済みの生物をタップすると3Dモデルを表示できます！</div>
+    `;
+    return;
+  }
+
+  stage.textContent = '';
+  showFishInMain3D(fish, 'zukan-3d-stage');
+  info.innerHTML = `
+    <div style="display:flex; align-items:center; gap:6px; margin-bottom:2px;">
+      <span class="rarity-badge rar-${fish.rar}" style="margin:0;">${fish.rar}</span>
+      <span style="font-weight:bold; font-size:13px; color:#fff;">${fish.name}</span>
+    </div>
+    <div style="color:#7ee8ff; font-size:11px; margin-bottom:3px;">${areaLabel} ／ 最大: ${rec.maxSize}cm ／ ${rec.count}匹</div>
+    <div style="color:#cbd5e1; font-size:11px; line-height:1.35;">${fish.desc}</div>
+  `;
+}
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentFilter = btn.dataset.filter;
+    renderZukan();
+  });
+});
+
+document.getElementById('open-zukan-btn').addEventListener('click', () => {
+  initAudio();
+  document.getElementById('result-modal').classList.remove('open');
+
+  const caughtIds = Object.keys(saveData.caught).map(Number);
+  if (currentFish && saveData.caught[currentFish.id]) {
+    selectedZukanId = currentFish.id;
+  } else if (!saveData.caught[selectedZukanId] && caughtIds.length > 0) {
+    selectedZukanId = caughtIds[0];
+  }
+
+  renderZukan();
+  const target = FISH_DB.find(f => f.id === selectedZukanId) || FISH_DB[0];
+  document.getElementById('zukan-modal').classList.add('open');
+  showZukanDetail(target);
+});
+
+function renderAreas() {
+  const list = document.getElementById('area-list');
+  list.innerHTML = '';
+
+  AREAS.forEach(area => {
+    const unlocked = saveData.unlockedAreas.includes(area.id);
+    const isCurrent = saveData.currentArea === area.id;
+    const canUnlock = !unlocked && saveData.dust >= area.cost;
+
+    const areaFish = FISH_DB.filter(f => f.area === area.id);
+    const caughtInArea = areaFish.filter(f => saveData.caught[f.id]).length;
+
+    const div = document.createElement('div');
+    div.className = 'shop-item' + (isCurrent ? ' active-area' : '');
+    div.innerHTML = `
+      <div class="shop-item-info">
+        <h4>${area.name} <span style="font-size:11px; color:#7ee8ff;">(${caughtInArea}/${areaFish.length}種)</span> ${isCurrent ? '【滞在中】' : ''}</h4>
+        <p>${area.desc}</p>
+      </div>
+      <button class="buy-btn ${isCurrent ? 'selected-btn' : ''}" ${(!unlocked && !canUnlock) || isCurrent ? 'disabled' : ''}>
+        ${isCurrent ? '滞在中の宙域' : unlocked ? 'ワープする' : `✨ ${area.cost} 解放`}
+      </button>
+    `;
+
+    const btn = div.querySelector('.buy-btn');
+    if (!btn.disabled) {
+      btn.addEventListener('click', () => {
+        if (!unlocked) {
+          saveData.dust -= area.cost;
+          saveData.unlockedAreas.push(area.id);
+        }
+        saveData.currentArea = area.id;
+        writeSave();
+        applyAreaTheme(area.id);
+        updateHud();
+        sfxCatch('SR');
+        renderAreas();
+      });
+    }
+    list.appendChild(div);
+  });
+}
+
+document.getElementById('open-area-btn').addEventListener('click', () => {
+  initAudio();
+  renderAreas();
+  document.getElementById('area-modal').classList.add('open');
+});
+
+function renderShop() {
+  updateHud();
+  const list = document.getElementById('shop-list');
+  const items = [
+    {
+      key: 'rodLv',
+      title: `🎣 スターロッド強化 (Lv.${saveData.rodLv})`,
+      desc: `リール巻き上げパワー +${(saveData.rodLv - 1) * 18}%（大物を引き上げやすくなる）`,
+      cost: saveData.rodLv * 60,
+      max: 15
+    },
+    {
+      key: 'lineLv',
+      title: `🧵 ギャラクシーライン強化 (Lv.${saveData.lineLv})`,
+      desc: `糸の耐久性 +${(saveData.lineLv - 1) * 16}%（テンション上昇を抑えて切れにくくなる）`,
+      cost: saveData.lineLv * 60,
+      max: 15
+    },
+    {
+      key: 'lureLv',
+      title: `✨ ホログラムルアー強化 (Lv.${saveData.lureLv})`,
+      desc: `レア宇宙魚の遭遇率UP（R / SR / URが出やすくなる）`,
+      cost: saveData.lureLv * 90,
+      max: 12
+    }
+  ];
+
+  list.innerHTML = '';
+  items.forEach(item => {
+    const isMax = saveData[item.key] >= item.max;
+    const canBuy = !isMax && saveData.dust >= item.cost;
+    const div = document.createElement('div');
+    div.className = 'shop-item';
+    div.innerHTML = `
+      <div class="shop-item-info">
+        <h4>${item.title}</h4>
+        <p>${item.desc}</p>
+      </div>
+      <button class="buy-btn" ${canBuy ? '' : 'disabled'}>
+        ${isMax ? 'MAX' : `✨ ${item.cost}`}
+      </button>
+    `;
+    if (canBuy) {
+      div.querySelector('.buy-btn').addEventListener('click', () => {
+        saveData.dust -= item.cost;
+        saveData[item.key]++;
+        writeSave();
+        sfxCatch('R');
+        renderShop();
+      });
+    }
+    list.appendChild(div);
+  });
+}
+
+document.getElementById('open-shop-btn').addEventListener('click', () => {
+  initAudio();
+  renderShop();
+  document.getElementById('shop-modal').classList.add('open');
+});
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+  clearShowcaseFish();
+  if (gameState === 'RESULT') {
+    setState('IDLE');
+  }
+}
+
+document.getElementById('bgm-btn').addEventListener('click', () => {
+  bgmEnabled = !bgmEnabled;
+  document.getElementById('bgm-btn').textContent = bgmEnabled ? '🔊' : '🔇';
+  if (bgmEnabled) initAudio();
+});
+
+document.getElementById('start-btn').addEventListener('click', () => {
+  initAudio();
+  document.getElementById('title-overlay').style.display = 'none';
+  setState('IDLE');
+});
+
+// ==========================================
+// 9. メインアニメーションループ
+// ==========================================
+let lastTime = performance.now();
+let tickAudioTimer = 0;
+
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  const t = now * 0.001;
+
+  if (isFeverActive) {
+    feverTimeLeft -= dt;
+    if (feverTimeLeft <= 0) {
+      isFeverActive = false;
+      feverGauge = 0;
+      startBgmLoop();
+    }
+    updateHud();
+  }
+
+  starField.rotation.y += dt * (isFeverActive ? 0.04 : 0.014);
+  pondRing.rotation.z -= dt * 0.25;
+  pondRing.scale.setScalar(1 + Math.sin(t * 2) * 0.03);
+
+  planets.forEach(p => {
+    p.mesh.rotation.y += dt * p.rotSpeed;
+    p.mesh.position.y = p.baseY + Math.sin(t * 0.8 + p.phase) * p.floatAmp;
+  });
+
+  aquariumSwimmers.forEach(sw => {
+    const angle = t * sw.speed + sw.phase;
+    const nextAngle = angle + (sw.speed > 0 ? 0.05 : -0.05);
+    const x = Math.cos(angle) * sw.radiusX;
+    const z = -1 + Math.sin(angle) * sw.radiusZ;
+    const y = sw.baseY + Math.sin(t * 2.2 + sw.phase) * 0.18;
+
+    const nx = Math.cos(nextAngle) * sw.radiusX;
+    const nz = -1 + Math.sin(nextAngle) * sw.radiusZ;
+
+    sw.mesh.position.set(x, y, z);
+    sw.mesh.lookAt(nx, y, nz);
+  });
+
+  if (!meteorActive) {
+    meteorCooldown -= dt;
+    if (meteorCooldown <= 0) {
+      spawnShootingStar();
+      meteorCooldown = isFeverActive ? (0.35 + Math.random() * 0.5) : (3.2 + Math.random() * 4.5);
+    }
+  } else {
+    shootingStarGroup.position.addScaledVector(meteorVel, dt);
+    if (shootingStarGroup.position.y < -4 || shootingStarGroup.position.x < -35) {
+      meteorActive = false;
+      shootingStarGroup.visible = false;
+    }
+  }
+
+  const targetCamZ = gameState === 'BATTLE' ? 9.2 : 11.5;
+  const targetCamY = gameState === 'BATTLE' ? 6.2 : 7.5;
+  camera.position.z += (targetCamZ - camera.position.z) * 0.06;
+  camera.position.y += (targetCamY - camera.position.y) * 0.06;
+  camera.position.x = Math.sin(t * 0.4) * 0.45;
+  camera.lookAt(0, 0, -1);
+
+  if (gameState === 'WAITING') {
+    floatGroup.position.y = 0.08 + Math.sin(t * 4) * 0.05;
+    shadowFish.position.x += (floatGroup.position.x - shadowFish.position.x) * dt * 1.1;
+    shadowFish.position.z += (floatGroup.position.z - shadowFish.position.z) * dt * 1.1;
+    shadowFish.lookAt(floatGroup.position.x, -0.25, floatGroup.position.z);
+
+    stateTimer -= dt;
+    if (stateTimer <= 0) setState('BITE');
+  }
+  else if (gameState === 'BITE') {
+    floatGroup.position.y = -0.22 + Math.sin(t * 35) * 0.08;
+    stateTimer -= dt;
+    if (stateTimer <= 0) {
+      sfxFail();
+      banner.textContent = '逃げられてしまった… もう一度キャストしよう！';
+      setTimeout(() => { if (gameState === 'BITE') setState('IDLE'); }, 900);
+    }
+  }
+  else if (gameState === 'BATTLE' && currentFish) {
+    fishPullBurst -= dt;
+    if (fishPullBurst <= -1.2) fishPullBurst = 0.8 + Math.random() * 1.2;
+    const isBursting = fishPullBurst > 0;
+    const pullFactor = currentFish.power * (isBursting ? 1.45 : 0.85);
+
+    const rodPower = (1 + (saveData.rodLv - 1) * 0.18) * (isFeverActive ? 1.25 : 1.0);
+    const lineResist = 1 + (saveData.lineLv - 1) * 0.16;
+
+    if (isHolding) {
+      tension += (34 * pullFactor / lineResist) * dt;
+      progress += (24 * rodPower / Math.sqrt(currentFish.power)) * dt;
+      tickAudioTimer += dt;
+      if (tickAudioTimer > 0.14) {
+        sfxReelTick();
+        tickAudioTimer = 0;
+      }
+    } else {
+      tension -= (32 * lineResist) * dt;
+      progress -= (11.5 * currentFish.power) * dt;
+    }
+
+    tension = Math.max(0, Math.min(100, tension));
+    progress = Math.max(0, Math.min(100, progress));
+
+    tensionBar.style.width = `${tension}%`;
+    progressBar.style.width = `${progress}%`;
+    document.getElementById('tension-pct').textContent = `${Math.round(tension)}%`;
+    document.getElementById('progress-pct').textContent = `${Math.round(progress)}%`;
+
+    floatGroup.position.x = Math.sin(t * (isBursting ? 22 : 10)) * 0.9;
+    floatGroup.position.z = -1 + Math.cos(t * 8) * 0.4;
+
+    if (tension >= 100) {
+      sfxFail();
+      isHolding = false;
+      battlePanel.style.display = 'none';
+      banner.textContent = '💥 テンション限界で糸が切れた！装備を強化しよう！';
+      setState('RESULT');
+      setTimeout(() => setState('IDLE'), 1400);
+    } else if (progress <= 0) {
+      sfxFail();
+      isHolding = false;
+      battlePanel.style.display = 'none';
+      banner.textContent = '💨 引き上げ距離が0%になり、逃げられてしまった…！';
+      setState('RESULT');
+      setTimeout(() => setState('IDLE'), 1400);
+    } else if (progress >= 100) {
+      isHolding = false;
+      onCatchSuccess();
+    }
+  }
+
+  if (fishingLine.visible) {
+    const pos = fishingLine.geometry.attributes.position.array;
+    pos[3] = floatGroup.position.x;
+    pos[4] = floatGroup.position.y;
+    pos[5] = floatGroup.position.z;
+    fishingLine.geometry.attributes.position.needsUpdate = true;
+  }
+
+  if (showcaseFishMesh) {
+    syncShowcasePosition();
+    if (!isViewerDragging) {
+      showcaseFishMesh.rotation.y += dt * 1.6;
+    }
+  }
+
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
