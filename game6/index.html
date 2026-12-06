@@ -18,12 +18,18 @@
     * {
       box-sizing: border-box;
       user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
       -webkit-tap-highlight-color: transparent;
     }
 
+    html,
     body {
       margin: 0;
-      min-height: 100vh;
+      min-height: 100%;
+      min-height: 100dvh;
+      overscroll-behavior: none;
+      -webkit-overflow-scrolling: touch;
       background: radial-gradient(circle at top, #15181c 0%, var(--bg) 70%);
       color: var(--text);
       font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
@@ -42,6 +48,7 @@
       overflow: hidden;
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
       position: relative;
+      touch-action: manipulation;
     }
 
     .top-bar {
@@ -102,6 +109,7 @@
       padding: 6px 10px;
       font-size: 12px;
       cursor: pointer;
+      touch-action: manipulation;
       transition: background 0.15s ease, transform 0.08s ease;
     }
 
@@ -125,6 +133,9 @@
       min-height: 245px;
       background: #040405;
       overflow: hidden;
+      touch-action: manipulation;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
     }
 
     .scene-img,
@@ -133,6 +144,11 @@
       height: 100%;
       object-fit: cover;
       display: none;
+      touch-action: manipulation;
+      -webkit-user-drag: none;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      transform: translateZ(0);
       transition: opacity 0.2s ease, filter 0.2s ease, transform 0.2s ease;
     }
 
@@ -142,7 +158,7 @@
     }
 
     .scene-img.peephole {
-      transform: scale(1.04);
+      transform: scale(1.04) translateZ(0);
       filter: contrast(1.12) brightness(0.92);
     }
 
@@ -395,6 +411,7 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      touch-action: manipulation;
     }
 
     .speaker {
@@ -579,45 +596,44 @@
 
   <script>
     const DEFAULT_IMAGE_PATHS = {
-      hallway_day: "1795987522251.jpg",             // 1日目：2階外廊下（昼・導入）
-      kurokawa_key: "1796039282244.jpg",            // 1日目：黒川宗佑・鍵の受け渡し
-      gaze_corridor_day: "1795952768778.jpg",       // 1日目：鍵受け取り直後の変な視線（昼）
-      room_night: "1795952774126.jpg",              // 1日目：203号室・夜の自室
-      peephole_view: "1795952594876.jpg",           // 1日目：ドアスコープ越しの廊下
-      ear_wall: "1795951988462.jpg",                // 1日目：壁に耳を澄ませる
-      futon_cover: "1795952778502.jpg",             // 1日目：布団をかぶる
-      futon_dark: "1795986663528.jpg",              // 1日目・2日目共用：布団の中（暗闇）
-      entity_flash: "1795951993742.jpg",            // 1日目：一瞬フラッシュする怪異
-      morning_room: "1795952040892.jpg",            // 朝日の差し込む部屋（各日の朝・7日目朝共用）
-      day2_kurokawa_talk: "1795987175039.jpg",      // 2日目：昼・外廊下で黒川に相談
-      day2_room_dusk: "1795992186565.jpg",          // 2日目：夕方〜夜前の自室
-      day2_peephole_peek: "1796037666667.jpg",      // 2日目：深夜・ドアスコープを覗き込む直前（綾人）
-      day2_peephole_kurokawa: "1796036497858.jpg",  // 2日目：深夜・ドアスコープの首曲がり黒川
-      day2_room_midnight: "1796037578053.jpg",      // 2日目：深夜・自室（イベント後・余韻）
-      day2_door_tension: "1795992188638.jpg",       // 2日目・4日目共用：ドアノブとU字ロックの緊迫
-      day2_doorknob_shake: "1795992266490.jpg",     // 2日目：深夜・ドアノブが激しく揺れる
-      day3_entrance: "1795936671871.jpg",           // 3日目：昼・1階エントランスの集合ポスト・掲示板
-      day3_room202: "1796043103538.jpg",            // 3日目：昼・202号室のドア周り
-      day3_trash: "1795936691156.jpg",              // 3日目：昼・ゴミ捨て場・共用スペース
-      day3_wall_stain: "1796038949557.jpg",         // 3日目：夕方〜深夜・壁のシミ拡大
-      day3_room_lit: "1796038945557.jpg",           // 3日目：深夜・電気をつけたままの自室
-      day4_peephole_shadow: "1796050035035.jpg",    // 4日目：深夜・ドアスコープ越しの黒い影
-      day5_peephole_aberration: "1796049566237.jpg",// 5日目：深夜・ドアスコープ越しの異形の影
-      day5_door_shout: "1796049579334.jpg",         // 5日目：深夜・玄関ドア越しに声を荒げる綾人
-      day6_kurokawa_cold: "1796087142891.jpg",      // 6日目：昼・焦燥と冷たさが滲む黒川宗佑
-      day6_wall_afterimage: "1796087237071.jpg",    // 6日目：夕方・壁の残像（人の横顔と伸ばしかけた手）
-      day6_behind_kurokawa: "1796087561282.jpg",    // 6日目：深夜・背後に迫る「番人」の気配
-      day6_horror_kurokawa_stain: "1796094595707.jpg", // 6日目：深夜（選択肢③）・壁の黒川異形と叫ぶ綾人
-      day7_kurokawa_unmasked: "1796100158931.jpg",  // 7日目：昼・薄く笑みの仮面を剥がした黒川宗佑
-      day7_wall_dusk_full: "1796100175526.jpg",     // 7日目：夕方・部屋全体を覆うほど濃くなった壁のシミ
-      ending_a_morning: "1796100902031.jpg",        // エンディングA：朝日の差し込む廊下・アパートを後にする綾人
-      ending_b_room202: "1796100907822.jpg",        // エンディングB：202号室と『古木』の輪郭を悟り静かに佇む綾人
-      ending_c_memory: "1796100897846.jpg",         // エンディングC前半：元恋人と過ごした穏やかな記憶（回想）
-      ending_c_erosion: "1796105994442.jpg",        // エンディングC後半：闇と壁のシミに溶け込む綾人
-      ending_d_defiance: "1796100979951.jpg"        // エンディングD：暗闇と異形の圧力に屈せず睨み返す綾人
+      hallway_day: "1795987522251.jpg",
+      kurokawa_key: "1796039282244.jpg",
+      gaze_corridor_day: "1795952768778.jpg",
+      room_night: "1795952774126.jpg",
+      peephole_view: "1795952594876.jpg",
+      ear_wall: "1795951988462.jpg",
+      futon_cover: "1795952778502.jpg",
+      futon_dark: "1795986663528.jpg",
+      entity_flash: "1795951993742.jpg",
+      morning_room: "1795952040892.jpg",
+      day2_kurokawa_talk: "1795987175039.jpg",
+      day2_room_dusk: "1795992186565.jpg",
+      day2_peephole_peek: "1796037666667.jpg",
+      day2_peephole_kurokawa: "1796036497858.jpg",
+      day2_room_midnight: "1796037578053.jpg",
+      day2_door_tension: "1795992188638.jpg",
+      day2_doorknob_shake: "1795992266490.jpg",
+      day3_entrance: "1795936671871.jpg",
+      day3_room202: "1796043103538.jpg",
+      day3_trash: "1795936691156.jpg",
+      day3_wall_stain: "1796038949557.jpg",
+      day3_room_lit: "1796038945557.jpg",
+      day4_peephole_shadow: "1796050035035.jpg",
+      day5_peephole_aberration: "1796049566237.jpg",
+      day5_door_shout: "1796049579334.jpg",
+      day6_kurokawa_cold: "1796087142891.jpg",
+      day6_wall_afterimage: "1796087237071.jpg",
+      day6_behind_kurokawa: "1796087561282.jpg",
+      day6_horror_kurokawa_stain: "1796094595707.jpg",
+      day7_kurokawa_unmasked: "1796100158931.jpg",
+      day7_wall_dusk_full: "1796100175526.jpg",
+      ending_a_morning: "1796100902031.jpg",
+      ending_b_room202: "1796100907822.jpg",
+      ending_c_memory: "1796100897846.jpg",
+      ending_c_erosion: "1796105994442.jpg",
+      ending_d_defiance: "1796100979951.jpg"
     };
 
-    // エンディングA〜D用 動画パス（game6 フォルダ配置想定）
     const ENDING_VIDEO_PATHS = {
       ending_a_morning: "gemini_generated_video_93f225b1.mp4",
       ending_b_room202: "gemini_generated_video_0e1f115b.mp4",
@@ -2607,7 +2623,7 @@
           isEnd: true
         }
       ],
-    　C: [
+      C: [
         {
           dayLabel: "Ending C",
           slot: "ending_c_memory",
@@ -2649,7 +2665,7 @@
           text: "Ending C【侵食・同化】『共にある入れ物へ』\n—— 完 ——",
           isEnd: true
         }
-      ],     
+      ],
       D: [
         {
           dayLabel: "Ending D",
@@ -2786,34 +2802,34 @@
       ];
     }
 
-// 1〜6日目の選択肢の積み重ねからエンディングA〜Dを自動判定
-function determineEndingByChoices() {
-  try {
-    const stats = (typeof choiceStats === "object" && choiceStats) ? choiceStats : {};
-    const defiance = Number(stats.defiance) || 0;
-    const caution = Number(stats.caution) || 0;
-    const erosion = Number(stats.erosion) || 0;
-    const clueCount = Array.isArray(typeof day3Clues !== "undefined" ? day3Clues : null)
-      ? day3Clues.length
-      : 0;
+    function determineEndingByChoices() {
+      try {
+        const stats = (typeof choiceStats === "object" && choiceStats) ? choiceStats : {};
+        const defiance = Number(stats.defiance) || 0;
+        const caution = Number(stats.caution) || 0;
+        const erosion = Number(stats.erosion) || 0;
+        const clueCount = Array.isArray(typeof day3Clues !== "undefined" ? day3Clues : null)
+          ? day3Clues.length
+          : 0;
 
-    if (erosion >= 5 && erosion >= defiance && erosion >= caution) {
-      return ENDINGS.C;
+        if (erosion >= 5 && erosion >= defiance && erosion >= caution) {
+          return ENDINGS.C;
+        }
+
+        if (defiance >= 6 && defiance > caution) {
+          return ENDINGS.D;
+        }
+
+        if (clueCount >= 2 && (defiance + erosion) >= caution) {
+          return ENDINGS.B;
+        }
+
+        return ENDINGS.A;
+      } catch (e) {
+        return ENDINGS.A;
+      }
     }
 
-    if (defiance >= 6 && defiance > caution) {
-      return ENDINGS.D;
-    }
-
-    if (clueCount >= 2 && (defiance + erosion) >= caution) {
-      return ENDINGS.B;
-    }
-
-    return ENDINGS.A;
-  } catch (e) {
-    return ENDINGS.A;
-  }
-}
     let queue = [];
     let currentIndex = 0;
     let alertLevel = 0;
@@ -3081,7 +3097,7 @@ function determineEndingByChoices() {
         updateAlertUI();
       }
 
-       if (node.autoEndingResolve) {
+      if (node.autoEndingResolve) {
         const endingNodes = determineEndingByChoices();
         queue = [
           ...queue.slice(0, currentIndex + 1),
