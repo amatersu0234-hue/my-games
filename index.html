@@ -79,6 +79,38 @@
         inset 0 0 24px rgba(232, 121, 249, 0.18);
     }
 
+    .game-card-abyss12 {
+      background: rgba(20, 12, 28, 0.9);
+      border: 1.5px solid rgba(251, 191, 36, 0.85);
+      box-shadow:
+        0 14px 42px rgba(0, 0, 0, 0.82),
+        0 0 30px rgba(225, 29, 72, 0.36),
+        inset 0 0 28px rgba(251, 191, 36, 0.2);
+    }
+    .game-card-abyss12:hover {
+      border-color: rgba(253, 224, 71, 0.98);
+      box-shadow:
+        0 18px 48px rgba(0, 0, 0, 0.9),
+        0 0 36px rgba(251, 191, 36, 0.55),
+        inset 0 0 32px rgba(225, 29, 72, 0.3);
+    }
+
+    .game-card-space11 {
+      background: rgba(10, 16, 44, 0.88);
+      border: 1.5px solid rgba(56, 189, 248, 0.85);
+      box-shadow:
+        0 14px 42px rgba(0, 0, 0, 0.8),
+        0 0 30px rgba(56, 189, 248, 0.38),
+        inset 0 0 28px rgba(168, 85, 247, 0.26);
+    }
+    .game-card-space11:hover {
+      border-color: rgba(232, 121, 249, 0.98);
+      box-shadow:
+        0 18px 48px rgba(0, 0, 0, 0.88),
+        0 0 36px rgba(126, 232, 255, 0.55),
+        inset 0 0 32px rgba(232, 121, 249, 0.32);
+    }
+
     .game-card-crush10 {
       background: rgba(24, 12, 16, 0.88);
       border: 1.5px solid rgba(251, 146, 60, 0.85);
@@ -206,6 +238,8 @@
       transition: transform 0.35s ease, filter 0.35s ease;
     }
 
+    .game-card-abyss12:hover .thumb-wrap img,
+    .game-card-space11:hover .thumb-wrap img,
     .game-card-crush10:hover .thumb-wrap img,
     .game-card-xmas9:hover .thumb-wrap img,
     .game-card-mart8:hover .thumb-wrap img,
@@ -232,6 +266,34 @@
       box-shadow: 0 6px 22px rgba(232, 121, 249, 0.45);
     }
     .play-btn:active {
+      transform: scale(0.97);
+    }
+
+    .abyss-btn {
+      background: linear-gradient(135deg, #9f1239 0%, #7e22ce 52%, #d97706 100%);
+      border: 1px solid rgba(253, 224, 71, 0.65);
+      box-shadow: 0 4px 20px rgba(217, 119, 6, 0.45);
+      transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
+    }
+    .abyss-btn:hover {
+      filter: brightness(1.12);
+      box-shadow: 0 6px 26px rgba(251, 191, 36, 0.65);
+    }
+    .abyss-btn:active {
+      transform: scale(0.97);
+    }
+
+    .space-btn {
+      background: linear-gradient(135deg, #2563eb 0%, #7c3aed 52%, #ec4899 100%);
+      border: 1px solid rgba(165, 243, 252, 0.55);
+      box-shadow: 0 4px 20px rgba(124, 58, 237, 0.5);
+      transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
+    }
+    .space-btn:hover {
+      filter: brightness(1.12);
+      box-shadow: 0 6px 26px rgba(56, 189, 248, 0.65);
+    }
+    .space-btn:active {
       transform: scale(0.97);
     }
 
@@ -449,33 +511,106 @@
     <main class="space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-400/25 pb-3">
         <span class="font-pixel text-sm sm:text-base text-cyan-200">SELECT STAGE / NEW FIRST</span>
-        <span id="visibleCountLabel" class="font-pixel text-xs text-slate-400">10 GAMES READY</span>
+        <span id="visibleCountLabel" class="font-pixel text-xs text-slate-400">12 GAMES READY</span>
       </div>
 
       <!-- ジャンル別タブ切り替え -->
       <div id="genreTabs" class="flex flex-wrap items-center gap-2" role="tablist" aria-label="ジャンル切り替え">
         <button type="button" data-genre="all" class="tab-btn is-active px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="true">
-          ✨ すべて (10)
+          ✨ すべて (12)
         </button>
         <button type="button" data-genre="horror" class="tab-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="false">
           👻 ホラー・ノベル (3)
         </button>
         <button type="button" data-genre="puzzle" class="tab-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="false">
-          🧩 パズル・3D (4)
+          🧩 パズル・3D (5)
         </button>
         <button type="button" data-genre="action" class="tab-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="false">
-          💥 アクション・発掘 (3)
+          💥 アクション・発掘 (4)
         </button>
       </div>
 
       <div id="gamesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
 
-        <!-- ゲーム10（最新：CAR CRUSHER 3D） -->
+        <!-- ゲーム12（最新：闇の契約書 〜悪魔召喚スクラッチ〜） -->
+        <article data-genre="puzzle" class="game-card game-card-abyss12 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-rose-600/30 border border-amber-300/75 text-amber-200">
+                ★ NEW / DEMON SCRATCH
+              </span>
+              <span class="text-2xl" aria-hidden="true">🔮😈</span>
+            </div>
+
+            <div class="thumb-wrap" style="border-color: rgba(251, 191, 36, 0.6);">
+              <img
+                src="1796532502714.jpg"
+                alt="闇の契約書 〜悪魔召喚スクラッチ〜"
+                style="object-position: center center;"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+              />
+              <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-amber-200/90 text-xs">
+                <span class="font-pixel text-sm mb-1">GRIMOIRE OF ABYSS</span>
+                <span class="text-[11px] text-slate-400">./game12/1796532502714.jpg を配置すると表示されます</span>
+              </div>
+              <div class="thumb-vignette"></div>
+            </div>
+
+            <h2 class="text-lg sm:text-xl font-black text-amber-100 leading-snug">
+              闇の契約書 〜悪魔召喚スクラッチ〜
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              指先ひとつで開く、禁断の契約。全15体の悪魔を召喚せよ！雷・業火・紫魔方陣・黄金天啓のリーチ演出や契約星・専用セリフ、余剰魂魄の禁断ブースト・呪符着せ替え付き。
+            </p>
+          </div>
+          <a href="./game12/" class="play-btn abyss-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
+            ▶ あそぶ
+          </a>
+        </article>
+
+        <!-- ゲーム11（星海フィッシング） -->
+        <article data-genre="action" class="game-card game-card-space11 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-sky-500/30 border border-cyan-300/75 text-cyan-200">
+                STAGE 11 / 3D SPACE FISHING
+              </span>
+              <span class="text-2xl" aria-hidden="true">🪐🎣</span>
+            </div>
+
+            <div class="thumb-wrap" style="background: radial-gradient(circle at center, #1e1b4b 0%, #05081c 100%); border-color: rgba(56, 189, 248, 0.55);">
+              <img
+                src=""
+                alt="星海フィッシング"
+                style="display:none; object-position: center center;"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+              />
+              <div class="w-full h-full flex flex-col items-center justify-center text-center px-3">
+                <span class="text-3xl mb-1.5">🪐🌠🎣</span>
+                <span class="font-pixel text-sm text-cyan-200">STARLIGHT FISHING 3D</span>
+                <span class="text-[11px] text-fuchsia-200/80 mt-0.5">惑星と流れ星が巡る星海フィッシング</span>
+              </div>
+              <div class="thumb-vignette"></div>
+            </div>
+
+            <h2 class="text-lg sm:text-xl font-black text-cyan-100 leading-snug">
+              星海フィッシング 〜宇宙の星海フィッシング〜
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              惑星と流れ星が巡る3D星海で、3つの宙域に棲む全36種の宇宙生物を釣り上げよう！釣れた生物が星海を泳ぐアクアリウムや流星フィーバー・回転3D図鑑・幻想BGM付き。
+            </p>
+          </div>
+          <a href="./game11/" class="play-btn space-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
+            ▶ あそぶ
+          </a>
+        </article>
+
+        <!-- ゲーム10（CAR CRUSHER 3D） -->
         <article data-genre="action" class="game-card game-card-crush10 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div class="space-y-3">
             <div class="flex items-center justify-between">
               <span class="px-3 py-1 rounded-full text-[11px] font-black bg-orange-500/30 border border-amber-300/75 text-amber-200">
-                ★ NEW / 3D DESTRUCTION
+                STAGE 10 / 3D DESTRUCTION
               </span>
               <span class="text-2xl" aria-hidden="true">🚗💥</span>
             </div>
