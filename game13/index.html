@@ -1,0 +1,1844 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ぷっくりマーモットのあーーっ！大ジャンプ</title>
+<style>
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    margin: 0;
+    padding: 0;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: linear-gradient(180deg, #6ec6f5 0%, #a8e0ff 65%, #e3f6ff 100%);
+    font-family: 'Hiragino Maru Gothic ProN', 'Yu Gothic', sans-serif;
+    touch-action: none;
+  }
+  #canvas-container {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  #fx-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 3;
+  }
+  #ui-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 14px;
+    z-index: 5;
+  }
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .score-box {
+    background: rgba(255, 255, 255, 0.94);
+    border: 3px solid #6d452a;
+    border-radius: 18px;
+    padding: 8px 14px;
+    box-shadow: 0 5px 0 #6d452a, 0 8px 16px rgba(0,0,0,0.12);
+    color: #5c3a21;
+  }
+  .stage-badge-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 3px;
+  }
+  .stage-pill {
+    background: #ff6b98;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 900;
+    padding: 2px 8px;
+    border-radius: 10px;
+  }
+  .goal-remain {
+    font-size: 12px;
+    font-weight: 900;
+    color: #e67e22;
+  }
+  .score-main {
+    font-size: 19px;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+  }
+  .score-sub {
+    font-size: 11px;
+    font-weight: bold;
+    color: #8c5a32;
+    margin-top: 2px;
+  }
+  .right-controls {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+  }
+  #sound-btn {
+    pointer-events: auto;
+    background: #fff5cc;
+    border: 3px solid #6d452a;
+    border-radius: 50%;
+    width: 46px;
+    height: 46px;
+    font-size: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 0 #6d452a;
+    cursor: pointer;
+  }
+  #sound-btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 #6d452a;
+  }
+  #cushion-badge {
+    background: rgba(255, 255, 255, 0.94);
+    border: 3px solid #6d452a;
+    border-radius: 16px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 900;
+    color: #3a86ff;
+    box-shadow: 0 4px 0 #6d452a;
+    transition: opacity 0.25s, transform 0.2s;
+  }
+  #cushion-badge.used {
+    opacity: 0.45;
+    color: #888;
+    text-decoration: line-through;
+  }
+  .bottom-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 8px;
+  }
+  #power-meter-wrap {
+    width: min(86vw, 340px);
+    background: rgba(255, 255, 255, 0.95);
+    border: 3px solid #6d452a;
+    border-radius: 20px;
+    padding: 8px 12px;
+    box-shadow: 0 5px 0 #6d452a;
+    transition: opacity 0.15s;
+  }
+  #power-meter-wrap.dimmed {
+    opacity: 0.72;
+  }
+  .power-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 900;
+    color: #5c3a21;
+    margin-bottom: 5px;
+  }
+  .power-track {
+    width: 100%;
+    height: 18px;
+    background: #efe6d8;
+    border: 2px solid #6d452a;
+    border-radius: 12px;
+    overflow: hidden;
+    position: relative;
+  }
+  #power-bar-fill {
+    width: 0%;
+    height: 100%;
+    border-radius: 10px;
+    background: linear-gradient(90deg, #5ce1e6 0%, #ffd166 55%, #ff4f87 100%);
+    transition: width 0.03s linear;
+  }
+  .overlay-screen {
+    position: absolute;
+    inset: 0;
+    background: rgba(255, 252, 240, 0.80);
+    backdrop-filter: blur(4px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px;
+    pointer-events: auto;
+    z-index: 10;
+  }
+  .overlay-screen.transparent-clear {
+    background: rgba(255, 252, 240, 0.25);
+    backdrop-filter: blur(1px);
+    justify-content: flex-end;
+    padding-bottom: 34px;
+  }
+  .hidden {
+    display: none !important;
+  }
+  .title-badge {
+    background: linear-gradient(180deg, #ff9ebb, #ff6b98);
+    color: #fff;
+    font-weight: 900;
+    font-size: 13px;
+    padding: 6px 16px;
+    border-radius: 20px;
+    border: 3px solid #6d452a;
+    margin-bottom: 10px;
+    box-shadow: 0 3px 0 #6d452a;
+  }
+  .game-title {
+    font-size: 28px;
+    font-weight: 900;
+    color: #5c3a21;
+    line-height: 1.3;
+    text-shadow: 2px 2px 0 #fff, -2px -2px 0 #fff, 2px -2px 0 #fff, -2px 2px 0 #fff;
+    margin-bottom: 14px;
+  }
+  .game-title span {
+    color: #ff4f87;
+    font-size: 35px;
+  }
+  .howto-card {
+    background: #fff;
+    border: 3px solid #6d452a;
+    border-radius: 20px;
+    padding: 14px 18px;
+    margin-bottom: 20px;
+    max-width: 315px;
+    box-shadow: 0 5px 0 #6d452a;
+    color: #5c3a21;
+    font-size: 13.5px;
+    line-height: 1.65;
+    font-weight: bold;
+  }
+  .action-btn {
+    background: linear-gradient(180deg, #ffe07d, #ffc43d);
+    color: #5c3a21;
+    border: 3px solid #6d452a;
+    border-radius: 28px;
+    padding: 14px 36px;
+    font-size: 19px;
+    font-weight: 900;
+    box-shadow: 0 6px 0 #6d452a;
+    cursor: pointer;
+    transition: transform 0.08s;
+  }
+  .action-btn:active {
+    transform: translateY(4px);
+    box-shadow: 0 2px 0 #6d452a;
+  }
+  .result-stats {
+    background: rgba(255, 255, 255, 0.96);
+    border: 3px solid #6d452a;
+    border-radius: 20px;
+    padding: 14px 22px;
+    margin: 10px 0 18px;
+    box-shadow: 0 5px 0 #6d452a;
+    color: #5c3a21;
+  }
+  .result-score {
+    font-size: 32px;
+    font-weight: 900;
+    color: #ff4f87;
+  }
+  .rank-label {
+    font-size: 13.5px;
+    font-weight: bold;
+    background: #e0f7fa;
+    padding: 5px 14px;
+    border-radius: 14px;
+    display: inline-block;
+    margin-top: 8px;
+    border: 2px solid #6d452a;
+  }
+  .hint-footer {
+    text-align: center;
+    color: #fff;
+    font-weight: 900;
+    font-size: 14px;
+    text-shadow: 0 2px 4px rgba(92,58,33,0.85), 1px 1px 0 #5c3a21;
+    animation: bounceHint 1.2s infinite ease-in-out;
+  }
+  @keyframes bounceHint {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+  }
+</style>
+</head>
+<body>
+
+<div id="canvas-container"></div>
+<canvas id="fx-canvas"></canvas>
+
+<div id="ui-layer">
+  <div class="top-bar">
+    <div class="score-box">
+      <div class="stage-badge-row">
+        <span class="stage-pill" id="stageText">STAGE 1/5</span>
+        <span class="goal-remain" id="remainText">ゴールまであと 5 島</span>
+      </div>
+      <div class="score-main">SCORE: <span id="scoreVal">0</span></div>
+      <div class="score-sub">BEST: <span id="bestVal">0</span> ｜ 連続: <span id="comboVal">0</span></div>
+    </div>
+
+    <div class="right-controls">
+      <button id="sound-btn" aria-label="音楽切り替え">🎵</button>
+      <div id="cushion-badge">☁️ クッション ×1</div>
+    </div>
+  </div>
+
+  <div class="bottom-area">
+    <div id="power-meter-wrap" class="dimmed">
+      <div class="power-header">
+        <span>📢 叫びパワー</span>
+        <span id="powerPercentText">0%</span>
+      </div>
+      <div class="power-track">
+        <div id="power-bar-fill"></div>
+      </div>
+    </div>
+    <div id="bottom-hint" class="hint-footer">👇 画面を長押しで溜めて、離してジャンプ！</div>
+  </div>
+</div>
+
+<!-- タイトル画面 -->
+<div id="title-screen" class="overlay-screen">
+  <div class="title-badge">全5ステージ・立体3D</div>
+  <h1 class="game-title">マーモットの<br><span>「あーーっ！」</span><br>大ジャンプ</h1>
+  <div class="howto-card">
+    ① 画面を<b>長押し</b>してパワーゲージを溜める<br>
+    ② 点線を見ながら指を<b>離して</b>ジャンプ！<br>
+    ③ 各ステージ1回だけ<b>雲クッション☁️</b>が元の島へ戻してくれるよ！
+  </div>
+  <button id="start-btn" class="action-btn">STAGE 1 スタート！</button>
+</div>
+
+<!-- ステージクリア画面（正面バンザイのマーモットが見えるよう下寄せ） -->
+<div id="clear-screen" class="overlay-screen transparent-clear hidden">
+  <div class="title-badge" style="background:linear-gradient(180deg,#ffd166,#ff9f1c); color:#5c3a21;" id="clearBadge">STAGE 1 CLEAR!! 🎉</div>
+  <h2 class="game-title" style="font-size:25px;" id="clearTitle">やったー！バンザイ！🐾</h2>
+  <div class="result-stats">
+    <div style="font-size:13px; font-weight:bold;">現在のトータルスコア</div>
+    <div class="result-score"><span id="clearScore">0</span> pt</div>
+    <div class="rank-label" id="clearFashionRank">スタイル：すっぴんマーモット🐾</div>
+  </div>
+  <button id="next-stage-btn" class="action-btn">次のステージへ！</button>
+</div>
+
+<!-- ゲームオーバー画面 -->
+<div id="gameover-screen" class="overlay-screen hidden">
+  <div class="title-badge" style="background:linear-gradient(180deg,#89d4f5,#5bb5e0);">おっこちちゃった！</div>
+  <h2 class="game-title" style="font-size:28px;">また挑戦してね🐾</h2>
+  <div class="result-stats">
+    <div>到達ステージ: <b id="failStage">STAGE 1</b></div>
+    <div class="result-score"><span id="finalScore">0</span> pt</div>
+    <div class="rank-label" id="fashionRank">スタイル：すっぴんマーモット🐾</div>
+  </div>
+  <button id="retry-btn" class="action-btn">STAGE 1 からもういっかい！</button>
+</div>
+
+<!-- Three.js CDN -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<script>
+(() => {
+  // UI要素
+  const container = document.getElementById('canvas-container');
+  const fxCanvas = document.getElementById('fx-canvas');
+  const fxCtx = fxCanvas.getContext('2d');
+
+  const stageText = document.getElementById('stageText');
+  const remainText = document.getElementById('remainText');
+  const scoreVal = document.getElementById('scoreVal');
+  const bestVal = document.getElementById('bestVal');
+  const comboVal = document.getElementById('comboVal');
+  const soundBtn = document.getElementById('sound-btn');
+  const cushionBadge = document.getElementById('cushion-badge');
+
+  const titleScreen = document.getElementById('title-screen');
+  const clearScreen = document.getElementById('clear-screen');
+  const gameoverScreen = document.getElementById('gameover-screen');
+
+  const startBtn = document.getElementById('start-btn');
+  const nextStageBtn = document.getElementById('next-stage-btn');
+  const retryBtn = document.getElementById('retry-btn');
+
+  const clearBadge = document.getElementById('clearBadge');
+  const clearTitle = document.getElementById('clearTitle');
+  const clearScore = document.getElementById('clearScore');
+  const clearFashionRank = document.getElementById('clearFashionRank');
+
+  const failStage = document.getElementById('failStage');
+  const finalScore = document.getElementById('finalScore');
+  const fashionRank = document.getElementById('fashionRank');
+
+  const bottomHint = document.getElementById('bottom-hint');
+  const powerMeterWrap = document.getElementById('power-meter-wrap');
+  const powerBarFill = document.getElementById('power-bar-fill');
+  const powerPercentText = document.getElementById('powerPercentText');
+
+  // ==========================================
+  // 全5ステージ設定
+  // ==========================================
+  const MAX_STAGES = 5;
+  const STAGE_CONFIGS = [
+    { islands: 5, minGap: 2.0, maxGap: 3.6, minW: 2.9, maxW: 3.6, heightVar: 0.7 },
+    { islands: 6, minGap: 2.2, maxGap: 4.1, minW: 2.6, maxW: 3.3, heightVar: 1.1 },
+    { islands: 6, minGap: 2.4, maxGap: 4.5, minW: 2.4, maxW: 3.1, heightVar: 1.4 },
+    { islands: 7, minGap: 2.6, maxGap: 4.9, minW: 2.2, maxW: 2.9, heightVar: 1.7 },
+    { islands: 8, minGap: 2.8, maxGap: 5.3, minW: 2.0, maxW: 2.7, heightVar: 2.0 }
+  ];
+
+  // ==========================================
+  // 可愛すぎる木琴＆オルゴールBGM＋ファンファーレ＆効果音
+  // ==========================================
+  let audioCtx = null;
+  let soundEnabled = true;
+  let bgmTimer = null;
+  let bgmStep = 0;
+
+  function initAudio() {
+    if (!audioCtx) {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioContext();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+  }
+
+  function playCuteNote(freq, duration, type = 'sine', volume = 0.12, slideTo = null) {
+    if (!soundEnabled || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (slideTo) {
+      osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+    }
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(volume, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  }
+
+  const melodyNotes = [
+    523.25, 659.25, 783.99, 659.25,
+    880.00, 783.99, 659.25, 0,
+    587.33, 698.46, 880.00, 698.46,
+    783.99, 659.25, 587.33, 0,
+    523.25, 659.25, 783.99, 1046.5,
+    987.77, 880.00, 783.99, 659.25,
+    587.33, 783.99, 659.25, 587.33,
+    523.25, 0,      523.25, 0
+  ];
+  const bassNotes = [
+    261.63, 0, 392.00, 0,
+    261.63, 0, 392.00, 0,
+    293.66, 0, 440.00, 0,
+    392.00, 0, 293.66, 0,
+    261.63, 0, 392.00, 0,
+    349.23, 0, 329.63, 0,
+    293.66, 0, 392.00, 0,
+    261.63, 392.00, 261.63, 0
+  ];
+
+  function startBGM() {
+    if (bgmTimer) clearInterval(bgmTimer);
+    bgmStep = 0;
+    bgmTimer = setInterval(() => {
+      if (!soundEnabled || !audioCtx || audioCtx.state !== 'running') return;
+      if (gameState === 'CLEAR') return;
+      const m = melodyNotes[bgmStep % melodyNotes.length];
+      const b = bassNotes[bgmStep % bassNotes.length];
+      if (m > 0) {
+        playCuteNote(m, 0.22, 'sine', 0.08);
+        playCuteNote(m * 2, 0.12, 'triangle', 0.025);
+      }
+      if (b > 0) {
+        playCuteNote(b, 0.24, 'triangle', 0.06);
+      }
+      bgmStep++;
+    }, 210);
+  }
+
+  function playChargeTick(ratio) {
+    const freq = 270 + ratio * 450;
+    playCuteNote(freq, 0.07, 'sine', 0.055);
+  }
+
+  function playScreamJump(powerRatio) {
+    if (!soundEnabled || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const osc2 = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+
+    osc.type = 'sawtooth';
+    osc2.type = 'triangle';
+
+    const peakFreq = 680 + powerRatio * 240;
+    osc.frequency.setValueAtTime(430, now);
+    osc.frequency.exponentialRampToValueAtTime(peakFreq, now + 0.09);
+    osc.frequency.linearRampToValueAtTime(peakFreq * 0.94, now + 0.44);
+
+    osc2.frequency.setValueAtTime(435, now);
+    osc2.frequency.exponentialRampToValueAtTime(peakFreq + 6, now + 0.09);
+    osc2.frequency.linearRampToValueAtTime(peakFreq * 0.94 + 5, now + 0.44);
+
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(1750, now);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.12, now + 0.04);
+    gain.gain.setValueAtTime(0.11, now + 0.30);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+
+    osc.connect(filter);
+    osc2.connect(filter);
+    filter.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    osc.start(now);
+    osc2.start(now);
+    osc.stop(now + 0.50);
+    osc2.stop(now + 0.50);
+  }
+
+  function playLandSE(isPerfect) {
+    if (isPerfect) {
+      playCuteNote(783.99, 0.12, 'sine', 0.12);
+      setTimeout(() => playCuteNote(1046.50, 0.25, 'sine', 0.14), 70);
+      setTimeout(() => playCuteNote(1318.51, 0.30, 'triangle', 0.10), 140);
+    } else {
+      playCuteNote(220, 0.12, 'triangle', 0.12, 140);
+    }
+  }
+
+  function playCushionBounceSE() {
+    playCuteNote(260, 0.22, 'sine', 0.15, 620);
+    setTimeout(() => playCuteNote(523.25, 0.25, 'triangle', 0.13, 880), 120);
+    setTimeout(() => playCuteNote(1046.5, 0.30, 'sine', 0.12), 240);
+  }
+
+  function playClearFanfare(isAllClear) {
+    const seq = isAllClear
+      ? [
+          { f: 523.25, t: 0, d: 0.15 },
+          { f: 659.25, t: 130, d: 0.15 },
+          { f: 783.99, t: 260, d: 0.15 },
+          { f: 1046.5, t: 390, d: 0.30 },
+          { f: 880.00, t: 620, d: 0.18 },
+          { f: 1046.5, t: 780, d: 0.55 },
+          { f: 1318.5, t: 780, d: 0.55 }
+        ]
+      : [
+          { f: 523.25, t: 0, d: 0.14 },
+          { f: 659.25, t: 120, d: 0.14 },
+          { f: 783.99, t: 240, d: 0.14 },
+          { f: 1046.5, t: 360, d: 0.45 },
+          { f: 1318.5, t: 360, d: 0.45 }
+        ];
+
+    seq.forEach(n => {
+      setTimeout(() => {
+        playCuteNote(n.f, n.d, 'triangle', 0.14);
+        playCuteNote(n.f * 2, n.d * 0.8, 'sine', 0.06);
+      }, n.t);
+    });
+  }
+
+  function playFallSE() {
+    playCuteNote(440, 0.55, 'triangle', 0.13, 110);
+  }
+
+  soundBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    initAudio();
+    soundEnabled = !soundEnabled;
+    soundBtn.textContent = soundEnabled ? '🎵' : '🔇';
+    if (soundEnabled && !bgmTimer) startBGM();
+  });
+
+  // ==========================================
+  // Three.js ぷっくり立体シーン構築
+  // ==========================================
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0xb8e8fc, 0.012);
+
+  const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 150);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  container.appendChild(renderer.domElement);
+
+  const hemiLight = new THREE.HemisphereLight(0xffffff, 0x8bc34a, 0.78);
+  hemiLight.position.set(0, 30, 0);
+  scene.add(hemiLight);
+
+  const dirLight = new THREE.DirectionalLight(0xfff8e7, 0.92);
+  dirLight.position.set(12, 24, 16);
+  dirLight.castShadow = true;
+  dirLight.shadow.mapSize.width = 1024;
+  dirLight.shadow.mapSize.height = 1024;
+  dirLight.shadow.camera.near = 2;
+  dirLight.shadow.camera.far = 70;
+  const d = 18;
+  dirLight.shadow.camera.left = -d;
+  dirLight.shadow.camera.right = d;
+  dirLight.shadow.camera.top = d;
+  dirLight.shadow.camera.bottom = -d;
+  scene.add(dirLight);
+
+  function clayMat(color, roughness = 0.35, metalness = 0.05) {
+    return new THREE.MeshStandardMaterial({
+      color: color,
+      roughness: roughness,
+      metalness: metalness
+    });
+  }
+
+  // ==========================================
+  // ぷっくり3Dマーモット作成
+  // ==========================================
+  const marmotRoot = new THREE.Group();
+  const marmotBodyGroup = new THREE.Group();
+  marmotRoot.add(marmotBodyGroup);
+  scene.add(marmotRoot);
+
+  const bodyGeo = new THREE.SphereGeometry(0.72, 24, 24);
+  bodyGeo.scale(1.02, 1.15, 0.96);
+  const bodyMesh = new THREE.Mesh(bodyGeo, clayMat(0xb07848, 0.36));
+  bodyMesh.position.set(0, 0.85, 0);
+  bodyMesh.castShadow = true;
+  marmotBodyGroup.add(bodyMesh);
+
+  const bellyGeo = new THREE.SphereGeometry(0.54, 20, 20);
+  bellyGeo.scale(0.95, 1.05, 0.75);
+  const bellyMesh = new THREE.Mesh(bellyGeo, clayMat(0xf7dfc2, 0.42));
+  bellyMesh.position.set(0.22, 0.78, 0);
+  marmotBodyGroup.add(bellyMesh);
+
+  const headGeo = new THREE.SphereGeometry(0.62, 24, 24);
+  headGeo.scale(1.06, 0.96, 1.04);
+  const headMesh = new THREE.Mesh(headGeo, clayMat(0xb87f4f, 0.34));
+  headMesh.position.set(0.08, 1.68, 0);
+  headMesh.castShadow = true;
+  marmotBodyGroup.add(headMesh);
+
+  const earGeo = new THREE.SphereGeometry(0.17, 16, 16);
+  const earMat = clayMat(0x7a4b26, 0.4);
+  const earL = new THREE.Mesh(earGeo, earMat);
+  earL.position.set(-0.04, 2.15, 0.42);
+  const earR = new THREE.Mesh(earGeo, earMat);
+  earR.position.set(-0.04, 2.15, -0.42);
+  marmotBodyGroup.add(earL, earR);
+
+  const armGeo = new THREE.SphereGeometry(0.18, 16, 16);
+  armGeo.scale(1.35, 0.85, 0.85);
+  const armMat = clayMat(0x966033, 0.38);
+
+  const armLPivot = new THREE.Group();
+  armLPivot.position.set(0.25, 1.15, 0.56);
+  const armL = new THREE.Mesh(armGeo, armMat);
+  armL.position.set(0.14, 0, 0);
+  armLPivot.add(armL);
+
+  const armRPivot = new THREE.Group();
+  armRPivot.position.set(0.25, 1.15, -0.56);
+  const armR = new THREE.Mesh(armGeo, armMat);
+  armR.position.set(0.14, 0, 0);
+  armRPivot.add(armR);
+  marmotBodyGroup.add(armLPivot, armRPivot);
+
+  const footGeo = new THREE.SphereGeometry(0.23, 16, 16);
+  footGeo.scale(1.4, 0.7, 0.95);
+  const footMat = clayMat(0x7a4b26, 0.4);
+  const footL = new THREE.Mesh(footGeo, footMat);
+  footL.position.set(0.12, 0.16, 0.34);
+  footL.castShadow = true;
+  const footR = new THREE.Mesh(footGeo, footMat);
+  footR.position.set(0.12, 0.16, -0.34);
+  footR.castShadow = true;
+  marmotBodyGroup.add(footL, footR);
+
+  const tailMesh = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 14), earMat);
+  tailMesh.scale.set(1.3, 0.8, 0.8);
+  tailMesh.position.set(-0.68, 0.42, 0);
+  marmotBodyGroup.add(tailMesh);
+
+  const eyeGeo = new THREE.SphereGeometry(0.095, 16, 16);
+  const eyeMat = new THREE.MeshStandardMaterial({ color: 0x1a110b, roughness: 0.1 });
+  const hiGeo = new THREE.SphereGeometry(0.035, 10, 10);
+  const hiMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+
+  const eyeL = new THREE.Mesh(eyeGeo, eyeMat);
+  eyeL.position.set(0.58, 1.78, 0.25);
+  const hiL = new THREE.Mesh(hiGeo, hiMat);
+  hiL.position.set(0.65, 1.81, 0.27);
+
+  const eyeR = new THREE.Mesh(eyeGeo, eyeMat);
+  eyeR.position.set(0.58, 1.78, -0.25);
+  const hiR = new THREE.Mesh(hiGeo, hiMat);
+  hiR.position.set(0.65, 1.81, -0.23);
+  marmotBodyGroup.add(eyeL, hiL, eyeR, hiR);
+
+  const cheekGeo = new THREE.SphereGeometry(0.12, 14, 14);
+  cheekGeo.scale(0.6, 0.8, 1.1);
+  const cheekMat = clayMat(0xff9ebb, 0.35);
+  const cheekL = new THREE.Mesh(cheekGeo, cheekMat);
+  cheekL.position.set(0.54, 1.56, 0.38);
+  const cheekR = new THREE.Mesh(cheekGeo, cheekMat);
+  cheekR.position.set(0.54, 1.56, -0.38);
+  marmotBodyGroup.add(cheekL, cheekR);
+
+  const noseMesh = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 12), clayMat(0x4a2c18, 0.25));
+  noseMesh.position.set(0.68, 1.65, 0);
+  marmotBodyGroup.add(noseMesh);
+
+  const mouthGroup = new THREE.Group();
+  mouthGroup.position.set(0.62, 1.46, 0);
+
+  const mouthInside = new THREE.Mesh(
+    new THREE.SphereGeometry(0.18, 16, 16),
+    clayMat(0x7a1238, 0.3)
+  );
+  mouthInside.scale.set(0.7, 1.35, 1.05);
+  mouthGroup.add(mouthInside);
+
+  const tongueMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(0.11, 12, 12),
+    clayMat(0xff5c8a, 0.3)
+  );
+  tongueMesh.position.set(0.04, -0.08, 0);
+  mouthGroup.add(tongueMesh);
+
+  const toothGeo = new THREE.BoxGeometry(0.06, 0.09, 0.065);
+  const toothMat = clayMat(0xffffff, 0.2);
+  const toothL = new THREE.Mesh(toothGeo, toothMat);
+  toothL.position.set(0.11, 0.14, 0.04);
+  const toothR = new THREE.Mesh(toothGeo, toothMat);
+  toothR.position.set(0.11, 0.14, -0.04);
+  mouthGroup.add(toothL, toothR);
+  marmotBodyGroup.add(mouthGroup);
+
+  // オシャレ進化パーツ
+  const cloverGroup = new THREE.Group();
+  cloverGroup.position.set(0.08, 2.28, 0);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.22, 8), clayMat(0x2b9348));
+  stem.position.y = 0.08;
+  cloverGroup.add(stem);
+  const leafGeo = new THREE.SphereGeometry(0.11, 12, 12);
+  leafGeo.scale(1, 0.45, 1);
+  const leafMat = clayMat(0x55a630);
+  for (let i = 0; i < 4; i++) {
+    const leaf = new THREE.Mesh(leafGeo, leafMat);
+    const ang = (Math.PI * 0.5) * i + 0.4;
+    leaf.position.set(Math.cos(ang) * 0.11, 0.2, Math.sin(ang) * 0.11);
+    cloverGroup.add(leaf);
+  }
+  cloverGroup.visible = false;
+  marmotBodyGroup.add(cloverGroup);
+
+  const ribbonGroup = new THREE.Group();
+  ribbonGroup.position.set(0.16, 2.24, 0);
+  const ribMat = clayMat(0xff5c8a, 0.28);
+  const ribCenter = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 12), clayMat(0xffd166, 0.25));
+  const ribWingGeo = new THREE.SphereGeometry(0.18, 14, 14);
+  ribWingGeo.scale(0.6, 0.9, 1.3);
+  const ribL = new THREE.Mesh(ribWingGeo, ribMat);
+  ribL.position.set(0, 0.04, 0.2);
+  ribL.rotation.x = 0.25;
+  const ribR = new THREE.Mesh(ribWingGeo, ribMat);
+  ribR.position.set(0, 0.04, -0.2);
+  ribR.rotation.x = -0.25;
+  ribbonGroup.add(ribCenter, ribL, ribR);
+  ribbonGroup.visible = false;
+  marmotBodyGroup.add(ribbonGroup);
+
+  const shadesGroup = new THREE.Group();
+  shadesGroup.position.set(0.62, 1.78, 0);
+  const lensGeo = new THREE.BoxGeometry(0.08, 0.18, 0.26);
+  const lensMat = new THREE.MeshStandardMaterial({ color: 0x181818, roughness: 0.1, metalness: 0.6 });
+  const lensL = new THREE.Mesh(lensGeo, lensMat);
+  lensL.position.set(0, 0, 0.22);
+  const lensR = new THREE.Mesh(lensGeo, lensMat);
+  lensR.position.set(0, 0, -0.22);
+  const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.05, 0.68), lensMat);
+  bridge.position.set(0, 0.05, 0);
+  shadesGroup.add(lensL, lensR, bridge);
+  shadesGroup.visible = false;
+  marmotBodyGroup.add(shadesGroup);
+
+  const crownGroup = new THREE.Group();
+  crownGroup.position.set(0.08, 2.26, 0);
+  const crownMat = clayMat(0xffd166, 0.2, 0.55);
+  const crownBase = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.22, 0.24, 16), crownMat);
+  crownBase.position.y = 0.12;
+  crownGroup.add(crownBase);
+  for (let i = 0; i < 5; i++) {
+    const ang = (Math.PI * 2 * i) / 5;
+    const spike = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.16, 10), crownMat);
+    spike.position.set(Math.cos(ang) * 0.23, 0.28, Math.sin(ang) * 0.23);
+    crownGroup.add(spike);
+  }
+  const gemMesh = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), clayMat(0xff477e, 0.1));
+  gemMesh.position.set(0.26, 0.12, 0);
+  crownGroup.add(gemMesh);
+  crownGroup.visible = false;
+  marmotBodyGroup.add(crownGroup);
+
+  // 着地影ガイド
+  const dropShadowGeo = new THREE.CircleGeometry(0.75, 24);
+  dropShadowGeo.rotateX(-Math.PI / 2);
+  const dropShadowMat = new THREE.MeshBasicMaterial({
+    color: 0x3b2313,
+    transparent: true,
+    opacity: 0.34
+  });
+  const dropShadow = new THREE.Mesh(dropShadowGeo, dropShadowMat);
+  scene.add(dropShadow);
+
+  // ==========================================
+  // お助け「ふわふわ雲クッション」3Dモデル
+  // ==========================================
+  const cushionCloud = new THREE.Group();
+  const cMat = clayMat(0xffffff, 0.35);
+  const cCenter = new THREE.Mesh(new THREE.SphereGeometry(1.15, 20, 20), cMat);
+  cCenter.scale.set(1.4, 0.65, 1.25);
+  cushionCloud.add(cCenter);
+  for (let i = 0; i < 6; i++) {
+    const ang = (Math.PI * 2 * i) / 6;
+    const puff = new THREE.Mesh(new THREE.SphereGeometry(0.65, 16, 16), cMat);
+    puff.scale.set(1.1, 0.75, 1.1);
+    puff.position.set(Math.cos(ang) * 1.1, 0.05, Math.sin(ang) * 0.9);
+    cushionCloud.add(puff);
+  }
+  cushionCloud.visible = false;
+  scene.add(cushionCloud);
+  let cushionTimer = 0;
+
+  // ==========================================
+  // ぷっくり足場（通常島＆ゴール虹島）＋背景
+  // ==========================================
+  let platforms = [];
+  let clouds = [];
+  let bgHills = [];
+
+  function createPuffyPlatform(x, y, widthX, depthZ, isGoal = false) {
+    const group = new THREE.Group();
+    group.position.set(x, y, 0);
+
+    const heightY = 4.5;
+    const dirtGeo = new THREE.BoxGeometry(widthX * 0.94, heightY, depthZ * 0.94);
+    const dirtMat = clayMat(isGoal ? 0xc68b59 : 0xa66e46, 0.55);
+    const dirtMesh = new THREE.Mesh(dirtGeo, dirtMat);
+    dirtMesh.position.y = -heightY * 0.5 - 0.15;
+    dirtMesh.receiveShadow = true;
+    group.add(dirtMesh);
+
+    const grassGeo = new THREE.BoxGeometry(widthX, 0.42, depthZ);
+    const grassMat = clayMat(isGoal ? 0x70e000 : 0x63c132, 0.32);
+    const grassMesh = new THREE.Mesh(grassGeo, grassMat);
+    grassMesh.position.y = -0.21;
+    grassMesh.receiveShadow = true;
+    grassMesh.castShadow = true;
+    group.add(grassMesh);
+
+    const rimGeo = new THREE.CylinderGeometry(0.21, 0.21, widthX, 12);
+    rimGeo.rotateZ(Math.PI / 2);
+    const rimFront = new THREE.Mesh(rimGeo, grassMat);
+    rimFront.position.set(0, -0.21, depthZ * 0.5);
+    const rimBack = new THREE.Mesh(rimGeo, grassMat);
+    rimBack.position.set(0, -0.21, -depthZ * 0.5);
+    group.add(rimFront, rimBack);
+
+    if (isGoal) {
+      // ゴール島デコレーション（虹アーチ＋GOALフラッグ＋お花畑）
+      const rainbowCols = [0xff4f87, 0xff9f1c, 0xffe066, 0x55a630, 0x4cc9f0];
+      rainbowCols.forEach((col, idx) => {
+        const radius = 1.95 - idx * 0.14;
+        const arc = new THREE.Mesh(
+          new THREE.TorusGeometry(radius, 0.08, 10, 28, Math.PI),
+          clayMat(col, 0.25)
+        );
+        arc.position.set(0, 0, -0.45);
+        group.add(arc);
+      });
+
+      const pole = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.06, 0.06, 2.6, 12),
+        clayMat(0xfff3b0, 0.2, 0.4)
+      );
+      pole.position.set(1.35, 1.3, -0.85);
+      group.add(pole);
+
+      const flag = new THREE.Mesh(
+        new THREE.BoxGeometry(1.0, 0.62, 0.08),
+        clayMat(0xff4f87, 0.25)
+      );
+      flag.position.set(1.85, 2.25, -0.85);
+      group.add(flag);
+
+      const flowerCols = [0xff85a2, 0xfff07c, 0xffffff, 0xff9f1c, 0x72efdd];
+      for (let i = 0; i < 12; i++) {
+        const fx = (Math.random() - 0.5) * (widthX - 0.6);
+        const fz = (Math.random() - 0.5) * (depthZ - 0.6);
+        const fMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(0.16, 10, 10),
+          clayMat(flowerCols[i % flowerCols.length], 0.3)
+        );
+        fMesh.scale.set(1, 0.55, 1);
+        fMesh.position.set(fx, 0.07, fz);
+        group.add(fMesh);
+      }
+    } else {
+      const targetRing = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.42, 0.42, 0.05, 20),
+        clayMat(0xffe066, 0.25)
+      );
+      targetRing.position.set(0, 0.01, 0);
+      targetRing.receiveShadow = true;
+      group.add(targetRing);
+
+      const flowerCols = [0xff85a2, 0xfff07c, 0xffffff, 0xff9f1c];
+      for (let i = 0; i < 3; i++) {
+        const fx = (Math.random() - 0.5) * (widthX - 0.8);
+        const fz = (i % 2 === 0 ? 1 : -1) * (depthZ * 0.34);
+        if (Math.abs(fx) < 0.55) continue;
+        const fMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(0.14, 10, 10),
+          clayMat(flowerCols[(i + Math.floor(Math.random() * 4)) % flowerCols.length], 0.3)
+        );
+        fMesh.scale.set(1, 0.55, 1);
+        fMesh.position.set(fx, 0.06, fz);
+        group.add(fMesh);
+      }
+    }
+
+    scene.add(group);
+    return { group, x, y, w: widthX, d: depthZ, visited: false, isGoal };
+  }
+
+  function initScenery() {
+    clouds.forEach(c => scene.remove(c.mesh));
+    bgHills.forEach(h => scene.remove(h));
+    clouds = [];
+    bgHills = [];
+
+    const cloudMat = clayMat(0xffffff, 0.45);
+    for (let i = 0; i < 14; i++) {
+      const cg = new THREE.Group();
+      const s1 = new THREE.Mesh(new THREE.SphereGeometry(1.1, 16, 16), cloudMat);
+      const s2 = new THREE.Mesh(new THREE.SphereGeometry(0.85, 14, 14), cloudMat);
+      s2.position.set(0.95, -0.15, 0.1);
+      const s3 = new THREE.Mesh(new THREE.SphereGeometry(0.8, 14, 14), cloudMat);
+      s3.position.set(-0.9, -0.2, -0.1);
+      cg.add(s1, s2, s3);
+
+      cg.position.set(i * 8 - 10, 4.5 + Math.random() * 4.5, -9 - Math.random() * 8);
+      const sc = 0.8 + Math.random() * 0.6;
+      cg.scale.set(sc, sc * 0.75, sc);
+      scene.add(cg);
+      clouds.push({ mesh: cg, speed: 0.008 + Math.random() * 0.01 });
+    }
+
+    for (let i = 0; i < 16; i++) {
+      const hill = new THREE.Mesh(
+        new THREE.SphereGeometry(5 + Math.random() * 3, 20, 16),
+        clayMat(i % 2 === 0 ? 0x7cd18b : 0x67bd77, 0.6)
+      );
+      hill.scale.set(1.4, 0.9, 1);
+      hill.position.set(i * 11 - 15, -5.5, -15 - Math.random() * 5);
+      scene.add(hill);
+      bgHills.push(hill);
+    }
+  }
+
+  // ==========================================
+  // ゲーム状態・ステージ管理
+  // ==========================================
+  let gameState = 'TITLE'; // TITLE, PLAYING, CLEAR, GAMEOVER
+  let currentStage = 1;
+  let score = 0;
+  let bestScore = parseInt(localStorage.getItem('marmot_3d_stage_best') || '0', 10);
+  let combo = 0;
+  let cushionLeft = 1;
+  let safePlatform = null;
+  bestVal.textContent = bestScore;
+
+  const GRAVITY = 0.0115;
+
+  // クッション復活用の専用放物線データ
+  const rescueArc = {
+    active: false,
+    t: 0,
+    duration: 42,
+    startX: 0,
+    startY: 0,
+    endX: 0,
+    endY: 0,
+    peakY: 3.0
+  };
+
+  const state = {
+    x: 0,
+    y: 0,
+    vx: 0,
+    vy: 0,
+    mode: 'IDLE', // IDLE, CHARGING, JUMPING, RESCUING, CELEBRATING
+    charge: 0,
+    animTime: 0,
+    screamTimer: 0,
+    screenShake: 0,
+    facingYaw: 0, // 0 = 右向き, -Math.PI/2 = カメラ側（正面）向き
+    squashX: 1,
+    squashY: 1,
+    squashZ: 1
+  };
+
+  const camPos = new THREE.Vector3(-4, 6.5, 13.5);
+  const camLook = new THREE.Vector3(2.5, 1.2, 0);
+
+  let floatingTexts = [];
+  let sparkles = [];
+  let soundRings = [];
+  let confetti = [];
+
+  function calcJumpVelocity(powerRatio) {
+    const p = Math.max(0.15, Math.min(1.0, powerRatio));
+    return {
+      vx: 0.085 + p * 0.175,
+      vy: 0.19 + p * 0.215
+    };
+  }
+
+  function updatePowerMeterUI(ratio, active) {
+    const pct = Math.round(ratio * 100);
+    powerBarFill.style.width = `${pct}%`;
+    powerPercentText.textContent = `${pct}%`;
+    if (active) {
+      powerMeterWrap.classList.remove('dimmed');
+    } else {
+      powerMeterWrap.classList.add('dimmed');
+    }
+  }
+
+  function updateCushionUI() {
+    if (cushionLeft > 0) {
+      cushionBadge.textContent = '☁️ クッション ×1';
+      cushionBadge.classList.remove('used');
+    } else {
+      cushionBadge.textContent = '☁️ 使用済み';
+      cushionBadge.classList.add('used');
+    }
+  }
+
+  function updateStageProgressUI() {
+    stageText.textContent = `STAGE ${currentStage}/${MAX_STAGES}`;
+    const remaining = platforms.filter(p => !p.visited).length;
+    if (remaining === 0) {
+      remainText.textContent = 'ゴール到達！🎉';
+    } else if (remaining === 1) {
+      remainText.textContent = '次がGOAL島！🏁';
+    } else {
+      remainText.textContent = `ゴールまであと ${remaining} 島`;
+    }
+  }
+
+  function buildStage(stageNum) {
+    currentStage = stageNum;
+    const cfg = STAGE_CONFIGS[Math.min(stageNum - 1, STAGE_CONFIGS.length - 1)];
+
+    cushionLeft = 1;
+    updateCushionUI();
+    updatePowerMeterUI(0, false);
+
+    platforms.forEach(p => scene.remove(p.group));
+    platforms = [];
+    floatingTexts = [];
+    sparkles = [];
+    soundRings = [];
+    confetti = [];
+    cushionCloud.visible = false;
+    rescueArc.active = false;
+
+    initScenery();
+
+    const first = createPuffyPlatform(0, 0, 3.8, 3.4, false);
+    first.visited = true;
+    platforms.push(first);
+    safePlatform = first;
+
+    let prev = first;
+    for (let i = 1; i <= cfg.islands; i++) {
+      const isGoal = (i === cfg.islands);
+      const gap = cfg.minGap + Math.random() * (cfg.maxGap - cfg.minGap);
+      const w = isGoal ? 4.4 : (cfg.minW + Math.random() * (cfg.maxW - cfg.minW));
+      const y = Math.max(-1.5, Math.min(2.0, prev.y + (Math.random() - 0.48) * cfg.heightVar));
+      const nx = prev.x + prev.w * 0.5 + gap + w * 0.5;
+
+      const plat = createPuffyPlatform(nx, y, w, isGoal ? 4.2 : 3.2, isGoal);
+      platforms.push(plat);
+      prev = plat;
+    }
+
+    state.x = first.x;
+    state.y = first.y;
+    state.vx = 0;
+    state.vy = 0;
+    state.mode = 'IDLE';
+    state.charge = 0;
+    state.screamTimer = 0;
+    state.screenShake = 0;
+    state.facingYaw = 0;
+    state.squashX = 1;
+    state.squashY = 1;
+    state.squashZ = 1;
+
+    updateUI();
+    updateStageProgressUI();
+    updateFashionParts();
+    bottomHint.style.opacity = '1';
+  }
+
+  function resetFullGame() {
+    score = 0;
+    combo = 0;
+    buildStage(1);
+  }
+
+  function updateUI() {
+    scoreVal.textContent = score;
+    comboVal.textContent = combo;
+    if (score > bestScore) {
+      bestScore = score;
+      bestVal.textContent = bestScore;
+      localStorage.setItem('marmot_3d_stage_best', String(bestScore));
+    }
+  }
+
+  function getFashionStage() {
+    if (score >= 1600) return { level: 4, name: '黄金の王冠キング👑' };
+    if (score >= 950)  return { level: 3, name: 'イケイケサングラス😎' };
+    if (score >= 450)  return { level: 2, name: 'キュートなピンクリボン🎀' };
+    if (score >= 150)  return { level: 1, name: 'ラッキークローバー🍀' };
+    return { level: 0, name: 'すっぴんマーモット🐾' };
+  }
+
+  function updateFashionParts() {
+    const lv = getFashionStage().level;
+    cloverGroup.visible = (lv === 1);
+    ribbonGroup.visible = (lv === 2);
+    shadesGroup.visible = (lv >= 3);
+    crownGroup.visible = (lv >= 4);
+  }
+
+  function toScreenPos(x, y, z) {
+    const v = new THREE.Vector3(x, y, z);
+    v.project(camera);
+    return {
+      x: (v.x * 0.5 + 0.5) * fxCanvas.width,
+      y: (-v.y * 0.5 + 0.5) * fxCanvas.height
+    };
+  }
+
+  // ==========================================
+  // 入力処理
+  // ==========================================
+  let chargeTick = 0;
+
+  function onPointerDown(e) {
+    if (e) e.preventDefault();
+    initAudio();
+    if (!bgmTimer) startBGM();
+
+    if (gameState !== 'PLAYING') return;
+    if (state.mode === 'IDLE') {
+      state.mode = 'CHARGING';
+      state.charge = 0.06;
+      chargeTick = 0;
+      bottomHint.style.opacity = '0';
+      updatePowerMeterUI(state.charge, true);
+    }
+  }
+
+  function onPointerUp(e) {
+    if (e) e.preventDefault();
+    if (gameState !== 'PLAYING') return;
+    if (state.mode === 'CHARGING') {
+      const p = Math.max(0.15, state.charge);
+      const vel = calcJumpVelocity(p);
+      state.mode = 'JUMPING';
+      state.vx = vel.vx;
+      state.vy = vel.vy;
+      state.screamTimer = 50;
+      state.screenShake = 5 + p * 7;
+      state.squashX = 0.78;
+      state.squashY = 1.32;
+      state.squashZ = 0.78;
+      state.charge = 0;
+      updatePowerMeterUI(0, false);
+
+      playScreamJump(p);
+
+      const screamLabel = p >= 0.8 ? 'あーーーっ!!🔥' : (p >= 0.45 ? 'あーーっ！✨' : 'あーっ！');
+      const mPos = toScreenPos(state.x + 0.65, state.y + 1.5, 0);
+      soundRings.push({
+        x: mPos.x,
+        y: mPos.y,
+        r: 14,
+        alpha: 0.95,
+        color: p >= 0.8 ? '#ff4f87' : '#ffffff'
+      });
+
+      floatingTexts.push({
+        wx: state.x + 0.3,
+        wy: state.y + 2.7,
+        wz: 0,
+        text: screamLabel,
+        color: '#ff4f87',
+        scale: 1 + p * 0.35,
+        life: 56,
+        isBubble: true
+      });
+    }
+  }
+
+  renderer.domElement.addEventListener('pointerdown', onPointerDown);
+  window.addEventListener('pointerup', onPointerUp);
+  window.addEventListener('pointercancel', onPointerUp);
+
+  startBtn.addEventListener('click', () => {
+    initAudio();
+    startBGM();
+    titleScreen.classList.add('hidden');
+    resetFullGame();
+    gameState = 'PLAYING';
+  });
+
+  nextStageBtn.addEventListener('click', () => {
+    initAudio();
+    clearScreen.classList.add('hidden');
+    if (currentStage < MAX_STAGES) {
+      buildStage(currentStage + 1);
+    } else {
+      resetFullGame();
+    }
+    gameState = 'PLAYING';
+  });
+
+  retryBtn.addEventListener('click', () => {
+    initAudio();
+    gameoverScreen.classList.add('hidden');
+    resetFullGame();
+    gameState = 'PLAYING';
+  });
+
+  function handleResize() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+    fxCanvas.width = w;
+    fxCanvas.height = h;
+  }
+  window.addEventListener('resize', handleResize);
+  handleResize();
+
+  // ==========================================
+  // 紙吹雪＆キラキラ演出
+  // ==========================================
+  function spawnConfettiBurst() {
+    const cols = ['#ff4f87', '#ffd166', '#5ce1e6', '#70e000', '#b5179e', '#ff9f1c'];
+    for (let i = 0; i < 95; i++) {
+      confetti.push({
+        x: Math.random() * fxCanvas.width,
+        y: -20 - Math.random() * fxCanvas.height * 0.5,
+        vx: (Math.random() - 0.5) * 3.5,
+        vy: 2.2 + Math.random() * 3.5,
+        w: 8 + Math.random() * 7,
+        h: 5 + Math.random() * 5,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.18,
+        color: cols[i % cols.length]
+      });
+    }
+  }
+
+  function spawn2DSparkles(wx, wy) {
+    const pos = toScreenPos(wx, wy, 0);
+    const cols = ['#ffd166', '#ff85a2', '#72efdd', '#ffffff'];
+    for (let i = 0; i < 18; i++) {
+      const ang = (Math.PI * 2 * i) / 18;
+      const spd = 2.5 + Math.random() * 4;
+      sparkles.push({
+        x: pos.x,
+        y: pos.y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 2,
+        r: 4 + Math.random() * 4,
+        color: cols[i % cols.length],
+        life: 32
+      });
+    }
+  }
+
+  // ==========================================
+  // メイン更新ループ
+  // ==========================================
+  function update() {
+    state.animTime++;
+
+    for (const c of clouds) {
+      c.mesh.position.x -= c.speed;
+      if (c.mesh.position.x < state.x - 28) {
+        c.mesh.position.x = state.x + 48;
+      }
+    }
+
+    state.squashX += (1 - state.squashX) * 0.16;
+    state.squashY += (1 - state.squashY) * 0.16;
+    state.squashZ += (1 - state.squashZ) * 0.16;
+
+    if (state.screamTimer > 0) state.screamTimer--;
+    if (state.screenShake > 0) state.screenShake *= 0.82;
+
+    if (cushionTimer > 0) {
+      cushionTimer--;
+      cushionCloud.position.y += Math.sin(cushionTimer * 0.3) * 0.03;
+      if (cushionTimer === 0) cushionCloud.visible = false;
+    }
+
+    if (gameState === 'PLAYING') {
+      if (state.mode === 'CHARGING') {
+        state.charge = Math.min(1.0, state.charge + 0.017);
+        updatePowerMeterUI(state.charge, true);
+
+        state.squashX = 1 + state.charge * 0.34;
+        state.squashZ = 1 + state.charge * 0.34;
+        state.squashY = 1 - state.charge * 0.22;
+
+        chargeTick++;
+        if (chargeTick % 5 === 0) {
+          playChargeTick(state.charge);
+        }
+      }
+
+      // ★ 雲クッション復活専用放物線（必ず直前の島のど真ん中へ安全帰還！）
+      if (state.mode === 'RESCUING' && rescueArc.active) {
+        rescueArc.t++;
+        const u = Math.min(1, rescueArc.t / rescueArc.duration);
+        // X座標は直線補間（スタート地点→直前の島の中心へ）
+        state.x = rescueArc.startX + (rescueArc.endX - rescueArc.startX) * u;
+        // Y座標は山なりの放物線補間
+        const linearY = rescueArc.startY + (rescueArc.endY - rescueArc.startY) * u;
+        const arcBoost = Math.sin(u * Math.PI) * rescueArc.peakY;
+        state.y = linearY + arcBoost;
+
+        if (u >= 1) {
+          rescueArc.active = false;
+          state.x = rescueArc.endX;
+          state.y = rescueArc.endY;
+          state.vx = 0;
+          state.vy = 0;
+          state.mode = 'IDLE';
+          state.screamTimer = 0;
+          state.squashX = 1.30;
+          state.squashZ = 1.30;
+          state.squashY = 0.70;
+          playLandSE(false);
+          spawn2DSparkles(state.x, state.y + 0.6);
+        }
+      }
+
+      if (state.mode === 'JUMPING') {
+        const prevY = state.y;
+        state.x += state.vx;
+        state.y += state.vy;
+        state.vy -= GRAVITY;
+
+        if (state.vy < 0) {
+          for (const p of platforms) {
+            const halfW = p.w * 0.5 + 0.24;
+            if (
+              Math.abs(state.x - p.x) <= halfW &&
+              prevY >= p.y - 0.18 &&
+              state.y <= p.y
+            ) {
+              state.y = p.y;
+              state.vx = 0;
+              state.vy = 0;
+              state.screamTimer = 0;
+              state.squashX = 1.32;
+              state.squashZ = 1.32;
+              state.squashY = 0.68;
+              updatePowerMeterUI(0, false);
+              safePlatform = p;
+
+              if (!p.visited) {
+                p.visited = true;
+                updateStageProgressUI();
+
+                // ★ ゴール島に着地した！
+                if (p.isGoal) {
+                  const clearBonus = 300 + currentStage * 100;
+                  score += clearBonus;
+                  updateUI();
+                  updateFashionParts();
+
+                  gameState = 'CLEAR';
+                  state.mode = 'CELEBRATING';
+                  const isAllClear = (currentStage >= MAX_STAGES);
+
+                  playClearFanfare(isAllClear);
+                  spawnConfettiBurst();
+                  spawn2DSparkles(state.x, state.y + 1.2);
+
+                  floatingTexts.push({
+                    wx: state.x,
+                    wy: state.y + 2.9,
+                    wz: 0,
+                    text: isAllClear ? '全ステージ制覇!!👑' : `GOAL!! +${clearBonus}`,
+                    color: '#ff4f87',
+                    scale: 1.25,
+                    life: 90,
+                    isBubble: true
+                  });
+
+                  clearBadge.textContent = isAllClear
+                    ? 'ALL STAGE CLEAR!! 🏆✨'
+                    : `STAGE ${currentStage} CLEAR!! 🎉`;
+                  clearTitle.textContent = isAllClear
+                    ? 'おめでとう！大冒険クリア！🐾'
+                    : 'やったー！バンザイ！🐾';
+                  clearScore.textContent = score;
+                  clearFashionRank.textContent = `スタイル：${getFashionStage().name}`;
+                  nextStageBtn.textContent = isAllClear
+                    ? '最初からもういちど遊ぶ！'
+                    : `STAGE ${currentStage + 1} へ進む！`;
+
+                  setTimeout(() => {
+                    clearScreen.classList.remove('hidden');
+                  }, 650);
+                  break;
+                }
+
+                // 通常島のスコア加算
+                const dist = Math.abs(state.x - p.x);
+                const isPerfect = dist <= 0.44;
+
+                if (isPerfect) {
+                  combo++;
+                  const gain = 100 + combo * 25;
+                  score += gain;
+                  playLandSE(true);
+                  spawn2DSparkles(state.x, state.y + 0.5);
+                  floatingTexts.push({
+                    wx: state.x,
+                    wy: state.y + 2.4,
+                    wz: 0,
+                    text: `PERFECT! +${gain}`,
+                    color: '#ff9f1c',
+                    scale: 1.0,
+                    life: 48,
+                    isBubble: false
+                  });
+                } else {
+                  combo = 0;
+                  const gain = 50;
+                  score += gain;
+                  playLandSE(false);
+                  floatingTexts.push({
+                    wx: state.x,
+                    wy: state.y + 2.1,
+                    wz: 0,
+                    text: `+${gain}`,
+                    color: '#ffffff',
+                    scale: 1.0,
+                    life: 36,
+                    isBubble: false
+                  });
+                }
+
+                updateUI();
+                updateFashionParts();
+              } else {
+                playLandSE(false);
+              }
+
+              state.mode = 'IDLE';
+              break;
+            }
+          }
+        }
+
+        // 落下チェック（1回だけふわふわ雲クッションお助け！）
+        if (state.y < -3.6) {
+          if (cushionLeft > 0 && safePlatform) {
+            cushionLeft--;
+            updateCushionUI();
+            updatePowerMeterUI(0, false);
+            playCushionBounceSE();
+
+            // 雲クッションをマーモットの真下に出現させる
+            cushionCloud.visible = true;
+            cushionCloud.position.set(state.x, state.y - 0.5, 0);
+            cushionTimer = 50;
+
+            // 直前の足場のど真ん中へ確実に着地する放物線を設定
+            rescueArc.active = true;
+            rescueArc.t = 0;
+            rescueArc.duration = 44;
+            rescueArc.startX = state.x;
+            rescueArc.startY = state.y;
+            rescueArc.endX = safePlatform.x;
+            rescueArc.endY = safePlatform.y;
+            rescueArc.peakY = Math.max(3.6, (safePlatform.y - state.y) + 2.4);
+
+            state.mode = 'RESCUING';
+            state.vx = 0;
+            state.vy = 0;
+            state.screamTimer = 38;
+            state.squashX = 0.75;
+            state.squashY = 1.35;
+            state.squashZ = 0.75;
+            combo = 0;
+            updateUI();
+
+            floatingTexts.push({
+              wx: state.x,
+              wy: state.y + 2.2,
+              wz: 0,
+              text: '☁️ ふわふわセーフ！',
+              color: '#3a86ff',
+              scale: 1.1,
+              life: 55,
+              isBubble: true
+            });
+          } else if (state.y < -6.8) {
+            gameState = 'GAMEOVER';
+            updatePowerMeterUI(0, false);
+            playFallSE();
+            failStage.textContent = `STAGE ${currentStage}/${MAX_STAGES}`;
+            finalScore.textContent = score;
+            fashionRank.textContent = `スタイル：${getFashionStage().name}`;
+            setTimeout(() => {
+              gameoverScreen.classList.remove('hidden');
+            }, 350);
+          }
+        }
+      }
+    }
+
+    // ==========================================
+    // マーモットの姿勢・向き・バンザイ喜び演出
+    // ==========================================
+    marmotRoot.position.set(state.x, state.y, 0);
+    marmotBodyGroup.scale.set(state.squashX, state.squashY, state.squashZ);
+
+    const isCharging = state.mode === 'CHARGING';
+    const isCelebrating = (state.mode === 'CELEBRATING');
+
+    // ★ クリア時はクルッと正面（カメラ側: -Math.PI/2）へ向く！
+    const targetYaw = isCelebrating ? -Math.PI * 0.46 : 0;
+    state.facingYaw += (targetYaw - state.facingYaw) * 0.16;
+
+    if (isCelebrating) {
+      // 正面を向いてぴょんぴょん跳ねながら両手バンザイ喜びダンス！
+      const hop = Math.abs(Math.sin(state.animTime * 0.17)) * 0.68;
+      marmotBodyGroup.position.y = hop;
+      marmotBodyGroup.rotation.y = state.facingYaw + Math.sin(state.animTime * 0.10) * 0.18;
+      marmotBodyGroup.rotation.z = 0;
+      marmotBodyGroup.rotation.x = Math.sin(state.animTime * 0.17) * 0.08;
+
+      const cheerWave = Math.sin(state.animTime * 0.34) * 0.25;
+      armLPivot.rotation.z = 1.2 + cheerWave;
+      armRPivot.rotation.z = 1.2 - cheerWave;
+      mouthGroup.scale.set(1.2, 1.25, 1.15);
+    } else if (state.mode === 'IDLE') {
+      marmotBodyGroup.position.y = Math.abs(Math.sin(state.animTime * 0.08)) * 0.08;
+      marmotBodyGroup.rotation.y = state.facingYaw;
+      marmotBodyGroup.rotation.z = 0;
+      marmotBodyGroup.rotation.x = 0;
+      armLPivot.rotation.z = -0.35;
+      armRPivot.rotation.z = -0.35;
+      mouthGroup.scale.set(0.5, 0.22, 0.65);
+    } else if (state.mode === 'JUMPING' || state.mode === 'RESCUING') {
+      marmotBodyGroup.position.y = 0;
+      marmotBodyGroup.rotation.y = state.facingYaw;
+      marmotBodyGroup.rotation.x = 0;
+      marmotBodyGroup.rotation.z = state.mode === 'RESCUING'
+        ? Math.sin(state.animTime * 0.3) * 0.22
+        : Math.max(-0.35, Math.min(0.35, state.vy * 1.2));
+      const flap = Math.sin(state.animTime * 0.45) * 0.35;
+      armLPivot.rotation.z = 0.9 + flap;
+      armRPivot.rotation.z = 0.9 - flap;
+      mouthGroup.scale.set(1.25, 1.4, 1.2);
+    } else {
+      marmotBodyGroup.position.y = 0;
+      marmotBodyGroup.rotation.y = state.facingYaw;
+      marmotBodyGroup.rotation.z = 0.08;
+      marmotBodyGroup.rotation.x = 0;
+      armLPivot.rotation.z = -0.35;
+      armRPivot.rotation.z = -0.35;
+      mouthGroup.scale.set(0.5, 0.22, 0.65);
+    }
+
+    cheekMat.color.setHex(isCharging || isCelebrating ? 0xff4f87 : 0xff9ebb);
+
+    // 着地影ガイド
+    let shadowY = -999;
+    for (const p of platforms) {
+      if (Math.abs(state.x - p.x) <= p.w * 0.5 + 0.15 && state.y >= p.y - 0.1) {
+        shadowY = p.y + 0.02;
+        break;
+      }
+    }
+    if (shadowY > -100) {
+      dropShadow.visible = true;
+      dropShadow.position.set(state.x, shadowY, 0);
+      const heightDiff = Math.max(0, state.y - shadowY);
+      const s = Math.max(0.35, 1.0 - heightDiff * 0.14);
+      dropShadow.scale.set(s, 1, s);
+    } else {
+      dropShadow.visible = false;
+    }
+
+    // カメラ追従（クリア時は正面のマーモットがしっかりアップで映るアングル）
+    if (isCelebrating) {
+      const desiredCamX = state.x + 0.35;
+      const desiredCamY = state.y + 3.6;
+      const desiredCamZ = 8.4;
+      camPos.x += (desiredCamX - camPos.x) * 0.1;
+      camPos.y += (desiredCamY - camPos.y) * 0.1;
+      camPos.z += (desiredCamZ - camPos.z) * 0.1;
+      camera.position.copy(camPos);
+
+      camLook.x += (state.x + 0.1 - camLook.x) * 0.12;
+      camLook.y += (state.y + 1.05 - camLook.y) * 0.12;
+      camera.lookAt(camLook);
+    } else {
+      const airZoom = (state.mode === 'JUMPING' || state.mode === 'RESCUING')
+        ? 2.6
+        : (state.mode === 'CHARGING' ? state.charge * 1.4 : 0);
+      const desiredCamX = state.x - 1.8 - airZoom * 0.5;
+      const desiredCamY = Math.max(4.8, state.y * 0.55 + 6.4 + airZoom * 0.6);
+      const desiredCamZ = 13.8 + airZoom * 1.35;
+
+      camPos.x += (desiredCamX - camPos.x) * 0.1;
+      camPos.y += (desiredCamY - camPos.y) * 0.1;
+      camPos.z += (desiredCamZ - camPos.z) * 0.1;
+
+      const shakeX = (Math.random() - 0.5) * state.screenShake * 0.03;
+      const shakeY = (Math.random() - 0.5) * state.screenShake * 0.03;
+      camera.position.set(camPos.x + shakeX, camPos.y + shakeY, camPos.z);
+
+      const desiredLookX = state.x + 2.8 + airZoom * 0.4;
+      const desiredLookY = Math.max(0.2, state.y * 0.4 + 0.9);
+      camLook.x += (desiredLookX - camLook.x) * 0.12;
+      camLook.y += (desiredLookY - camLook.y) * 0.12;
+      camera.lookAt(camLook);
+    }
+
+    dirLight.position.set(state.x + 12, 24, 16);
+    dirLight.target.position.set(state.x + 2, 0, 0);
+    dirLight.target.updateMatrixWorld();
+  }
+
+  // ==========================================
+  // 2Dオーバーレイ描画
+  // ==========================================
+  function drawTrajectoryPreview() {
+    if (gameState !== 'PLAYING' || state.mode !== 'CHARGING') return;
+
+    const vel = calcJumpVelocity(state.charge);
+    let simX = state.x;
+    let simY = state.y;
+    let simVx = vel.vx;
+    let simVy = vel.vy;
+
+    fxCtx.save();
+    for (let step = 1; step <= 42; step++) {
+      simX += simVx;
+      simY += simVy;
+      simVy -= GRAVITY;
+      if (step % 3 !== 0) continue;
+
+      const sp = toScreenPos(simX, simY + 0.4, 0);
+      const alpha = Math.max(0.15, 1 - step / 46);
+      fxCtx.fillStyle = `rgba(255, 255, 255, ${alpha * 0.9})`;
+      fxCtx.strokeStyle = `rgba(109, 69, 42, ${alpha * 0.7})`;
+      fxCtx.lineWidth = 2;
+      fxCtx.beginPath();
+      fxCtx.arc(sp.x, sp.y, 5.5, 0, Math.PI * 2);
+      fxCtx.fill();
+      fxCtx.stroke();
+    }
+    fxCtx.restore();
+  }
+
+  function draw2DOverlay() {
+    fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+
+    drawTrajectoryPreview();
+
+    // 紙吹雪
+    for (let i = confetti.length - 1; i >= 0; i--) {
+      const cf = confetti[i];
+      cf.x += cf.vx + Math.sin(cf.rot) * 0.8;
+      cf.y += cf.vy;
+      cf.rot += cf.vrot;
+
+      fxCtx.save();
+      fxCtx.translate(cf.x, cf.y);
+      fxCtx.rotate(cf.rot);
+      fxCtx.fillStyle = cf.color;
+      fxCtx.fillRect(-cf.w * 0.5, -cf.h * 0.5, cf.w, cf.h);
+      fxCtx.restore();
+
+      if (cf.y > fxCanvas.height + 30) {
+        if (gameState === 'CLEAR') {
+          cf.y = -20;
+          cf.x = Math.random() * fxCanvas.width;
+        } else {
+          confetti.splice(i, 1);
+        }
+      }
+    }
+
+    // 叫び音波リング
+    for (let i = soundRings.length - 1; i >= 0; i--) {
+      const sr = soundRings[i];
+      sr.r += 3.8;
+      sr.alpha -= 0.026;
+      fxCtx.save();
+      fxCtx.strokeStyle = sr.color === '#ff4f87'
+        ? `rgba(255, 79, 135, ${Math.max(0, sr.alpha)})`
+        : `rgba(255, 255, 255, ${Math.max(0, sr.alpha)})`;
+      fxCtx.lineWidth = 4;
+      fxCtx.beginPath();
+      fxCtx.arc(sr.x, sr.y, sr.r, 0, Math.PI * 2);
+      fxCtx.stroke();
+      fxCtx.restore();
+      if (sr.alpha <= 0) soundRings.splice(i, 1);
+    }
+
+    // キラキラパーティクル
+    for (let i = sparkles.length - 1; i >= 0; i--) {
+      const sp = sparkles[i];
+      sp.x += sp.vx;
+      sp.y += sp.vy;
+      sp.vy += 0.14;
+      sp.life--;
+
+      fxCtx.save();
+      fxCtx.globalAlpha = Math.max(0, sp.life / 32);
+      fxCtx.fillStyle = sp.color;
+      fxCtx.beginPath();
+      fxCtx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+      fxCtx.fill();
+      fxCtx.restore();
+
+      if (sp.life <= 0) sparkles.splice(i, 1);
+    }
+
+    // 「あーーっ！」吹き出し＆スコア文字
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+      const ft = floatingTexts[i];
+      ft.wy += 0.022;
+      ft.life--;
+      const pos = toScreenPos(ft.wx, ft.wy, ft.wz);
+
+      fxCtx.save();
+      fxCtx.globalAlpha = Math.min(1, ft.life / 16);
+
+      if (ft.isBubble) {
+        const fontSize = Math.round(18 * (ft.scale || 1));
+        fxCtx.font = `900 ${fontSize}px sans-serif`;
+        const tw = fxCtx.measureText(ft.text).width;
+        const bw = tw + 28;
+        const bh = fontSize + 18;
+        const bx = pos.x - bw * 0.5;
+        const by = pos.y - bh * 0.5;
+
+        fxCtx.fillStyle = '#6d452a';
+        roundRect(fxCtx, bx - 3, by - 3, bw + 6, bh + 6, bh * 0.55);
+        fxCtx.fill();
+
+        fxCtx.fillStyle = '#ffffff';
+        roundRect(fxCtx, bx, by, bw, bh, bh * 0.5);
+        fxCtx.fill();
+
+        fxCtx.fillStyle = ft.color;
+        fxCtx.textAlign = 'center';
+        fxCtx.textBaseline = 'middle';
+        fxCtx.fillText(ft.text, pos.x, pos.y + 1);
+      } else {
+        fxCtx.font = '900 20px sans-serif';
+        fxCtx.textAlign = 'center';
+        fxCtx.fillStyle = '#6d452a';
+        fxCtx.fillText(ft.text, pos.x + 2, pos.y + 2);
+        fxCtx.fillStyle = ft.color;
+        fxCtx.fillText(ft.text, pos.x, pos.y);
+      }
+      fxCtx.restore();
+
+      if (ft.life <= 0) floatingTexts.splice(i, 1);
+    }
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function animate() {
+    requestAnimationFrame(animate);
+    update();
+    renderer.render(scene, camera);
+    draw2DOverlay();
+  }
+
+  resetFullGame();
+  animate();
+})();
+</script>
+</body>
+</html>
