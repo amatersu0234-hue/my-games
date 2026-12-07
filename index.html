@@ -79,6 +79,22 @@
         inset 0 0 24px rgba(232, 121, 249, 0.18);
     }
 
+    .game-card-marmot13 {
+      background: rgba(12, 24, 38, 0.9);
+      border: 1.5px solid rgba(251, 191, 36, 0.9);
+      box-shadow:
+        0 14px 42px rgba(0, 0, 0, 0.82),
+        0 0 32px rgba(56, 189, 248, 0.42),
+        inset 0 0 28px rgba(251, 191, 36, 0.2);
+    }
+    .game-card-marmot13:hover {
+      border-color: rgba(253, 224, 71, 1);
+      box-shadow:
+        0 18px 48px rgba(0, 0, 0, 0.9),
+        0 0 38px rgba(251, 191, 36, 0.58),
+        inset 0 0 32px rgba(56, 189, 248, 0.32);
+    }
+
     .game-card-abyss12 {
       background: rgba(20, 12, 28, 0.9);
       border: 1.5px solid rgba(251, 191, 36, 0.85);
@@ -238,6 +254,7 @@
       transition: transform 0.35s ease, filter 0.35s ease;
     }
 
+    .game-card-marmot13:hover .thumb-wrap img,
     .game-card-abyss12:hover .thumb-wrap img,
     .game-card-space11:hover .thumb-wrap img,
     .game-card-crush10:hover .thumb-wrap img,
@@ -253,7 +270,7 @@
       position: absolute;
       inset: 0;
       pointer-events: none;
-      background: linear-gradient(180deg, rgba(6, 7, 20, 0.1) 55%, rgba(12, 6, 16, 0.85) 100%);
+      background: linear-gradient(180deg, rgba(6, 7, 20, 0.08) 60%, rgba(12, 6, 16, 0.78) 100%);
     }
 
     .play-btn {
@@ -266,6 +283,20 @@
       box-shadow: 0 6px 22px rgba(232, 121, 249, 0.45);
     }
     .play-btn:active {
+      transform: scale(0.97);
+    }
+
+    .marmot-btn {
+      background: linear-gradient(135deg, #0ea5e9 0%, #f472b6 52%, #fbbf24 100%);
+      border: 1px solid rgba(253, 224, 71, 0.75);
+      box-shadow: 0 4px 20px rgba(56, 189, 248, 0.45);
+      transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
+    }
+    .marmot-btn:hover {
+      filter: brightness(1.12);
+      box-shadow: 0 6px 26px rgba(251, 191, 36, 0.65);
+    }
+    .marmot-btn:active {
       transform: scale(0.97);
     }
 
@@ -397,7 +428,6 @@
       animation: pulseBeacon 1.8s ease-in-out infinite;
     }
 
-    /* ぴょこぴょこアニマル常時バウンド（位置移動はJSで制御） */
     @keyframes animalIdlePyoko {
       0%, 100% {
         transform: translateY(0px) scale(1.05, 0.94);
@@ -511,13 +541,13 @@
     <main class="space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-400/25 pb-3">
         <span class="font-pixel text-sm sm:text-base text-cyan-200">SELECT STAGE / NEW FIRST</span>
-        <span id="visibleCountLabel" class="font-pixel text-xs text-slate-400">12 GAMES READY</span>
+        <span id="visibleCountLabel" class="font-pixel text-xs text-slate-400">13 GAMES READY</span>
       </div>
 
       <!-- ジャンル別タブ切り替え -->
       <div id="genreTabs" class="flex flex-wrap items-center gap-2" role="tablist" aria-label="ジャンル切り替え">
         <button type="button" data-genre="all" class="tab-btn is-active px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="true">
-          ✨ すべて (12)
+          ✨ すべて (13)
         </button>
         <button type="button" data-genre="horror" class="tab-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="false">
           👻 ホラー・ノベル (3)
@@ -526,18 +556,54 @@
           🧩 パズル・3D (5)
         </button>
         <button type="button" data-genre="action" class="tab-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="false">
-          💥 アクション・発掘 (4)
+          💥 アクション・発掘 (5)
         </button>
       </div>
 
       <div id="gamesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
 
-        <!-- ゲーム12（最新：闇の契約書 〜悪魔召喚スクラッチ〜） -->
+        <!-- ゲーム13（最新：ぷっくりマーモットのあーーっ！大ジャンプ） -->
+        <article data-genre="action" class="game-card game-card-marmot13 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-sky-500/30 border border-amber-300/80 text-amber-200">
+                ★ NEW / 3D JUMP ACTION
+              </span>
+              <span class="text-2xl" aria-hidden="true">🧸☁️</span>
+            </div>
+
+            <div class="thumb-wrap" style="background: radial-gradient(circle at center, #38bdf8 0%, #0f172a 100%); border-color: rgba(251, 191, 36, 0.7);">
+              <img
+                src="./game13/marmot_cover.jpg"
+                alt="ぷっくりマーモットのあーーっ！大ジャンプ"
+                style="object-position: center center;"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+              />
+              <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-amber-200/90 text-xs">
+                <span class="font-pixel text-sm mb-1">MARMOT BIG JUMP 3D</span>
+                <span class="text-[11px] text-slate-300">./game13/marmot_cover.jpg を配置すると表示されます</span>
+              </div>
+              <div class="thumb-vignette"></div>
+            </div>
+
+            <h2 class="text-lg sm:text-xl font-black text-amber-100 leading-snug">
+              マーモットのあーーっ！大ジャンプ
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              長押しでパワーを溜めて「あーーっ！」と大ジャンプ！全5ステージ制覇＆1回だけ直前の島へ戻してくれる雲クッションお助け付き。
+            </p>
+          </div>
+          <a href="./game13/" class="play-btn marmot-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
+            ▶ あそぶ
+          </a>
+        </article>
+
+        <!-- ゲーム12（闇の契約書 〜悪魔召喚スクラッチ〜） -->
         <article data-genre="puzzle" class="game-card game-card-abyss12 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div class="space-y-3">
             <div class="flex items-center justify-between">
               <span class="px-3 py-1 rounded-full text-[11px] font-black bg-rose-600/30 border border-amber-300/75 text-amber-200">
-                ★ NEW / DEMON SCRATCH
+                STAGE 12 / DEMON SCRATCH
               </span>
               <span class="text-2xl" aria-hidden="true">🔮😈</span>
             </div>
