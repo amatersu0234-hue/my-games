@@ -518,7 +518,6 @@
     <button class="title-btn primary" onclick="confirmNewGame()">⚔️ 最初から探索する</button>
     <button class="title-btn gold" id="btn-replay-ed" onclick="openEndingScreen()" style="display:none;">✨ エンディング再鑑賞</button>
     <button class="title-btn" onclick="openBook()">📖 魔塔の記録図鑑 (<span id="title-book-cnt">0</span>/32)</button>
-    <button class="title-btn" onclick="openImgModal()">🎨 イラスト素材設定</button>
   </div>
 </div>
 
@@ -1109,9 +1108,9 @@ function closeStory() {
   document.getElementById('story-overlay').classList.remove('active');
 }
 
-// === 収集率ヘルパー ===
+// === 収集率ヘルパー（討伐1体以上で魔物登録） ===
 function getCollectionStats() {
-  const monCnt = enemies.filter(e => kills[e.id] > 0).length;
+  const monCnt = enemies.filter(e => (kills[e.id] || 0) > 0).length;
   const relCnt = relics.filter(r => gotRelics[r.id]).length;
   const total = monCnt + relCnt;
   return { monCnt, relCnt, total, isComplete: total === 32 };
@@ -2382,7 +2381,7 @@ function pickMedia(ev, key) {
   reader.readAsDataURL(f);
 }
 
-// === W図鑑（達成率ゲージ・エリア絞り込み・タップ拡大ビューア・コンプリート演出） ===
+// === W図鑑（討伐1体以上で魔物解放・達成率ゲージ・エリア絞り込み・タップ拡大ビューア・コンプリート演出） ===
 let bookTab = 'mon';
 let bookFilter = 'all';
 
@@ -2418,10 +2417,10 @@ function renderBook() {
       .filter(e => bookFilter === 'all' || e.areaType === bookFilter);
     box.innerHTML = list.map(e => {
       const k = kills[e.id] || 0;
-      const unlocked = k > 0 || !!customImgs[e.id];
-      const thumb = customImgs[e.id]
-        ? `<img src="${customImgs[e.id]}">`
-        : `<div class="no-img">${unlocked ? '魔物' : '？？？'}</div>`;
+      const unlocked = k > 0;
+      const thumb = unlocked
+        ? (customImgs[e.id] ? `<img src="${customImgs[e.id]}">` : `<div class="no-img">魔物</div>`)
+        : `<div class="no-img">？？？</div>`;
       const areaBadge = e.ice
         ? `<span class="area-pill ice">6〜10F 氷の結界</span>`
         : `<span class="area-pill stone">1〜5F 石の防壁</span>`;
@@ -2432,7 +2431,7 @@ function renderBook() {
           <div>
             ${areaBadge}
             <div style="font-weight:bold; color:${e.ice ? '#7dd3fc' : '#d6bcfa'};">No.${e.num} ${unlocked ? e.name : '？？？？'} <span style="color:#f6e05e;">(討伐: ${k}体)</span></div>
-            <div style="color:#cbd5e0; margin-top:4px;">${unlocked ? e.desc : 'まだ遭遇していない魔物。'}</div>
+            <div style="color:#cbd5e0; margin-top:4px;">${unlocked ? e.desc : 'まだ討伐していない魔物。'}</div>
           </div>
         </div>`;
     }).join('');
@@ -2468,6 +2467,7 @@ function openDetailModal(kind, id) {
     const idx = enemies.findIndex(e => e.id === id);
     const e = enemies[idx];
     const k = kills[e.id] || 0;
+    if (k <= 0) return;
     document.getElementById('dt-sub').textContent = `MONSTER ARCHIVE ― No.${idx + 1}`;
     document.getElementById('dt-title').textContent = e.name;
     document.getElementById('dt-meta').textContent = `HP: ${e.hp} ／ 攻撃力: ${e.atk} ／ 討伐数: ${k}体`;
@@ -2475,6 +2475,7 @@ function openDetailModal(kind, id) {
   } else {
     const idx = relics.findIndex(r => r.id === id);
     const r = relics[idx];
+    if (!gotRelics[r.id]) return;
     document.getElementById('dt-sub').textContent = `RELIC ARCHIVE ― No.${idx + 1}`;
     document.getElementById('dt-title').textContent = r.name;
     document.getElementById('dt-meta').textContent = r.area === 'ice' ? '発見エリア: 6F〜10F 氷の結界' : '発見エリア: 1F〜5F 石の防壁';
