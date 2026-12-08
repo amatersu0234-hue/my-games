@@ -1,0 +1,2523 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>忘却の魔塔 ― 封印の末裔 ―</title>
+<style>
+  * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; padding: 0; background: #07070b; color: #e6e4ee;
+    font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+    display: flex; flex-direction: column; height: 100dvh; overflow: hidden;
+  }
+  header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 6px 8px; background: #12111a; border-bottom: 1px solid #2d2942;
+    font-size: 12px; gap: 4px;
+  }
+  .title-badge { font-weight: bold; color: #d6bcfa; letter-spacing: 0.04em; white-space: nowrap; }
+  .top-btns { display: flex; gap: 3px; flex-wrap: wrap; justify-content: flex-end; }
+  .btn-mini {
+    background: #231f36; color: #e9d8fd; border: 1px solid #553c9a;
+    padding: 5px 6px; border-radius: 6px; font-size: 11px; font-weight: bold;
+  }
+  .btn-mini:active { background: #3c325e; }
+  #status-bar {
+    display: flex; justify-content: space-around; align-items: center;
+    background: #0d0c14; border-bottom: 1px solid #221f33;
+    padding: 5px 4px; font-size: 11.5px; color: #cbd5e0;
+    cursor: pointer; position: relative;
+  }
+  #status-bar b { color: #f6e05e; }
+  #status-detail-pop {
+    display: none; position: absolute; top: 100%; left: 8px; right: 8px; z-index: 30;
+    background: rgba(16, 14, 28, 0.96); border: 1px solid #6b46c1;
+    border-radius: 0 0 10px 10px; padding: 8px 12px;
+    font-size: 11.5px; color: #e2e8f0;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.75);
+  }
+  #status-detail-pop.open { display: block; }
+  .st-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px 12px;
+  }
+  .heal-quick-btn {
+    background: #1a3636; color: #81e6d9; border: 1px solid #319795;
+    padding: 3px 7px; border-radius: 5px; font-size: 11px; font-weight: bold;
+  }
+  .heal-quick-btn:active { background: #285e61; }
+  #view-wrap {
+    position: relative; flex: 1; display: flex; justify-content: center;
+    align-items: center; background: #040407; overflow: hidden;
+  }
+  #view-wrap.cam-shake { animation: camShakeAnim 0.36s ease-out; }
+  @keyframes camShakeAnim {
+    0% { transform: translate(0, 0); }
+    20% { transform: translate(-7px, 5px); }
+    40% { transform: translate(7px, -4px); }
+    60% { transform: translate(-5px, -3px); }
+    80% { transform: translate(4px, 3px); }
+    100% { transform: translate(0, 0); }
+  }
+  canvas#view { width: 100%; height: 100%; display: block; }
+  #floor-tag {
+    position: absolute; top: 8px; left: 8px;
+    background: rgba(12, 11, 20, 0.84); border: 1px solid #443c68;
+    padding: 4px 8px; border-radius: 5px; font-size: 11.5px; color: #e2e8f0;
+  }
+  #floor-tag.ice-mode {
+    background: rgba(8, 22, 38, 0.86); border-color: #38bdf8; color: #bae6fd;
+  }
+  #minimap {
+    position: absolute; top: 8px; right: 8px;
+    background: rgba(10, 10, 18, 0.86); border: 1px solid #4a446b;
+    border-radius: 5px; padding: 3px;
+  }
+  /* 画面全体フラッシュ（氷罠・ワープ） */
+  #screen-flash {
+    position: absolute; inset: 0; pointer-events: none; opacity: 0; z-index: 18;
+  }
+  #screen-flash.ice-hit { animation: iceHitAnim 0.42s ease-out; }
+  @keyframes iceHitAnim {
+    0% { opacity: 0.85; background: radial-gradient(circle, rgba(186,230,253,0.45), rgba(2,132,199,0.85)); }
+    100% { opacity: 0; }
+  }
+  #screen-flash.warp-fx { animation: warpAnim 0.55s ease-out; }
+  @keyframes warpAnim {
+    0% { opacity: 0.9; background: radial-gradient(circle, #fff, rgba(168,85,247,0.85)); }
+    100% { opacity: 0; }
+  }
+  /* タイトル画面 */
+  #title-screen {
+    position: fixed; inset: 0; z-index: 40;
+    background:
+      linear-gradient(180deg, rgba(8, 7, 16, 0.62) 0%, rgba(12, 9, 24, 0.48) 48%, rgba(5, 5, 10, 0.86) 100%),
+      radial-gradient(circle at 50% 28%, #261842 0%, #0a0912 68%, #040407 100%);
+    background-size: cover;
+    background-position: center;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    padding: 22px; text-align: center;
+  }
+  #title-screen.hidden { display: none; }
+  .badge-stack {
+    display: flex; flex-direction: column; gap: 5px; align-items: center; margin-bottom: 10px;
+  }
+  .clear-crown {
+    display: none; font-size: 11.5px; font-weight: bold; color: #fef08a;
+    background: rgba(113, 63, 18, 0.82); border: 1px solid #facc15;
+    padding: 4px 12px; border-radius: 999px;
+    box-shadow: 0 0 16px rgba(250, 204, 21, 0.45);
+  }
+  .comp-crown {
+    display: none; font-size: 11.5px; font-weight: bold; color: #f5d0fe;
+    background: linear-gradient(135deg, rgba(107, 33, 168, 0.88), rgba(161, 98, 7, 0.88));
+    border: 1px solid #fde047;
+    padding: 4px 12px; border-radius: 999px;
+    box-shadow: 0 0 18px rgba(232, 121, 249, 0.55);
+  }
+  .title-sub {
+    font-size: 11px; letter-spacing: 0.24em; color: #d6bcfa; margin-bottom: 6px;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+  }
+  .title-main {
+    font-size: 30px; font-weight: bold; color: #faf5ff;
+    text-shadow: 0 0 22px rgba(159, 122, 234, 0.85), 0 3px 12px rgba(0, 0, 0, 0.95);
+    letter-spacing: 0.14em; margin-bottom: 10px;
+  }
+  .title-desc {
+    font-size: 12px; color: #edf2f7; line-height: 1.75; max-width: 310px;
+    margin-bottom: 18px; padding: 10px 14px; border-radius: 10px;
+    background: rgba(9, 8, 18, 0.66); border: 1px solid rgba(159, 122, 234, 0.32);
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+  }
+  .title-menu {
+    display: flex; flex-direction: column; gap: 9px; width: 100%; max-width: 265px;
+  }
+  .title-btn {
+    padding: 11px 16px; border-radius: 9px; font-size: 13.5px; font-weight: bold;
+    border: 1px solid #8b5cf6; background: rgba(34, 24, 62, 0.88); color: #f3e8ff;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+  }
+  .title-btn.primary {
+    background: linear-gradient(135deg, rgba(109, 40, 217, 0.92) 0%, rgba(59, 7, 100, 0.94) 100%);
+    border-color: #c4b5fd; box-shadow: 0 0 22px rgba(139, 92, 246, 0.5);
+  }
+  .title-btn.gold {
+    background: linear-gradient(135deg, rgba(161, 98, 7, 0.9) 0%, rgba(113, 63, 18, 0.95) 100%);
+    border-color: #fde047; color: #fef9c3;
+  }
+  .title-btn:active { transform: scale(0.98); }
+  /* プロローグ＆ストーリー演出オーバーレイ */
+  #story-overlay {
+    position: fixed; inset: 0; z-index: 45;
+    background: radial-gradient(circle at 50% 35%, rgba(28, 20, 52, 0.96) 0%, rgba(5, 5, 11, 0.98) 100%);
+    display: none; flex-direction: column; justify-content: center; align-items: center;
+    padding: 26px; text-align: center;
+  }
+  #story-overlay.active { display: flex; }
+  .story-box {
+    max-width: 330px; width: 100%; background: rgba(15, 13, 28, 0.9);
+    border: 1px solid #6b46c1; border-radius: 14px; padding: 20px 18px;
+    box-shadow: 0 0 32px rgba(107, 70, 193, 0.35);
+  }
+  .story-chapter { font-size: 11px; letter-spacing: 0.2em; color: #b794f4; margin-bottom: 8px; }
+  .story-title { font-size: 18px; font-weight: bold; color: #faf5ff; margin-bottom: 14px; }
+  .story-text {
+    font-size: 13px; color: #e2e8f0; line-height: 1.85; text-align: left; margin-bottom: 18px;
+  }
+  /* 3シーン構成エンディング演出画面 */
+  #ending-screen {
+    position: fixed; inset: 0; z-index: 48;
+    background: #04060d;
+    display: none; flex-direction: column; justify-content: center; align-items: center;
+    padding: 16px; text-align: center; overflow: hidden;
+  }
+  #ending-screen.active { display: flex; }
+  #ending-fx-canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 2;
+  }
+  .ending-stage {
+    position: relative; z-index: 3;
+    max-width: 350px; width: 100%;
+    background: rgba(10, 14, 28, 0.86);
+    border: 1px solid rgba(147, 197, 253, 0.55);
+    border-radius: 14px; padding: 14px;
+    box-shadow: 0 0 40px rgba(96, 165, 250, 0.35);
+    backdrop-filter: blur(4px);
+  }
+  .ending-step-tag {
+    font-size: 10.5px; letter-spacing: 0.22em; color: #93c5fd; margin-bottom: 4px;
+  }
+  .ending-scene-title {
+    font-size: 17px; font-weight: bold; color: #fefce8; margin-bottom: 10px;
+    text-shadow: 0 0 12px rgba(250, 204, 21, 0.5);
+  }
+  .ending-art-frame {
+    position: relative; width: 100%; aspect-ratio: 3 / 4; max-height: 310px;
+    margin: 0 auto 12px; border-radius: 10px; overflow: hidden;
+    border: 1px solid rgba(253, 224, 71, 0.45);
+    background: radial-gradient(circle at 50% 40%, #1e3a8a 0%, #090d16 75%);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.7);
+  }
+  #ending-scene-img {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+    transition: opacity 0.65s ease, transform 6s ease-out;
+  }
+  #ending-scene-img.fade-out { opacity: 0; transform: scale(1.0); }
+  #ending-scene-img.zoom-in { opacity: 1; transform: scale(1.06); }
+  #ending-scene-fallback {
+    display: none; width: 100%; height: 100%;
+    justify-content: center; align-items: center; padding: 18px;
+    color: #e0f2fe; font-size: 13px; line-height: 1.8;
+  }
+  .ending-text-box {
+    font-size: 12.5px; color: #f1f5f9; line-height: 1.8;
+    min-height: 76px; margin-bottom: 12px; text-align: left;
+    padding: 8px 10px; border-radius: 8px;
+    background: rgba(15, 23, 42, 0.72);
+    transition: opacity 0.5s ease;
+  }
+  .ending-dots {
+    display: flex; justify-content: center; gap: 6px; margin-bottom: 10px;
+  }
+  .ending-dot {
+    width: 8px; height: 8px; border-radius: 50%; background: #334155;
+  }
+  .ending-dot.active { background: #fde047; box-shadow: 0 0 8px #fde047; }
+  /* 戦闘オーバーレイ */
+  #battle-layer {
+    position: absolute; inset: 0; background: rgba(5, 4, 12, 0.8);
+    display: none; flex-direction: column; justify-content: space-between;
+    align-items: center; padding: 10px; z-index: 10;
+  }
+  #battle-layer.active { display: flex; }
+  #battle-layer.player-hurt { animation: hurtFlash 0.32s ease; }
+  @keyframes hurtFlash {
+    0% { background: rgba(220, 38, 38, 0.55); transform: translateX(-6px); }
+    35% { background: rgba(185, 28, 28, 0.35); transform: translateX(6px); }
+    70% { transform: translateX(-4px); }
+    100% { background: rgba(5, 4, 12, 0.8); transform: translateX(0); }
+  }
+  #battle-layer.ice-hurt { animation: iceHurtFlash 0.38s ease; }
+  @keyframes iceHurtFlash {
+    0% { background: rgba(56, 189, 248, 0.6); transform: translateX(-6px); }
+    40% { background: rgba(14, 165, 233, 0.38); transform: translateX(6px); }
+    75% { transform: translateX(-3px); }
+    100% { background: rgba(5, 4, 12, 0.8); transform: translateX(0); }
+  }
+  .enemy-top-wrap {
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+  }
+  .enemy-header {
+    background: rgba(20, 16, 36, 0.92); border: 1px solid #6b46c1;
+    padding: 5px 14px; border-radius: 20px; font-size: 13px; font-weight: bold; color: #e9d8fd;
+  }
+  .enemy-header.ice-enemy {
+    background: rgba(10, 25, 47, 0.92); border-color: #38bdf8; color: #e0f2fe;
+  }
+  #enemy-omen {
+    display: none;
+    background: rgba(127, 29, 29, 0.92); border: 1px solid #f87171;
+    color: #fecaca; font-size: 11px; font-weight: bold;
+    padding: 3px 10px; border-radius: 999px;
+    box-shadow: 0 0 14px rgba(248, 113, 113, 0.5);
+    animation: omenPulse 1.1s infinite ease-in-out;
+  }
+  #enemy-omen.ice-omen {
+    background: rgba(12, 74, 110, 0.94); border-color: #7dd3fc; color: #e0f2fe;
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.55);
+  }
+  @keyframes omenPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.04); }
+  }
+  #enemy-stage {
+    flex: 1; display: flex; justify-content: center; align-items: center; width: 100%;
+    position: relative;
+  }
+  #enemy-img {
+    max-width: 205px; max-height: 225px; object-fit: contain;
+    border-radius: 8px; box-shadow: 0 0 28px rgba(138, 92, 246, 0.45);
+    transition: transform 0.14s, filter 0.14s, box-shadow 0.2s;
+  }
+  #enemy-img.charging, #enemy-silhouette.charging {
+    box-shadow: 0 0 34px rgba(248, 113, 113, 0.85);
+    filter: brightness(1.25) saturate(1.35);
+  }
+  .shake { transform: translateX(9px) scale(0.95); filter: brightness(2.1) contrast(1.2); }
+  #enemy-silhouette {
+    width: 145px; height: 185px;
+    background: radial-gradient(circle at 50% 35%, #3b2366 0%, #0d0817 75%);
+    border: 1px solid #6b46c1; border-radius: 75px 75px 14px 14px;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    box-shadow: 0 0 24px rgba(107, 70, 193, 0.4);
+    transition: transform 0.12s, filter 0.12s;
+  }
+  .sil-eyes { display: flex; gap: 22px; margin-bottom: 40px; }
+  .sil-eyes span {
+    width: 12px; height: 6px; background: #fff; border-radius: 50%;
+    box-shadow: 0 0 10px #fff, 0 0 18px #b794f4;
+  }
+  /* 攻撃・回復・防御エフェクト */
+  #fx-overlay {
+    position: absolute; inset: 0; pointer-events: none;
+    display: flex; justify-content: center; align-items: center; z-index: 15;
+  }
+  .slash-line {
+    display: none;
+    width: 210px; height: 6px; border-radius: 999px;
+    background: linear-gradient(90deg, transparent, #fff, #e9d8fd, transparent);
+    box-shadow: 0 0 18px #e9d8fd, 0 0 32px #a855f7;
+    transform: rotate(-34deg) scale(0.2); opacity: 0;
+  }
+  .slash-line.play { display: block; animation: slashAnim 0.28s ease-out forwards; }
+  @keyframes slashAnim {
+    0% { opacity: 1; transform: rotate(-34deg) scale(0.25); }
+    50% { opacity: 1; transform: rotate(-34deg) scale(1.15); }
+    100% { opacity: 0; transform: rotate(-34deg) scale(1.35); }
+  }
+  .magic-burst {
+    display: none;
+    width: 130px; height: 130px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,255,255,0.95) 0%, rgba(192,132,252,0.7) 45%, rgba(126,34,206,0) 75%);
+    box-shadow: 0 0 36px #c084fc;
+    transform: scale(0.2); opacity: 0;
+  }
+  .magic-burst.play { display: block; animation: magicAnim 0.36s ease-out forwards; }
+  @keyframes magicAnim {
+    0% { opacity: 1; transform: scale(0.2); }
+    55% { opacity: 0.95; transform: scale(1.25); }
+    100% { opacity: 0; transform: scale(1.55); }
+  }
+  .heal-aura {
+    display: none;
+    width: 150px; height: 150px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(209,250,229,0.9) 0%, rgba(52,211,153,0.5) 50%, rgba(16,185,129,0) 78%);
+    box-shadow: 0 0 32px #34d399;
+  }
+  .heal-aura.play { display: block; animation: magicAnim 0.4s ease-out forwards; }
+  .guard-shield {
+    display: none;
+    width: 145px; height: 145px; border-radius: 50%;
+    border: 3px solid #60a5fa;
+    background: radial-gradient(circle, rgba(147,197,253,0.45) 0%, rgba(59,130,246,0.12) 65%, transparent 80%);
+    box-shadow: 0 0 28px #3b82f6;
+  }
+  .guard-shield.play { display: block; animation: magicAnim 0.38s ease-out forwards; }
+  .battle-cmds {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; width: 100%;
+  }
+  .battle-cmds button {
+    background: #281d45; color: #f3e8ff; border: 1px solid #7c3aed;
+    padding: 10px 2px; border-radius: 7px; font-size: 11.5px; font-weight: bold;
+  }
+  .battle-cmds button.guard-cmd {
+    background: #172554; border-color: #3b82f6; color: #dbeafe;
+  }
+  .battle-cmds button.heal-cmd {
+    background: #163832; border-color: #2c7a7b; color: #b2f5ea;
+  }
+  .battle-cmds button.run-cmd {
+    background: #27272a; border-color: #52525b; color: #e4e4e7;
+  }
+  .battle-cmds button:active { filter: brightness(1.3); }
+  /* 宝箱＆魔導遺物カットイン演出 */
+  #relic-cutin {
+    position: absolute; inset: 0; background: rgba(6, 5, 14, 0.9);
+    display: none; flex-direction: column; justify-content: center; align-items: center;
+    padding: 18px; z-index: 25; text-align: center;
+  }
+  #relic-cutin.active { display: flex; }
+  .relic-card-box {
+    background: #171426; border: 1px solid #d69e2e; border-radius: 12px;
+    padding: 16px; max-width: 290px; width: 100%;
+    box-shadow: 0 0 32px rgba(214, 158, 46, 0.35);
+  }
+  #relic-cutin-img {
+    max-width: 170px; max-height: 200px; object-fit: contain;
+    border-radius: 8px; margin: 10px auto; display: none;
+    box-shadow: 0 0 20px rgba(250, 204, 21, 0.35);
+  }
+  .relic-badge {
+    width: 110px; height: 110px; margin: 10px auto; border-radius: 50%;
+    background: radial-gradient(circle, rgba(250,204,21,0.25) 0%, rgba(23,20,38,0.9) 75%);
+    border: 1px solid #d69e2e; display: flex; justify-content: center; align-items: center;
+    font-size: 13px; color: #fbd38d; font-weight: bold;
+  }
+  #msg-box {
+    background: #100f18; border-top: 1px solid #2d2942;
+    padding: 8px 12px; font-size: 12.5px; line-height: 1.45;
+    min-height: 52px; display: flex; align-items: center; color: #f7fafc;
+  }
+  #pad {
+    background: #14131f; padding: 8px 10px 12px;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px;
+  }
+  button.ctrl {
+    background: #211f30; color: #edf2f7; border: 1px solid #3d3859;
+    padding: 13px 0; border-radius: 8px; font-size: 14px; font-weight: bold;
+  }
+  button.ctrl:active { background: #383354; }
+  /* モーダル共通（画像設定・図鑑・拡大プレビュー） */
+  .modal {
+    position: fixed; inset: 0; background: rgba(5, 5, 10, 0.95);
+    display: none; flex-direction: column; z-index: 50; padding: 12px;
+  }
+  .modal.open { display: flex; }
+  .modal-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-bottom: 8px; border-bottom: 1px solid #35304d; margin-bottom: 8px;
+  }
+  .modal-body { flex: 1; overflow-y: auto; font-size: 12px; }
+  /* 図鑑の達成率ゲージ＆コンプリート演出 */
+  .book-progress-box {
+    background: #141222; border: 1px solid #373054; border-radius: 9px;
+    padding: 8px 10px; margin-bottom: 8px;
+  }
+  .book-prog-top {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11.5px; margin-bottom: 5px; color: #e2e8f0;
+  }
+  .prog-bar-bg {
+    width: 100%; height: 8px; background: #090812; border-radius: 999px;
+    overflow: hidden; border: 1px solid #2d2942;
+  }
+  .prog-bar-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #7c3aed, #38bdf8, #facc15);
+    transition: width 0.35s ease;
+  }
+  .complete-banner {
+    display: none; margin-top: 8px; padding: 7px 10px; border-radius: 8px;
+    background: linear-gradient(135deg, rgba(161, 98, 7, 0.35), rgba(107, 33, 168, 0.45));
+    border: 1px solid #facc15; color: #fef08a;
+    font-size: 11.5px; font-weight: bold; text-align: center;
+    box-shadow: 0 0 18px rgba(250, 204, 21, 0.28);
+  }
+  .complete-banner.show { display: block; }
+  .tab-row { display: flex; gap: 6px; margin-bottom: 6px; }
+  .tab-btn {
+    flex: 1; padding: 7px; background: #1e1b2e; color: #cbd5e0;
+    border: 1px solid #3d3859; border-radius: 6px; font-weight: bold; font-size: 12px;
+  }
+  .tab-btn.active { background: #4c1d95; color: #fff; border-color: #8b5cf6; }
+  .filter-row { display: flex; gap: 5px; margin-bottom: 8px; }
+  .flt-btn {
+    flex: 1; padding: 5px 4px; background: #141320; color: #a0aec0;
+    border: 1px solid #2e2947; border-radius: 5px; font-size: 11px; font-weight: bold;
+  }
+  .flt-btn.active { background: #1e293b; color: #7dd3fc; border-color: #38bdf8; }
+  .card {
+    background: #161424; border: 1px solid #2e2947; border-radius: 8px;
+    padding: 8px; margin-bottom: 8px; display: flex; gap: 10px; align-items: center;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .card.unlocked { cursor: pointer; }
+  .card.unlocked:active { background: #221e38; border-color: #8b5cf6; }
+  .card img, .card .no-img {
+    width: 60px; height: 74px; object-fit: cover; border-radius: 5px;
+    background: #0b0a12; border: 1px solid #3a3456; flex-shrink: 0;
+    display: flex; justify-content: center; align-items: center; font-size: 10px; color: #718096;
+  }
+  .area-pill {
+    display: inline-block; font-size: 9.5px; padding: 1px 6px; border-radius: 4px;
+    margin-bottom: 3px; font-weight: bold;
+  }
+  .area-pill.stone { background: rgba(107, 70, 193, 0.28); color: #d6bcfa; border: 1px solid rgba(139, 92, 246, 0.4); }
+  .area-pill.ice { background: rgba(14, 116, 144, 0.32); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.45); }
+  /* 図鑑カード拡大ビューア */
+  #detail-modal {
+    position: fixed; inset: 0; z-index: 60;
+    background: rgba(4, 4, 10, 0.92);
+    display: none; flex-direction: column; justify-content: center; align-items: center;
+    padding: 18px; text-align: center;
+  }
+  #detail-modal.open { display: flex; }
+  .detail-box {
+    max-width: 330px; width: 100%;
+    background: #151324; border: 1px solid #8b5cf6; border-radius: 14px;
+    padding: 16px; box-shadow: 0 0 34px rgba(139, 92, 246, 0.35);
+  }
+  #dt-img {
+    max-width: 220px; max-height: 260px; object-fit: contain;
+    border-radius: 9px; margin: 10px auto; display: none;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.75);
+  }
+  #dt-placeholder {
+    width: 140px; height: 170px; margin: 10px auto; border-radius: 10px;
+    background: radial-gradient(circle, #2b1e4a 0%, #0d0b18 80%);
+    border: 1px solid #4c1d95; display: flex; justify-content: center; align-items: center;
+    color: #a78bfa; font-size: 13px; font-weight: bold;
+  }
+  .file-item {
+    background: #161424; border: 1px solid #2e2947; border-radius: 6px;
+    padding: 7px 9px; margin-bottom: 6px; display: flex;
+    justify-content: space-between; align-items: center; gap: 6px;
+  }
+  .file-item input { max-width: 170px; font-size: 11px; color: #cbd5e0; }
+</style>
+</head>
+<body>
+
+<!-- タイトル画面 -->
+<div id="title-screen">
+  <div class="badge-stack">
+    <div class="clear-crown" id="title-clear-badge">👑 忘却の魔塔 完全封印達成</div>
+    <div class="comp-crown" id="title-comp-badge">✦ 魔塔の真理を極めし者（図鑑100%達成）✦</div>
+  </div>
+  <div class="title-sub">DARK FANTASY DUNGEON RPG</div>
+  <div class="title-main">忘却の魔塔</div>
+  <div class="title-desc">
+    かつて魔塔を封じた魔導師の末裔よ――。<br>
+    石の防壁と氷の結界を越え、全十層の最奥に眠る塔の核を再び封印せよ。
+  </div>
+  <div class="title-menu">
+    <button class="title-btn primary" id="btn-continue" onclick="continueGame()" style="display:none;">▶ 続きから始める</button>
+    <button class="title-btn primary" onclick="confirmNewGame()">⚔️ 最初から探索する</button>
+    <button class="title-btn gold" id="btn-replay-ed" onclick="openEndingScreen()" style="display:none;">✨ エンディング再鑑賞</button>
+    <button class="title-btn" onclick="openBook()">📖 魔塔の記録図鑑 (<span id="title-book-cnt">0</span>/32)</button>
+    <button class="title-btn" onclick="openImgModal()">🎨 イラスト素材設定</button>
+  </div>
+</div>
+
+<!-- プロローグ＆ストーリー演出 -->
+<div id="story-overlay">
+  <div class="story-box">
+    <div class="story-chapter" id="st-chap">PROLOGUE</div>
+    <div class="story-title" id="st-title">封印の末裔の使命</div>
+    <div class="story-text" id="st-body"></div>
+    <button class="title-btn primary" style="width:100%;" onclick="closeStory()">探索を進める</button>
+  </div>
+</div>
+
+<!-- 3シーン構成エンディング演出画面 -->
+<div id="ending-screen">
+  <canvas id="ending-fx-canvas"></canvas>
+  <div class="ending-stage">
+    <div class="ending-step-tag" id="ed-step-tag">SCENE 1 / 3</div>
+    <div class="ending-scene-title" id="ed-scene-title">氷結の崩壊と封印の閃光</div>
+    <div class="ending-art-frame">
+      <img id="ending-scene-img" alt="エンディングシーン">
+      <div id="ending-scene-fallback"></div>
+    </div>
+    <div class="ending-text-box" id="ed-scene-text"></div>
+    <div class="ending-dots">
+      <span class="ending-dot active" id="ed-dot-0"></span>
+      <span class="ending-dot" id="ed-dot-1"></span>
+      <span class="ending-dot" id="ed-dot-2"></span>
+    </div>
+    <button class="title-btn primary" id="ed-next-btn" style="width:100%;" onclick="nextEndingScene()">次の場面へ ▶</button>
+  </div>
+</div>
+
+<header>
+  <span class="title-badge">🏰 忘却の魔塔</span>
+  <div class="top-btns">
+    <button class="btn-mini" onclick="returnToTitle()">🏠 タイトル</button>
+    <button class="btn-mini" onclick="saveGame(true)">💾 保存</button>
+    <button class="btn-mini" id="bgm-btn" onclick="toggleAudio()">🔇 音OFF</button>
+    <button class="btn-mini" onclick="openBook()">📖 図鑑</button>
+    <button class="btn-mini" onclick="openImgModal()">🎨 素材</button>
+  </div>
+</header>
+
+<div id="status-bar" onclick="toggleStatusDetail(event)">
+  <span>Lv.<b id="st-lv">1</b></span>
+  <span>HP <b id="st-hp">48</b>/<span id="st-mhp">48</span></span>
+  <span>MP <b id="st-mp">20</b>/<span id="st-mmp">20</span></span>
+  <span>薬草 <b id="st-pot">3</b></span>
+  <button class="heal-quick-btn" onclick="event.stopPropagation(); castExploreHeal()">✨ 癒やし</button>
+  <div id="status-detail-pop" onclick="event.stopPropagation()">
+    <div class="st-grid">
+      <span>⚔️ 攻撃力: <b id="dt-atk">14</b></span>
+      <span>🔮 魔力: <b id="dt-mag">24</b></span>
+      <span>✨ 次Lvまで: <b id="dt-exp">24</b></span>
+      <span>📖 図鑑収集: <b id="dt-comp">0/32</b></span>
+    </div>
+  </div>
+</div>
+
+<div id="view-wrap">
+  <canvas id="view" width="360" height="420"></canvas>
+  <div id="floor-tag">1F 入り口の回廊 (北)</div>
+  <canvas id="minimap" width="96" height="96"></canvas>
+  <div id="screen-flash"></div>
+
+  <!-- 宝箱＆魔導遺物カットイン -->
+  <div id="relic-cutin">
+    <div class="relic-card-box">
+      <div id="rc-tag" style="font-size:11px; color:#f6e05e; letter-spacing:0.08em;">✦ 魔導遺物を発見 ✦</div>
+      <div id="rc-name" style="font-size:16px; font-weight:bold; color:#fbd38d; margin-top:4px;"></div>
+      <img id="relic-cutin-img" alt="魔導遺物">
+      <div id="relic-cutin-badge" class="relic-badge">RELIC</div>
+      <div id="rc-desc" style="font-size:12px; color:#e2e8f0; line-height:1.5; margin-bottom:12px;"></div>
+      <button class="btn-mini" style="width:100%; padding:9px; font-size:13px;" onclick="closeRelicCutin()">続けて探索する</button>
+    </div>
+  </div>
+
+  <!-- 戦闘オーバーレイ -->
+  <div id="battle-layer">
+    <div class="enemy-top-wrap">
+      <div class="enemy-header" id="b-eheader"><span id="b-ename">魔物</span> ― HP: <span id="b-ehp">20</span></div>
+      <div id="enemy-omen">⚠️ 強大な魔力を練っている！</div>
+    </div>
+    <div id="enemy-stage">
+      <img id="enemy-img" style="display:none;" alt="敵">
+      <div id="enemy-silhouette"><div class="sil-eyes"><span></span><span></span></div></div>
+      <div id="fx-overlay">
+        <div id="slash-fx" class="slash-line"></div>
+        <div id="magic-fx" class="magic-burst"></div>
+        <div id="heal-fx" class="heal-aura"></div>
+        <div id="guard-fx" class="guard-shield"></div>
+      </div>
+    </div>
+    <div class="battle-cmds">
+      <button onclick="actBattle('atk')">⚔️ 斬撃</button>
+      <button onclick="actBattle('mag')">🔮 魔術</button>
+      <button class="guard-cmd" onclick="actBattle('guard')">🛡️ 防御</button>
+      <button class="heal-cmd" onclick="actBattle('healmag')">✨ 癒やし</button>
+      <button class="heal-cmd" onclick="actBattle('heal')">🌿 薬草</button>
+      <button class="run-cmd" onclick="actBattle('run')">💨 逃走</button>
+    </div>
+  </div>
+</div>
+
+<div id="msg-box">冷たい石造りの『忘却の魔塔』へ足を踏み入れた…。</div>
+
+<div id="pad">
+  <button class="ctrl" onclick="turn(-1)">↺ 左向く</button>
+  <button class="ctrl" onclick="moveForward()">▲ 前進</button>
+  <button class="ctrl" onclick="turn(1)">↻ 右向く</button>
+  <button class="ctrl" onclick="turn(2)">▼ 振向く</button>
+  <button class="ctrl" onclick="inspectTile()">🔍 調べる</button>
+  <button class="ctrl" onclick="useStairs()">🪜 階段</button>
+</div>
+
+<!-- 画像選択パネル -->
+<div class="modal" id="img-modal">
+  <div class="modal-head">
+    <b>🎨 イラスト素材設定</b>
+    <button class="btn-mini" onclick="closeModal('img-modal')">閉じる</button>
+  </div>
+  <div class="modal-body" id="img-list-area"></div>
+</div>
+
+<!-- W図鑑モーダル -->
+<div class="modal" id="book-modal">
+  <div class="modal-head">
+    <b>📖 魔塔の記録図鑑</b>
+    <button class="btn-mini" onclick="closeModal('book-modal')">閉じる</button>
+  </div>
+  <div class="book-progress-box">
+    <div class="book-prog-top">
+      <span>総合収集達成率</span>
+      <span><b id="book-total-cnt" style="color:#f6e05e;">0 / 32</b> (<span id="book-total-pct">0</span>%)</span>
+    </div>
+    <div class="prog-bar-bg"><div class="prog-bar-fill" id="book-prog-fill"></div></div>
+    <div class="complete-banner" id="book-complete-banner">👑 CONGRATULATIONS! 全魔物・全魔導遺物を完全制覇！</div>
+  </div>
+  <div class="tab-row">
+    <button class="tab-btn active" id="tab-mon" onclick="switchBookTab('mon')">👾 魔物図鑑 (<span id="cnt-mon">0</span>/16)</button>
+    <button class="tab-btn" id="tab-rel" onclick="switchBookTab('rel')">🏺 魔導遺物 (<span id="cnt-rel">0</span>/16)</button>
+  </div>
+  <div class="filter-row">
+    <button class="flt-btn active" id="flt-all" onclick="switchBookFilter('all')">すべて (16)</button>
+    <button class="flt-btn" id="flt-stone" onclick="switchBookFilter('stone')">1〜5F 石の防壁</button>
+    <button class="flt-btn" id="flt-ice" onclick="switchBookFilter('ice')">6〜10F 氷の結界</button>
+  </div>
+  <div class="modal-body" id="book-content"></div>
+</div>
+
+<!-- 図鑑カード拡大ビューア -->
+<div id="detail-modal" onclick="closeDetailModal()">
+  <div class="detail-box" onclick="event.stopPropagation()">
+    <div id="dt-sub" style="font-size:11px; color:#a78bfa; letter-spacing:0.1em;"></div>
+    <div id="dt-title" style="font-size:17px; font-weight:bold; color:#faf5ff; margin-top:4px;"></div>
+    <img id="dt-img" alt="拡大イラスト">
+    <div id="dt-placeholder">NO IMAGE</div>
+    <div id="dt-meta" style="font-size:11.5px; color:#f6e05e; margin-bottom:8px;"></div>
+    <div id="dt-desc" style="font-size:12.5px; color:#e2e8f0; line-height:1.65; text-align:left; background:rgba(9,8,18,0.65); padding:10px; border-radius:8px; margin-bottom:12px;"></div>
+    <button class="btn-mini" style="width:100%; padding:9px; font-size:13px;" onclick="closeDetailModal()">閉じる</button>
+  </div>
+</div>
+
+<script>
+// === データ定義（全10階層） ===
+const floorNames = [
+  '1F 入り口の回廊',
+  '2F 書庫と魔導の廊下',
+  '3F 影の回廊',
+  '4F 封印の間への道',
+  '5F 石の防壁・最上層',
+  '6F 氷の結界・凍てつく回廊',
+  '7F 氷晶の迷宮',
+  '8F 吹雪の廻廊',
+  '9F 絶対零度の封印路',
+  '10F 最上層・氷獄の玉座'
+];
+
+// 0:床, 1:壁, 2:上り階段, 3:下り階段, 4:宝箱, 5:回復魔法陣
+// 6:氷結の針床(未発動), 61:氷結の針床(発動済), 7:滑る氷床, 8:転移の魔方陣
+// 9:5Fボス, 10:10F大ボス
+const initialMaps = [
+  [ // 1F
+    [1,1,1,1,1,1,1,1],
+    [1,0,0,0,1,4,0,1],
+    [1,0,1,0,1,1,0,1],
+    [1,0,1,0,0,0,0,1],
+    [1,0,1,1,1,0,1,1],
+    [1,0,0,5,0,0,2,1],
+    [1,1,1,1,1,1,1,1],
+    [1,1,1,1,1,1,1,1]
+  ],
+  [ // 2F
+    [1,1,1,1,1,1,1,1],
+    [1,4,0,1,0,0,2,1],
+    [1,1,0,1,0,1,1,1],
+    [1,0,0,0,0,0,0,1],
+    [1,0,1,1,1,0,1,1],
+    [1,0,0,4,1,0,3,1],
+    [1,1,1,1,1,1,1,1],
+    [1,1,1,1,1,1,1,1]
+  ],
+  [ // 3F
+    [1,1,1,1,1,1,1,1],
+    [1,2,0,0,1,4,0,1],
+    [1,1,1,0,1,1,0,1],
+    [1,4,0,0,5,0,0,1],
+    [1,0,1,1,1,1,0,1],
+    [1,0,0,0,0,0,3,1],
+    [1,1,1,1,1,1,1,1],
+    [1,1,1,1,1,1,1,1]
+  ],
+  [ // 4F
+    [1,1,1,1,1,1,1,1],
+    [1,3,0,1,4,0,0,1],
+    [1,1,0,1,1,1,0,1],
+    [1,0,0,0,0,0,0,1],
+    [1,0,1,1,0,1,1,1],
+    [1,4,1,5,0,0,2,1],
+    [1,1,1,1,1,1,1,1],
+    [1,1,1,1,1,1,1,1]
+  ],
+  [ // 5F 石の防壁・最上層（ヴァルカイン撃破で6Fへの階段が開く）
+    [1,1,1,1,1,1,1,1],
+    [1,1,1,9,1,1,1,1],
+    [1,1,0,0,0,1,1,1],
+    [1,4,0,5,0,4,1,1],
+    [1,1,0,0,0,1,1,1],
+    [1,1,0,0,0,3,1,1],
+    [1,1,1,1,1,1,1,1],
+    [1,1,1,1,1,1,1,1]
+  ],
+  [ // 6F 氷の結界・凍てつく回廊
+    [1,1,1,1,1,1,1,1],
+    [1,4,0,7,0,0,2,1],
+    [1,1,0,1,1,6,1,1],
+    [1,0,0,0,5,0,0,1],
+    [1,0,1,1,1,0,1,1],
+    [1,3,0,0,4,0,1,1],
+    [1,1,1,1,1,1,1,1],
+    [1,1,1,1,1,1,1,1]
+  ],
+  [ // 7F 氷晶の迷宮
+    [1,1,1,1,1,1,1,1],
+    [1,2,0,1,4,0,0,1],
+    [1,1,0,1,1,7,1,1],
+    [1,0,0,8,0,0,4,1],
+    [1,0,1,1,0,1,1,1],
+    [1,0,0,5,0,0,3,1],
+    [1,1,1,1,1,1,1,1],
+    [1,1,1,1,1,1,1,1]
+  ],
+  [ // 8F 吹雪の廻廊
+    [1,1,1,1,1,1,1,1],
+    [1,4,6,0,1,4,0,1],
+    [1,1,1,0,1,1,0,1],
+    [1,0,0,0,5,0,0,1],
+    [1,0,1,7,1,8,1,1],
+    [1,3,0,0,0,0,2,1],
+    [1,1,1,1,1,1,1,1],
+    [1,1,1,1,1,1,1,1]
+  ],
+  [ // 9F 絶対零度の封印路
+    [1,1,1,1,1,1,1,1],
+    [1,2,0,7,0,6,4,1],
+    [1,1,1,1,0,1,1,1],
+    [1,4,0,0,0,8,0,1],
+    [1,0,1,1,5,1,0,1],
+    [1,0,0,0,0,0,3,1],
+    [1,1,1,1,1,1,1,1],
+    [1,1,1,1,1,1,1,1]
+  ],
+  [ // 10F 最上層・氷獄の玉座
+    [1,1,1,1,1,1,1,1],
+    [1,1,1,10,1,1,1,1],
+    [1,1,0,6,0,1,1,1],
+    [1,4,0,5,0,4,1,1],
+    [1,1,0,0,0,1,1,1],
+    [1,1,0,0,0,3,1,1],
+    [1,1,1,1,1,1,1,1],
+    [1,1,1,1,1,1,1,1]
+  ]
+];
+
+let maps = JSON.parse(JSON.stringify(initialMaps));
+
+const enemies = [
+  // 1F〜5F（石の防壁）
+  { id: 'enemy_01', file: '1796545448832.jpg', name: 'ランタンの影法師', floors: [0,1], hp: 32, atk: 10, exp: 14, dropRate: 0.28, desc: '錆びたランタンを提げて薄暗い回廊を彷徨う影の亡霊。灯りに誘われた者の気配を察知し忍び寄る。' },
+  { id: 'enemy_02', file: '1796552674948.jpg', name: '石刻の番兵', floors: [0,1], hp: 44, atk: 13, exp: 18, dropRate: 0.28, desc: '古びた魔導の刻印が刻まれた石像の守護者。命令を忘れた今も侵入者を重々しい拳で迎撃する。' },
+  { id: 'enemy_03', file: '1796552740558.jpg', name: '呪われし魔導書', floors: [1,2], hp: 62, atk: 17, exp: 25, dropRate: 0.30, desc: '禁術のページが開かれたまま放置された古書。宙を舞いながら呪文の断片を呟き精神を削る。' },
+  { id: 'enemy_04', file: '1796552755492.jpg', name: '霧の徘徊者', floors: [1,2], hp: 74, atk: 20, exp: 30, dropRate: 0.30, desc: '塔の湿気と魔力が絡み合って形を成した不定形の影。実体が曖昧で不意打ちを仕掛けてくる。' },
+  { id: 'enemy_05', file: '1796552769421.jpg', name: '深淵の呪騎士', floors: [2,3], hp: 105, atk: 26, exp: 42, dropRate: 0.32, chargeRate: 0.22, chargeText: '呪いの大剣を頭上に振りかぶった！', heavyName: '暗黒両断斬', desc: 'かつて魔塔を守り、呪いによって鎧ごと闇に堕ちた騎士。冷たい大剣で行く手を阻む。' },
+  { id: 'enemy_06', file: '1796552782884.jpg', name: '虚無の鏡魔', floors: [2,3,4], hp: 122, atk: 31, exp: 48, dropRate: 0.32, chargeRate: 0.22, chargeText: '鏡面の奥に禍々しい魔力を集めている！', heavyName: '虚無の魔閃', desc: '割れた魔鏡の破片から生まれた怪異。鏡の奥から無数の影の腕を伸ばし魔術を放つ。' },
+  { id: 'enemy_07', file: '1796552796316.jpg', name: '封じの看守', floors: [3,4], hp: 148, atk: 36, exp: 62, dropRate: 0.35, chargeRate: 0.24, chargeText: '重い鉄鎖を巻き上げ、鍵杖に力を込めた！', heavyName: '鎖縛の重撃', desc: '封印の間を守る異形の看守。重い鉄鎖と護符を纏い、鍵杖で侵入者を容赦なく打ち据える。' },
+  { id: 'enemy_08', file: '1796552812047.jpg', name: '忘却の主・ヴァルカイン', floors: [4], hp: 255, atk: 45, exp: 260, dropRate: 1.0, midBoss: true, chargeRate: 0.34, chargeText: '漆黒の魔導陣を展開し、記憶を焼く炎を練り始めた！', heavyName: '忘却の業火', desc: '石の防壁の最上層で記憶と魔力を喰らい続けてきた大魔導の悪魔。氷の結界への道を塞ぐ守護者。' },
+  // 6F〜10F（氷の結界・強敵エリア）
+  { id: 'enemy_09', file: '1796688727442.jpg', name: '氷晶の亡霊', floors: [5,6], hp: 195, atk: 48, exp: 85, dropRate: 0.35, ice: true, chargeRate: 0.20, chargeText: '青白い氷の双刃に凍気を纏わせた！', heavyName: '凍霊の双閃', desc: '凍りついた先代魔導師の残留思念。青白い氷の双刃を構え、侵入者の体温と魔力を奪う。' },
+  { id: 'enemy_10', file: '1796688736812.jpg', name: 'フロスト・ガーゴイル', floors: [5,6], hp: 230, atk: 54, exp: 98, dropRate: 0.35, ice: true, chargeRate: 0.24, chargeText: '氷翼を大きく広げ、急降下の構えをとった！', heavyName: '氷砕急襲', desc: '氷結の結界を守る石と氷の彫像。硬質な氷殻に覆われ、鋭い鉤爪で切り裂く。' },
+  { id: 'enemy_11', file: '1796688168958.jpg', name: '吹雪の司書', floors: [6,7], hp: 265, atk: 60, exp: 115, dropRate: 0.38, ice: true, chargeRate: 0.26, chargeText: '凍てつく禁書を開き、猛吹雪を詠唱している！', heavyName: '白銀の暴風雪', desc: '氷漬けの禁書庫を彷徨う異形の魔導師。凍てつく魔導書を操り激しい吹雪を呼び起こす。' },
+  { id: 'enemy_12', file: '1796688768210.jpg', name: '凍てつく重装騎士', floors: [6,7,8], hp: 310, atk: 68, exp: 135, dropRate: 0.60, ice: true, chargeRate: 0.26, chargeText: '蒼氷の大盾を構え、渾身の一撃を溜めている！', heavyName: '氷河の粉砕撃', desc: '蒼い氷鎧を全身に纏った巨漢の騎士。圧倒的な一撃を放つが、薬草を多く携えている。' },
+  { id: 'enemy_13', file: '1796688179541.jpg', name: '鏡氷の幻影', floors: [7,8], hp: 340, atk: 74, exp: 155, dropRate: 0.38, ice: true, chargeRate: 0.25, chargeText: '周囲に無数の鏡氷の刃を浮遊させた！', heavyName: '千本鏡氷陣', desc: '氷壁に映った侵入者の影が冷気で実体化した怪異。無数の鏡氷の破片を飛ばして襲う。' },
+  { id: 'enemy_14', file: '1796688759966.jpg', name: '氷竜の幼体', floors: [7,8,9], hp: 390, atk: 82, exp: 185, dropRate: 0.40, ice: true, chargeRate: 0.30, chargeText: '喉奥に蒼白い絶対零度の冷気を溜め込んだ！', heavyName: 'アブソリュート・ブレス', desc: '封印の冷気を浴びて育った蒼い結晶鱗の幼竜。すべてを凍らせる冷気のブレスを吐く。' },
+  { id: 'enemy_15', file: '1796688747173.jpg', name: 'フロストゴーレム', floors: [8,9], hp: 440, atk: 90, exp: 220, dropRate: 0.45, ice: true, chargeRate: 0.30, chargeText: '巨大な氷岩の拳を振り上げ、地鳴りを起こした！', heavyName: '氷獄の粉砕拳', desc: '最上層・氷獄の玉座の手前を守る永久凍土の巨像。分厚い氷と岩の拳で侵入者を拒む。' },
+  { id: 'enemy_16', file: '1796688191843.jpg', name: '氷獄の女王・フリギア', floors: [9], hp: 680, atk: 108, exp: 999, dropRate: 1.0, boss: true, ice: true, chargeRate: 0.38, chargeText: '玉座の冷気が渦を巻き、世界を凍らせる魔力が膨れ上がる！', heavyName: '終焉の永久凍土', desc: '塔の核を封じるために創られた氷の精霊女王。暴走した魔力に呑まれ、世界すべてを永久凍土へ変えようとしている。' }
+];
+
+const relics = [
+  // 1F〜5F専用（No.1〜8）
+  { id: 'relic_01', file: '1796556138822.jpg', area: 'stone', name: '忘却の砂時計', desc: '流れ落ちる砂が触れた記憶を淡く霞ませる古びた砂時計。魔導師が実験記録を隠すために用いた。' },
+  { id: 'relic_02', file: '1796556151811.jpg', area: 'stone', name: '黒曜の魔導コンパス', desc: '磁北ではなく魔力の濃淡を指し示す黒い石の羅針盤。塔の奥へ進むほど針が激しく震える。' },
+  { id: 'relic_03', file: '1796556172379.jpg', area: 'stone', name: '刻印された銀の鍵', desc: '複雑な幾何学模様が彫られた冷たい銀の鍵。封印された扉や隠し部屋の奥に眠っていた遺物。' },
+  { id: 'relic_04', file: '1796556186959.jpg', area: 'stone', name: '星の涙の結晶', desc: '暗闇の中で静かに青白く脈打つ鉱石。天体観測と魔導を融合させた研究の残滓とされる。' },
+  { id: 'relic_05', file: '1796556201509.jpg', area: 'stone', name: '血文字の羊皮紙', desc: 'ボロボロになった古い羊皮紙。塔の建設に関わった者の断片的な手記と警告が残されている。' },
+  { id: 'relic_06', file: '1796556215793.jpg', area: 'stone', name: '魂を封じる小瓶', desc: '蝋で固く封じられた小瓶。中に揺らめく淡い光が閉じ込められており、かすかな残響が聞こえる。' },
+  { id: 'relic_07', file: '1796556233197.jpg', area: 'stone', name: '禁呪の魔導環', desc: '魔力の流れを増幅・制御する真鍮と黒鉄の輪。わずかな接触でも静電気のような魔力が走る。' },
+  { id: 'relic_08', file: '1796556247944.jpg', area: 'stone', name: '黄昏の王冠', desc: '朽ちかけた装飾の奥に不気味な気品を漂わせる古びた王冠。魔塔の支配者の象徴。' },
+  // 6F〜10F専用（No.9〜16：氷結エリア）
+  { id: 'relic_09', file: '1796689960105.jpg', area: 'ice', name: '凍てついた懐中時計', desc: '数百年前に塔が封印された瞬間の時刻で針が止まっている銀の懐中時計。' },
+  { id: 'relic_10', file: '1796689969841.jpg', area: 'ice', name: '蒼氷の魔導書', desc: '6F〜10Fの氷結界を築いた先代魔導師の術式が記された分厚い古書。ページから冷気が立ち昇る。' },
+  { id: 'relic_11', file: '1796689978449.jpg', area: 'ice', name: '永久凍土の結晶', desc: '触れると指先が痺れるほど冷たい、純度の高い魔力結晶。塔の核の冷気が凝縮したもの。' },
+  { id: 'relic_12', file: '1796689986970.jpg', area: 'ice', name: '封印の護符の断片', desc: 'かつて塔の核を抑え込んでいた神聖な護符の切れ端。今も淡い青白い光を放っている。' },
+  { id: 'relic_13', file: '1796689996477.jpg', area: 'ice', name: '白銀の聖杯', desc: '氷結界の中で一度も凍ることなく澄んだ水を湛える不思議な杯。浄化の魔力を秘める。' },
+  { id: 'relic_14', file: '1796690006734.jpg', area: 'ice', name: '氷王のティアラ', desc: '氷の精霊女王と契約を交わした古代の魔導王が身に着けていたとされる銀と蒼晶の冠。' },
+  { id: 'relic_15', file: '1796690016117.jpg', area: 'ice', name: '始原の封印鍵', desc: '最上層の祭壇で再び大封印を発動させるために欠かせない、氷晶と銀で鍛えられた鍵。' },
+  { id: 'relic_16', file: '1796690025069.jpg', area: 'ice', name: '魔導師の遺言状', desc: '「もし再び塔が脈動したなら、我が末裔よ、迷わず最上層の核を封じよ」と記された羊皮紙。' }
+];
+
+// エンディング3シーン定義
+const endingScenes = [
+  {
+    id: 'ending_01',
+    tag: 'SCENE 1 / 3 ― 氷結の崩壊',
+    title: '光へと還る女王の玉座',
+    text: '氷獄の女王・フリギアは静かな光の粒へと還り、10Fの玉座を覆っていた分厚い氷の結界がほどけていく。<br>凍りついていた魔力の渦は、あたたかな金と蒼の輝きへと溶けていった――。',
+    fallback: '✦ 凍てつく玉座が金と蒼の光の粒へと溶けていく ✦'
+  },
+  {
+    id: 'ending_02',
+    tag: 'SCENE 2 / 3 ― 夜明けの魔塔',
+    title: '朝日に照らされる封印の塔',
+    text: '数百年前の大封印が再び灯り、塔を包んでいた冷気と魔物の脈動が静まっていく。<br>重く垂れ込めていた暗雲が晴れ、忘却の魔塔に穏やかな朝日が差し込んだ――。',
+    fallback: '✦ 暗雲が晴れ、忘却の魔塔に穏やかな朝日が差し込む ✦'
+  },
+  {
+    id: 'ending_03',
+    tag: 'SCENE 3 / 3 ― 封印の末裔のエピローグ',
+    title: '静寂を取り戻した祭壇',
+    text: '始原の封印鍵は祭壇の上で静かに輝きを収め、塔の核は深い眠りについた。<br>魔導師の末裔としての使命は果たされ、地上に再び平和が戻った――。',
+    fallback: '✦ 始原の封印鍵が祭壇で静かに輝き、平和が戻った ✦'
+  }
+];
+
+// === ゲーム状態 ===
+let fl = 0, px = 1, py = 5, dir = 0; // 0:北, 1:東, 2:南, 3:西
+const dirs = [[0,-1],[1,0],[0,1],[-1,0]];
+const dirLabel = ['北','東','南','西'];
+
+let player = { lv: 1, hp: 48, maxHp: 48, mp: 20, maxMp: 20, atk: 14, mag: 24, exp: 0, nextExp: 24, pot: 3 };
+let curEnemy = null;
+let battleLock = false;
+let isGuarding = false;
+let enemyTimer = null;
+let relicOpen = false;
+let storyOpen = false;
+let seenStories = {};
+let encounterCooldown = 0;
+let gameCleared = localStorage.getItem('bmt_cleared') === '1';
+
+let kills = JSON.parse(localStorage.getItem('bmt_kills') || '{}');
+let gotRelics = JSON.parse(localStorage.getItem('bmt_relics') || '{}');
+
+// 画像管理
+let wallImage = null;
+let iceWallImage = null;
+let customImgs = {};
+
+function applyTitleBg(src) {
+  const titleEl = document.getElementById('title-screen');
+  titleEl.style.backgroundImage = `
+    linear-gradient(180deg, rgba(8, 7, 16, 0.62) 0%, rgba(12, 9, 24, 0.48) 48%, rgba(5, 5, 10, 0.86) 100%),
+    url("${src}"),
+    radial-gradient(circle at 50% 28%, #261842 0%, #0a0912 68%, #040407 100%)
+  `;
+}
+
+function preloadDefaultImages() {
+  applyTitleBg('./1796603440196.jpg');
+
+  const wImg = new Image();
+  wImg.onload = () => { wallImage = wImg; renderView(); };
+  wImg.src = './1796545429899.jpg';
+
+  const iwImg = new Image();
+  iwImg.onload = () => { iceWallImage = iwImg; renderView(); };
+  iwImg.src = './1796688718955.jpg';
+
+  [...enemies, ...relics].forEach(item => {
+    if (!item.file) return;
+    const img = new Image();
+    img.onload = () => { customImgs[item.id] = img.src; };
+    img.src = `./${item.file}`;
+  });
+}
+
+// 内蔵デフォルト石壁テクスチャ（1F〜5F）
+const fallbackWall = document.createElement('canvas');
+fallbackWall.width = 128; fallbackWall.height = 128;
+const fCtx = fallbackWall.getContext('2d');
+fCtx.fillStyle = '#1e2029'; fCtx.fillRect(0,0,128,128);
+for (let y = 0; y < 128; y += 32) {
+  const sh = (y / 32) % 2 === 0 ? 0 : 16;
+  for (let x = -16; x < 128; x += 32) {
+    fCtx.fillStyle = (x + y) % 64 === 0 ? '#282b36' : '#191b22';
+    fCtx.fillRect(x + sh + 1, y + 1, 30, 30);
+    fCtx.strokeStyle = '#0e0f14';
+    fCtx.strokeRect(x + sh, y, 32, 32);
+  }
+}
+
+// 内蔵デフォルト氷壁テクスチャ（6F〜10F）
+const fallbackIceWall = document.createElement('canvas');
+fallbackIceWall.width = 128; fallbackIceWall.height = 128;
+const iCtx = fallbackIceWall.getContext('2d');
+const iceGrad = iCtx.createLinearGradient(0, 0, 128, 128);
+iceGrad.addColorStop(0, '#164e63');
+iceGrad.addColorStop(0.5, '#0e7490');
+iceGrad.addColorStop(1, '#1e3a8a');
+iCtx.fillStyle = iceGrad;
+iCtx.fillRect(0, 0, 128, 128);
+iCtx.strokeStyle = 'rgba(186, 230, 253, 0.35)';
+iCtx.lineWidth = 1.5;
+for (let k = 0; k < 14; k++) {
+  iCtx.beginPath();
+  iCtx.moveTo((k * 29) % 128, (k * 17) % 128);
+  iCtx.lineTo(((k * 29) + 38) % 128, ((k * 17) + 46) % 128);
+  iCtx.stroke();
+}
+
+// === Web Audio API ===
+let audioCtx = null, audioOn = false, bgmTimer = null, noteStep = 0;
+let endingActive = false;
+let stepToggle = false;
+
+function ensureAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+function toggleAudio() {
+  ensureAudio();
+  audioOn = !audioOn;
+  document.getElementById('bgm-btn').textContent = audioOn ? '🔊 音ON' : '🔇 音OFF';
+  if (audioOn) startBgm();
+  else clearInterval(bgmTimer);
+}
+function playTone(freq, dur, type = 'sine', vol = 0.06, slideTo = null) {
+  if (!audioOn || !audioCtx) return;
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, now);
+  if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+  gain.gain.setValueAtTime(vol, now);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(now); osc.stop(now + dur);
+}
+function playNoiseBurst(dur, filterType, startFreq, endFreq, vol = 0.12, q = 1.2) {
+  if (!audioOn || !audioCtx) return;
+  const now = audioCtx.currentTime;
+  const bufSize = Math.max(1, Math.floor(audioCtx.sampleRate * dur));
+  const noiseBuf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+  const data = noiseBuf.getChannelData(0);
+  for (let i = 0; i < bufSize; i++) {
+    data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufSize, 1.45);
+  }
+  const noise = audioCtx.createBufferSource();
+  noise.buffer = noiseBuf;
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = filterType;
+  filter.Q.setValueAtTime(q, now);
+  filter.frequency.setValueAtTime(startFreq, now);
+  filter.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + dur);
+  const gain = audioCtx.createGain();
+  gain.gain.setValueAtTime(vol, now);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+  noise.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+  noise.start(now); noise.stop(now + dur);
+}
+
+function playStepSound() {
+  if (!audioOn || !audioCtx) return;
+  stepToggle = !stepToggle;
+  const jitter = 0.92 + Math.random() * 0.16;
+  const volJitter = 0.85 + Math.random() * 0.3;
+
+  if (fl >= 5) {
+    playNoiseBurst(0.11, 'bandpass', 3600 * jitter, 1450 * jitter, 0.13 * volJitter, 2.4);
+    setTimeout(() => {
+      playTone(230 * jitter, 0.065, 'triangle', 0.055 * volJitter, 115 * jitter);
+    }, stepToggle ? 18 : 26);
+  } else {
+    playNoiseBurst(0.075, 'bandpass', 1550 * jitter, 420 * jitter, 0.14 * volJitter, 1.8);
+    playTone(145 * jitter, 0.085, 'triangle', 0.075 * volJitter, 62 * jitter);
+    setTimeout(() => {
+      playTone(92 * jitter, 0.09, 'sine', 0.05 * volJitter, 52 * jitter);
+    }, stepToggle ? 22 : 14);
+  }
+}
+
+function playSlashSound() {
+  if (!audioOn || !audioCtx) return;
+  const now = audioCtx.currentTime;
+  playNoiseBurst(0.19, 'bandpass', 2800, 680, 0.28, 1.5);
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'sawtooth';
+  osc.frequency.setValueAtTime(195, now);
+  osc.frequency.exponentialRampToValueAtTime(52, now + 0.22);
+  gain.gain.setValueAtTime(0.22, now);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.23);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(now); osc.stop(now + 0.24);
+  setTimeout(() => {
+    playNoiseBurst(0.16, 'lowpass', 780, 190, 0.11, 0.9);
+    playTone(74, 0.18, 'sine', 0.08, 44);
+  }, 45);
+}
+
+function playGuardSound() {
+  playTone(320, 0.18, 'triangle', 0.07, 640);
+  setTimeout(() => playTone(480, 0.24, 'sine', 0.05, 520), 60);
+}
+
+function playChargeOmenSound() {
+  playTone(120, 0.35, 'sawtooth', 0.065, 240);
+}
+
+function playHealSound() {
+  [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+    setTimeout(() => playTone(f, 0.35, 'sine', 0.055), idx * 65);
+  });
+}
+function playIceTrapSound() {
+  playNoiseBurst(0.24, 'highpass', 3200, 800, 0.2);
+  playTone(980, 0.22, 'sawtooth', 0.09, 220);
+}
+function playSlideSound() {
+  playNoiseBurst(0.28, 'bandpass', 1400, 420, 0.12);
+}
+function playWarpSound() {
+  playTone(280, 0.42, 'sine', 0.08, 880);
+  setTimeout(() => playTone(660, 0.35, 'triangle', 0.06, 1320), 90);
+}
+function startBgm() {
+  clearInterval(bgmTimer);
+  const stoneNotes = [220, 261.6, 329.6, 311.1, 246.9, 293.7, 220, 196];
+  const iceNotes = [440, 523.25, 659.25, 587.33, 493.88, 659.25, 783.99, 523.25];
+  const battleNotes = [146.8, 155.6, 146.8, 174.6, 130.8, 146.8, 196, 155.6];
+  const endingNotes = [523.25, 659.25, 783.99, 1046.5, 987.77, 783.99, 659.25, 587.33];
+
+  bgmTimer = setInterval(() => {
+    if (!audioOn) return;
+    if (endingActive) {
+      const f = endingNotes[noteStep % endingNotes.length];
+      if (noteStep % 4 === 0) playTone(261.63, 1.1, 'sine', 0.03);
+      playTone(f, 0.85, 'sine', 0.045);
+    } else if (curEnemy) {
+      const f = battleNotes[noteStep % battleNotes.length];
+      playTone(f, 0.28, 'triangle', 0.05);
+      if (curEnemy.boss || curEnemy.midBoss) {
+        playTone(f * 0.5, 0.42, 'sawtooth', 0.025);
+      }
+    } else if (fl >= 5) {
+      if (noteStep % 4 === 0) playNoiseBurst(0.85, 'lowpass', 480, 260, 0.025);
+      const f = iceNotes[noteStep % iceNotes.length];
+      playTone(f, 0.72, 'sine', 0.036);
+    } else {
+      const f = stoneNotes[noteStep % stoneNotes.length];
+      if (noteStep % 4 === 0) playTone(110, 0.9, 'triangle', 0.03);
+      playTone(f, 0.62, 'sine', 0.042);
+    }
+    noteStep++;
+  }, 480);
+}
+
+// === ストーリーモーダル制御 ===
+function showStory(chap, title, body) {
+  storyOpen = true;
+  document.getElementById('st-chap').textContent = chap;
+  document.getElementById('st-title').textContent = title;
+  document.getElementById('st-body').innerHTML = body;
+  document.getElementById('story-overlay').classList.add('active');
+}
+function closeStory() {
+  storyOpen = false;
+  document.getElementById('story-overlay').classList.remove('active');
+}
+
+// === 収集率ヘルパー ===
+function getCollectionStats() {
+  const monCnt = enemies.filter(e => kills[e.id] > 0).length;
+  const relCnt = relics.filter(r => gotRelics[r.id]).length;
+  const total = monCnt + relCnt;
+  return { monCnt, relCnt, total, isComplete: total === 32 };
+}
+
+// === セーブ＆タイトル制御 ===
+const SAVE_KEY = 'bmt_save_v2';
+function refreshTitleUI() {
+  const hasSave = !!localStorage.getItem(SAVE_KEY);
+  const stats = getCollectionStats();
+  document.getElementById('btn-continue').style.display = hasSave ? 'block' : 'none';
+  document.getElementById('title-clear-badge').style.display = gameCleared ? 'inline-block' : 'none';
+  document.getElementById('title-comp-badge').style.display = stats.isComplete ? 'inline-block' : 'none';
+  document.getElementById('btn-replay-ed').style.display = gameCleared ? 'block' : 'none';
+  document.getElementById('title-book-cnt').textContent = stats.total;
+}
+function saveGame(showMsg = false) {
+  const payload = {
+    fl, px, py, dir,
+    player,
+    maps,
+    kills,
+    gotRelics,
+    seenStories,
+    encounterCooldown
+  };
+  localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+  localStorage.setItem('bmt_kills', JSON.stringify(kills));
+  localStorage.setItem('bmt_relics', JSON.stringify(gotRelics));
+  refreshTitleUI();
+  if (showMsg) {
+    playTone(587.3, 0.18, 'sine', 0.06);
+    say('探索の記録をセーブした。');
+  }
+}
+function returnToTitle() {
+  if (curEnemy || relicOpen) return;
+  if (!confirm('現在の探索状況をセーブしてタイトル画面に戻りますか？')) return;
+  saveGame(false);
+  document.getElementById('status-detail-pop').classList.remove('open');
+  document.getElementById('title-screen').classList.remove('hidden');
+}
+function confirmNewGame() {
+  if (localStorage.getItem(SAVE_KEY)) {
+    if (!confirm('セーブデータを初期化して最初から探索を始めますか？（図鑑記録は引き継がれます）')) return;
+  }
+  startNewGame();
+}
+function startNewGame() {
+  ensureAudio();
+  clearTimeout(enemyTimer);
+  enemyTimer = null;
+  battleLock = false;
+  isGuarding = false;
+  fl = 0; px = 1; py = 5; dir = 0;
+  encounterCooldown = 3;
+  player = { lv: 1, hp: 48, maxHp: 48, mp: 20, maxMp: 20, atk: 14, mag: 24, exp: 0, nextExp: 24, pot: 3 };
+  maps = JSON.parse(JSON.stringify(initialMaps));
+  curEnemy = null;
+  relicOpen = false;
+  seenStories = { intro: true };
+  resetBattleFx();
+  document.getElementById('battle-layer').classList.remove('active');
+  document.getElementById('title-screen').classList.add('hidden');
+  saveGame(false);
+  renderView();
+  say('冷たい石造りの『忘却の魔塔』へ足を踏み入れた…。');
+  showStory(
+    'PROLOGUE ― 封印の末裔',
+    '再び脈動する魔塔',
+    '数百年前に『忘却の魔塔』を封じた魔導師の一族――。<br>その血を引くあなたは、再び溢れ出した魔物と凍てつく冷気を止めるため、封印の鍵を手に単身で塔の門をくぐった。<br><br>まずは<b>1F〜5F『石の防壁』</b>を越え、塔の上層へ続く道を開かなければならない。'
+  );
+}
+function continueGame() {
+  ensureAudio();
+  clearTimeout(enemyTimer);
+  enemyTimer = null;
+  battleLock = false;
+  isGuarding = false;
+  const raw = localStorage.getItem(SAVE_KEY);
+  if (!raw) { startNewGame(); return; }
+  const d = JSON.parse(raw);
+  fl = d.fl ?? 0; px = d.px ?? 1; py = d.py ?? 5; dir = d.dir ?? 0;
+  encounterCooldown = d.encounterCooldown ?? 2;
+  player = d.player || player;
+  maps = d.maps || JSON.parse(JSON.stringify(initialMaps));
+  kills = d.kills || kills;
+  gotRelics = d.gotRelics || gotRelics;
+  seenStories = d.seenStories || {};
+  curEnemy = null;
+  resetBattleFx();
+  document.getElementById('battle-layer').classList.remove('active');
+  document.getElementById('title-screen').classList.add('hidden');
+  renderView();
+  say(`セーブデータから再開した。（${floorNames[fl]}）`);
+}
+
+// === 疑似3D描画＆氷結エリア吹雪ループ ===
+const view = document.getElementById('view');
+const ctx = view.getContext('2d');
+const mCanvas = document.getElementById('minimap');
+const mCtx = mCanvas.getContext('2d');
+
+const iceFlakes = Array.from({ length: 42 }, () => ({
+  x: Math.random() * 360,
+  y: Math.random() * 420,
+  r: 1 + Math.random() * 2.2,
+  vx: -0.35 - Math.random() * 0.65,
+  vy: 0.45 + Math.random() * 0.9,
+  alpha: 0.25 + Math.random() * 0.55
+}));
+
+function startIceAtmosphereLoop() {
+  function tick() {
+    if (fl >= 5 && !curEnemy && !endingActive) {
+      renderView();
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+
+function tileAt(x, y) {
+  const m = maps[fl];
+  if (y < 0 || y >= m.length || x < 0 || x >= m[0].length) return 1;
+  return m[y][x];
+}
+
+function renderView() {
+  const W = view.width, H = view.height;
+  const isIceArea = fl >= 5;
+
+  ctx.fillStyle = isIceArea ? '#030812' : '#050508';
+  ctx.fillRect(0, 0, W, H);
+
+  const cGrad = ctx.createLinearGradient(0, 0, 0, H * 0.5);
+  if (isIceArea) {
+    cGrad.addColorStop(0, '#0c2d48'); cGrad.addColorStop(1, '#030812');
+  } else {
+    cGrad.addColorStop(0, '#14131f'); cGrad.addColorStop(1, '#040407');
+  }
+  ctx.fillStyle = cGrad; ctx.fillRect(0, 0, W, H * 0.5);
+
+  const fGrad = ctx.createLinearGradient(0, H * 0.5, 0, H);
+  if (isIceArea) {
+    fGrad.addColorStop(0, '#030812'); fGrad.addColorStop(1, '#102a43');
+  } else {
+    fGrad.addColorStop(0, '#040407'); fGrad.addColorStop(1, '#181724');
+  }
+  ctx.fillStyle = fGrad; ctx.fillRect(0, H * 0.5, W, H * 0.5);
+
+  const tex = isIceArea ? (iceWallImage || fallbackIceWall) : (wallImage || fallbackWall);
+  const [dx, dy] = dirs[dir];
+  const [lx, ly] = dirs[(dir + 3) % 4];
+  const [rx, ry] = dirs[(dir + 1) % 4];
+
+  const frames = [
+    { x: 0, y: 0, w: W, h: H },
+    { x: W * 0.17, y: H * 0.17, w: W * 0.66, h: H * 0.66 },
+    { x: W * 0.30, y: H * 0.30, w: W * 0.40, h: H * 0.40 },
+    { x: W * 0.39, y: H * 0.39, w: W * 0.22, h: H * 0.22 }
+  ];
+
+  for (let d = 2; d >= 0; d--) {
+    const cx = px + dx * d;
+    const cy = py + dy * d;
+    const o = frames[d];
+    const i = frames[d + 1];
+    const light = Math.max(0.2, 1 - d * 0.3);
+
+    if (tileAt(cx + lx, cy + ly) === 1) {
+      drawSideWall(tex, o.x, o.y, i.x, i.y, i.x, i.y + i.h, o.x, o.y + o.h, light * 0.84, isIceArea);
+    }
+    if (tileAt(cx + rx, cy + ry) === 1) {
+      drawSideWall(tex, i.x + i.w, i.y, o.x + o.w, o.y, o.x + o.w, o.y + o.h, i.x + i.w, i.y + i.h, light * 0.84, isIceArea);
+    }
+
+    const ft = tileAt(cx + dx, cy + dy);
+    if (ft === 1) {
+      ctx.drawImage(tex, i.x, i.y, i.w, i.h);
+      ctx.fillStyle = isIceArea ? `rgba(2,10,24,${1 - light})` : `rgba(4,4,10,${1 - light})`;
+      ctx.fillRect(i.x, i.y, i.w, i.h);
+      ctx.strokeStyle = isIceArea ? 'rgba(125,211,252,0.28)' : 'rgba(0,0,0,0.65)';
+      ctx.strokeRect(i.x, i.y, i.w, i.h);
+    } else if (ft === 2 || ft === 3) {
+      drawRealisticStairs(i, ft === 2, light);
+    } else if (ft === 4) {
+      drawRealisticChest(i, light);
+    } else if (ft === 5) {
+      drawRealisticMagicCircle(i, light, false);
+    } else if (ft === 6 || ft === 61) {
+      drawIceNeedleFloor(i, light, ft === 61);
+    } else if (ft === 7) {
+      drawSlidingIceFloor(i, light);
+    } else if (ft === 8) {
+      drawRealisticMagicCircle(i, light, true);
+    } else if (ft === 9 || ft === 10) {
+      const g = ctx.createRadialGradient(i.x + i.w/2, i.y + i.h/2, 4, i.x + i.w/2, i.y + i.h/2, i.w * 0.45);
+      g.addColorStop(0, ft === 10 ? 'rgba(56, 189, 248, 0.85)' : 'rgba(168, 85, 247, 0.78)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(i.x, i.y, i.w, i.h);
+    }
+  }
+
+  if (isIceArea) {
+    const activeCount = Math.min(iceFlakes.length, 18 + (fl - 5) * 6);
+    ctx.save();
+    for (let k = 0; k < activeCount; k++) {
+      const p = iceFlakes[k];
+      p.x += p.vx * (1 + (fl - 5) * 0.14);
+      p.y += p.vy * (1 + (fl - 5) * 0.12);
+      if (p.x < -5) p.x = W + 5;
+      if (p.y > H + 5) { p.y = -5; p.x = Math.random() * W; }
+
+      ctx.globalAlpha = p.alpha;
+      ctx.fillStyle = '#e0f2fe';
+      ctx.shadowBlur = 6;
+      ctx.shadowColor = '#7dd3fc';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  const vig = ctx.createRadialGradient(W/2, H/2, W * 0.22, W/2, H/2, W * 0.75);
+  vig.addColorStop(0, 'rgba(0,0,0,0)');
+  vig.addColorStop(1, isIceArea ? 'rgba(2,8,18,0.72)' : 'rgba(3,3,8,0.72)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, W, H);
+
+  const tagEl = document.getElementById('floor-tag');
+  tagEl.textContent = `${floorNames[fl]} (${dirLabel[dir]})`;
+  tagEl.classList.toggle('ice-mode', isIceArea);
+  updateStatus();
+  drawMinimap();
+}
+
+function drawIceNeedleFloor(box, light, triggered) {
+  ctx.save();
+  const mx = box.x + box.w * 0.5;
+  const my = box.y + box.h * 0.88;
+  const w = box.w * 0.42;
+  ctx.strokeStyle = triggered ? `rgba(248, 113, 113, ${0.75 * light})` : `rgba(186, 230, 253, ${0.42 * light})`;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(mx - w * 0.5, my);
+  ctx.lineTo(mx + w * 0.5, my);
+  ctx.stroke();
+  if (triggered) {
+    ctx.fillStyle = `rgba(186, 230, 253, ${0.85 * light})`;
+    [-0.3, 0, 0.3].forEach(off => {
+      ctx.beginPath();
+      ctx.moveTo(mx + w * off - 4, my);
+      ctx.lineTo(mx + w * off, my - 14);
+      ctx.lineTo(mx + w * off + 4, my);
+      ctx.closePath();
+      ctx.fill();
+    });
+  }
+  ctx.restore();
+}
+
+function drawSlidingIceFloor(box, light) {
+  ctx.save();
+  const mx = box.x + box.w * 0.5;
+  const my = box.y + box.h * 0.87;
+  const rx = box.w * 0.32;
+  const ry = box.h * 0.06;
+  const g = ctx.createRadialGradient(mx, my, 2, mx, my, rx);
+  g.addColorStop(0, `rgba(186, 230, 253, ${0.55 * light})`);
+  g.addColorStop(1, 'rgba(56, 189, 248, 0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.ellipse(mx, my, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawRealisticStairs(box, isUp, light) {
+  ctx.save();
+  const x = box.x + box.w * 0.2;
+  const y = box.y + box.h * 0.16;
+  const w = box.w * 0.6;
+  const h = box.h * 0.84;
+
+  const bgGrad = ctx.createLinearGradient(x, y, x, y + h);
+  if (isUp) {
+    bgGrad.addColorStop(0, `rgba(129, 140, 248, ${0.42 * light})`);
+    bgGrad.addColorStop(1, `rgba(24, 22, 42, ${0.88 * light})`);
+  } else {
+    bgGrad.addColorStop(0, `rgba(25, 24, 38, ${0.85 * light})`);
+    bgGrad.addColorStop(1, `rgba(4, 4, 8, ${0.96 * light})`);
+  }
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(x, y, w, h);
+
+  const pillarW = Math.max(4, w * 0.12);
+  ctx.fillStyle = `rgba(38, 36, 54, ${0.9 * light})`;
+  ctx.fillRect(x, y, pillarW, h);
+  ctx.fillRect(x + w - pillarW, y, pillarW, h);
+
+  const steps = 6;
+  for (let s = 0; s < steps; s++) {
+    const t = s / steps;
+    const sy = y + h * (0.22 + t * 0.78);
+    const stepIndent = isUp ? (1 - t) * w * 0.08 : t * w * 0.08;
+    const sx = x + pillarW + stepIndent;
+    const sw = w - (pillarW + stepIndent) * 2;
+
+    ctx.fillStyle = isUp
+      ? `rgba(165, 180, 252, ${(0.18 + t * 0.25) * light})`
+      : `rgba(70, 68, 92, ${(0.45 - t * 0.25) * light})`;
+    ctx.fillRect(sx, sy, sw, Math.max(2, h / (steps * 2.2)));
+
+    ctx.strokeStyle = `rgba(15, 14, 24, ${0.85 * light})`;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(sx + sw, sy);
+    ctx.stroke();
+  }
+
+  ctx.strokeStyle = `rgba(148, 163, 184, ${0.35 * light})`;
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(x, y, w, h);
+  ctx.restore();
+}
+
+function drawRealisticChest(box, light) {
+  ctx.save();
+  const cw = box.w * 0.44;
+  const ch = box.h * 0.28;
+  const cx = box.x + (box.w - cw) / 2;
+  const cy = box.y + box.h * 0.66;
+
+  ctx.fillStyle = `rgba(0, 0, 0, ${0.65 * light})`;
+  ctx.beginPath();
+  ctx.ellipse(cx + cw / 2, cy + ch + 2, cw * 0.58, ch * 0.22, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const bodyGrad = ctx.createLinearGradient(cx, cy, cx, cy + ch);
+  bodyGrad.addColorStop(0, '#6e431c');
+  bodyGrad.addColorStop(1, '#3b210b');
+  ctx.fillStyle = bodyGrad;
+  ctx.fillRect(cx, cy + ch * 0.35, cw, ch * 0.65);
+
+  const lidGrad = ctx.createLinearGradient(cx, cy, cx, cy + ch * 0.45);
+  lidGrad.addColorStop(0, '#8c5828');
+  lidGrad.addColorStop(1, '#523012');
+  ctx.fillStyle = lidGrad;
+  ctx.beginPath();
+  ctx.moveTo(cx - 1, cy + ch * 0.38);
+  ctx.quadraticCurveTo(cx + cw / 2, cy - ch * 0.12, cx + cw + 1, cy + ch * 0.38);
+  ctx.closePath();
+  ctx.fill();
+
+  const glowGrad = ctx.createLinearGradient(cx, cy + ch * 0.3, cx, cy + ch * 0.52);
+  glowGrad.addColorStop(0, `rgba(250, 204, 21, ${0.65 * light})`);
+  glowGrad.addColorStop(1, 'rgba(250, 204, 21, 0)');
+  ctx.fillStyle = glowGrad;
+  ctx.fillRect(cx + 3, cy + ch * 0.34, cw - 6, ch * 0.14);
+
+  ctx.fillStyle = '#2d313d';
+  const bandW = Math.max(2.5, cw * 0.1);
+  ctx.fillRect(cx + cw * 0.16, cy + ch * 0.1, bandW, ch * 0.9);
+  ctx.fillRect(cx + cw * 0.74, cy + ch * 0.1, bandW, ch * 0.9);
+
+  const lockW = Math.max(4, cw * 0.14);
+  const lockH = Math.max(5, ch * 0.24);
+  const lx = cx + (cw - lockW) / 2;
+  const ly = cy + ch * 0.3;
+  ctx.fillStyle = '#eab308';
+  ctx.fillRect(lx, ly, lockW, lockH);
+  ctx.strokeStyle = '#1a1608';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(lx, ly, lockW, lockH);
+
+  ctx.strokeStyle = `rgba(15, 12, 10, ${0.85 * light})`;
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(cx, cy + ch * 0.35, cw, ch * 0.65);
+  ctx.restore();
+}
+
+function drawRealisticMagicCircle(box, light, isWarp) {
+  ctx.save();
+  const mx = box.x + box.w * 0.5;
+  const my = box.y + box.h * 0.86;
+  const rx = box.w * 0.28;
+  const ry = box.h * 0.085;
+
+  const aura = ctx.createRadialGradient(mx, my, 2, mx, my, rx * 1.35);
+  if (isWarp) {
+    aura.addColorStop(0, `rgba(192, 132, 252, ${0.48 * light})`);
+    aura.addColorStop(0.6, `rgba(147, 51, 234, ${0.2 * light})`);
+    aura.addColorStop(1, 'rgba(147, 51, 234, 0)');
+  } else {
+    aura.addColorStop(0, `rgba(52, 211, 153, ${0.42 * light})`);
+    aura.addColorStop(0.6, `rgba(16, 185, 129, ${0.16 * light})`);
+    aura.addColorStop(1, 'rgba(16, 185, 129, 0)');
+  }
+  ctx.fillStyle = aura;
+  ctx.beginPath();
+  ctx.ellipse(mx, my, rx * 1.35, ry * 1.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = isWarp ? `rgba(216, 180, 254, ${0.88 * light})` : `rgba(110, 231, 183, ${0.85 * light})`;
+  ctx.lineWidth = 1.4;
+
+  ctx.beginPath();
+  ctx.ellipse(mx, my, rx, ry, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.ellipse(mx, my, rx * 0.72, ry * 0.72, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let k = 0; k < 6; k++) {
+    const a1 = (k * Math.PI) / 3;
+    const a2 = ((k + 2) * Math.PI) / 3;
+    ctx.moveTo(mx + Math.cos(a1) * rx * 0.72, my + Math.sin(a1) * ry * 0.72);
+    ctx.lineTo(mx + Math.cos(a2) * rx * 0.72, my + Math.sin(a2) * ry * 0.72);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawSideWall(img, x0, y0, x1, y1, x2, y2, x3, y3, light, isIce) {
+  const leftX = Math.min(x0, x1);
+  const rightX = Math.max(x0, x1);
+  const span = Math.max(1, rightX - leftX);
+  const steps = Math.min(24, Math.ceil(span / 4));
+
+  for (let s = 0; s < steps; s++) {
+    const t0 = s / steps;
+    const t1 = (s + 1) / steps;
+    const sx = t0 * img.width;
+    const sw = Math.max(1, img.width / steps);
+    const dx0 = x0 + (x1 - x0) * t0;
+    const dx1 = x0 + (x1 - x0) * t1;
+    const top = y0 + (y1 - y0) * t0;
+    const bot = y3 + (y2 - y3) * t0;
+    const drawX = Math.min(dx0, dx1);
+    const drawW = Math.abs(dx1 - dx0) + 1;
+    ctx.drawImage(img, sx, 0, sw, img.height, drawX, top, drawW, bot - top);
+  }
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3);
+  ctx.closePath();
+  ctx.fillStyle = isIce ? `rgba(2,10,24,${1 - light})` : `rgba(4,4,10,${1 - light})`;
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawMinimap() {
+  const m = maps[fl];
+  const s = 12;
+  mCtx.clearRect(0, 0, 96, 96);
+  for (let y = 0; y < m.length; y++) {
+    for (let x = 0; x < m[0].length; x++) {
+      const t = m[y][x];
+      let col = fl >= 5 ? '#081626' : '#0f0e17';
+      if (t === 1) col = fl >= 5 ? '#1e3a5f' : '#2d2a42';
+      else if (t === 2 || t === 3) col = '#4299e1';
+      else if (t === 4) col = '#d69e2e';
+      else if (t === 5) col = '#38a169';
+      else if (t === 61) col = '#f87171';
+      else if (t === 7) col = '#38bdf8';
+      else if (t === 8) col = '#c084fc';
+      else if (t === 9 || t === 10) col = '#a855f7';
+      mCtx.fillStyle = col;
+      mCtx.fillRect(x * s, y * s, s - 1, s - 1);
+    }
+  }
+  mCtx.fillStyle = '#fc8181';
+  mCtx.beginPath();
+  mCtx.arc(px * s + s/2, py * s + s/2, 3.5, 0, Math.PI * 2);
+  mCtx.fill();
+}
+
+function updateStatus() {
+  document.getElementById('st-lv').textContent = player.lv;
+  document.getElementById('st-hp').textContent = player.hp;
+  document.getElementById('st-mhp').textContent = player.maxHp;
+  document.getElementById('st-mp').textContent = player.mp;
+  document.getElementById('st-mmp').textContent = player.maxMp;
+  document.getElementById('st-pot').textContent = player.pot;
+
+  document.getElementById('dt-atk').textContent = player.atk;
+  document.getElementById('dt-mag').textContent = player.mag;
+  document.getElementById('dt-exp').textContent = Math.max(0, player.nextExp - player.exp);
+  document.getElementById('dt-comp').textContent = `${getCollectionStats().total}/32`;
+}
+
+function toggleStatusDetail(ev) {
+  ev.stopPropagation();
+  updateStatus();
+  document.getElementById('status-detail-pop').classList.toggle('open');
+}
+document.addEventListener('click', () => {
+  document.getElementById('status-detail-pop').classList.remove('open');
+});
+
+function say(t) { document.getElementById('msg-box').textContent = t; }
+
+function triggerScreenFlash(cls) {
+  const el = document.getElementById('screen-flash');
+  el.className = '';
+  void el.offsetWidth;
+  el.classList.add(cls);
+}
+
+function triggerCameraShake() {
+  const wrap = document.getElementById('view-wrap');
+  wrap.classList.remove('cam-shake');
+  void wrap.offsetWidth;
+  wrap.classList.add('cam-shake');
+}
+
+// === 探索中の回復魔術 ===
+function castExploreHeal() {
+  if (curEnemy || relicOpen || storyOpen) return;
+  if (player.hp >= player.maxHp) { say('HPはすでに満タンだ。'); return; }
+  if (player.mp < 5) { say('MPが足りない！（回復魔術にはMP5が必要）'); return; }
+  player.mp -= 5;
+  const rec = Math.max(20, Math.floor(player.maxHp * 0.55) + player.mag);
+  player.hp = Math.min(player.maxHp, player.hp + rec);
+  updateStatus();
+  playHealSound();
+  saveGame(false);
+  say(`回復魔術『ヒール』を唱え、HPが ${rec} 回復した！`);
+}
+
+// === 移動・探索＆6F〜10F罠処理 ===
+function moveForward() {
+  if (curEnemy || relicOpen || storyOpen) return;
+  const [dx, dy] = dirs[dir];
+  const nx = px + dx, ny = py + dy;
+  const target = tileAt(nx, ny);
+  if (target === 1) {
+    playTone(110, 0.1, 'square', 0.04);
+    say(fl >= 5 ? '分厚い蒼氷の壁に阻まれている。' : '冷たい石壁に阻まれている。');
+    return;
+  }
+  px = nx; py = ny;
+  if (encounterCooldown > 0) encounterCooldown--;
+  playStepSound();
+  renderView();
+  saveGame(false);
+  handleTileEvent(target);
+}
+
+function handleTileEvent(target) {
+  if (target === 9) {
+    triggerBattle(enemies[7]);
+    return;
+  }
+  if (target === 10) {
+    triggerBattle(enemies[15]);
+    return;
+  }
+  if (target === 6) {
+    maps[fl][py][px] = 61;
+    const trapDmg = Math.max(12, Math.floor(player.maxHp * 0.18));
+    player.hp = Math.max(1, player.hp - trapDmg);
+    renderView();
+    playIceTrapSound();
+    triggerScreenFlash('ice-hit');
+    triggerCameraShake();
+    saveGame(false);
+    say(`❄️ 罠だ！足元から氷の棘が突き出し、${trapDmg} の冷気ダメージを受けた！`);
+    return;
+  }
+  if (target === 7) {
+    playSlideSound();
+    const [dx, dy] = dirs[dir];
+    let slid = 0;
+    while (tileAt(px + dx, py + dy) !== 1 && slid < 6) {
+      px += dx;
+      py += dy;
+      slid++;
+      const curT = tileAt(px, py);
+      if (curT !== 7) break;
+    }
+    renderView();
+    saveGame(false);
+    const landed = tileAt(px, py);
+    say('🧊 凍りついた氷床で足を滑らせ、奥まで滑走した！');
+    if (landed === 6 || landed === 8 || landed === 9 || landed === 10) {
+      setTimeout(() => handleTileEvent(landed), 280);
+    }
+    return;
+  }
+  if (target === 8) {
+    playWarpSound();
+    triggerScreenFlash('warp-fx');
+    triggerCameraShake();
+    const candidates = [];
+    const m = maps[fl];
+    for (let y = 1; y < m.length - 1; y++) {
+      for (let x = 1; x < m[0].length - 1; x++) {
+        if ((x !== px || y !== py) && (m[y][x] === 0 || m[y][x] === 5)) {
+          candidates.push([x, y]);
+        }
+      }
+    }
+    if (candidates.length > 0) {
+      const [wx, wy] = candidates[Math.floor(Math.random() * candidates.length)];
+      px = wx; py = wy;
+    }
+    renderView();
+    saveGame(false);
+    say('🌀 転移の魔方陣が発動！冷たい霧に包まれ別の場所へ飛ばされた！');
+    return;
+  }
+
+  if (target === 2) say('上層へ続く螺旋階段がある。（「階段」で上る）');
+  else if (target === 3) say('下層へ戻る階段がある。（「階段」で下りる）');
+  else if (target === 4) say('古びた宝箱がある！（「調べる」で開ける）');
+  else if (target === 5) say('淡く光る回復の魔法陣がある。（「調べる」で回復）');
+  else {
+    say(fl >= 5 ? 'シャリッ、コツン…と凍てつく床に足音が響く。' : 'コツ、ドン…と石廊下に足音が反響する。');
+    if (encounterCooldown > 0) return;
+    if (Math.random() < 0.14) {
+      const pool = enemies.filter(e => !e.boss && !e.midBoss && e.floors.includes(fl));
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      triggerBattle(pick);
+    }
+  }
+}
+
+function turn(d) {
+  if (curEnemy || relicOpen || storyOpen) return;
+  dir = (dir + d + 4) % 4;
+  playTone(190, 0.05, 'sine', 0.03);
+  renderView();
+  saveGame(false);
+}
+
+// === 宝箱探索（1F〜5Fと6F〜10Fで遺物を厳密分離） ===
+function inspectTile() {
+  if (curEnemy || relicOpen || storyOpen) return;
+  const t = tileAt(px, py);
+  if (t === 4) {
+    maps[fl][py][px] = 0;
+    renderView();
+
+    const targetArea = fl >= 5 ? 'ice' : 'stone';
+    const areaRelics = relics.filter(r => r.area === targetArea);
+    const unownedInArea = areaRelics.filter(r => !gotRelics[r.id]);
+
+    if (Math.random() < 0.88) {
+      const pool = unownedInArea.length > 0 ? unownedInArea : areaRelics;
+      const rel = pool[Math.floor(Math.random() * pool.length)];
+      const isNew = !gotRelics[rel.id];
+      gotRelics[rel.id] = true;
+      openRelicCutin(rel, false, isNew);
+    } else {
+      player.pot += 2;
+      updateStatus();
+      openRelicCutin({
+        id: null,
+        name: '癒やしの薬草 ×2',
+        desc: '宝箱の奥から保存状態のよい薬草を2つ見つけた！'
+      }, true, false);
+    }
+    saveGame(false);
+  } else if (t === 5) {
+    player.hp = player.maxHp;
+    player.mp = player.maxMp;
+    updateStatus();
+    playHealSound();
+    saveGame(false);
+    say('魔法陣の淡い光に包まれ、HPとMPが全快した！');
+  } else {
+    say(fl >= 5 ? '氷壁の奥に、先代魔導師が刻んだ封印ルーンが青白く脈動している…。' : '壁面に刻まれた古代文字が微かに脈動している…。');
+  }
+}
+
+function openRelicCutin(rel, isHerb, isNew) {
+  relicOpen = true;
+  if (isHerb) {
+    document.getElementById('rc-tag').textContent = '✦ 宝箱を発見 ✦';
+  } else {
+    document.getElementById('rc-tag').textContent = isNew ? '✦ NEW! 魔導遺物を発見 ✦' : '✦ 魔導遺物を発見 ✦';
+  }
+  document.getElementById('rc-name').textContent = rel.name;
+  document.getElementById('rc-desc').textContent = rel.desc;
+  const rImg = document.getElementById('relic-cutin-img');
+  const rBadge = document.getElementById('relic-cutin-badge');
+  if (rel.id && customImgs[rel.id]) {
+    rImg.src = customImgs[rel.id];
+    rImg.style.display = 'block';
+    rBadge.style.display = 'none';
+  } else {
+    rImg.style.display = 'none';
+    rBadge.style.display = 'flex';
+    rBadge.textContent = isHerb ? 'HERB ×2' : 'RELIC';
+  }
+  const cutinEl = document.getElementById('relic-cutin');
+  cutinEl.style.display = 'flex';
+  cutinEl.classList.add('active');
+  playTone(784.0, 0.35, 'triangle', 0.07);
+}
+
+function closeRelicCutin() {
+  relicOpen = false;
+  const cutinEl = document.getElementById('relic-cutin');
+  cutinEl.classList.remove('active');
+  cutinEl.style.display = 'none';
+  const stats = getCollectionStats();
+  if (stats.isComplete && !seenStories.bookComplete) {
+    seenStories.bookComplete = true;
+    saveGame(false);
+    showStory(
+      'COMPLETE ARCHIVE',
+      '👑 魔塔の真理を極めし者',
+      'すべての魔物（16種）とすべての魔導遺物（16種）の記録が図鑑に刻まれた！<br><br>忘却の魔塔に眠っていた歴史と封印の記憶は、すべてあなたの瞳によって解き明かされた――。'
+    );
+  } else {
+    say('宝箱を開けた！さらに奥へ進もう。');
+  }
+}
+
+function useStairs() {
+  if (curEnemy || relicOpen || storyOpen) return;
+  const t = tileAt(px, py);
+  if (t === 2 && fl < maps.length - 1) {
+    fl++;
+    placeOnTile(3);
+    encounterCooldown = 2;
+    playTone(330, 0.2, 'triangle', 0.06);
+    renderView();
+    saveGame(false);
+    say(`螺旋階段を上り、${floorNames[fl]} に到達した！`);
+
+    if (fl === 5 && !seenStories.iceEnter) {
+      seenStories.iceEnter = true;
+      saveGame(false);
+      showStory(
+        'CHAPTER 2 ― 氷の結界',
+        '6F 氷結エリア突入',
+        '階段を上りきった瞬間、肌を刺すような冷気が吹き抜けた。<br>ここからは暴走する塔の核を封じ込めるために先代魔導師たちが築いた<b>『氷の結界（6F〜10F）』</b>。<br><br>床には<b>氷の針・滑る氷床・転移の魔方陣</b>が仕掛けられ、強大な氷の守護者たちが待ち受けている――。'
+      );
+    }
+  } else if (t === 3 && fl > 0) {
+    fl--;
+    placeOnTile(2);
+    encounterCooldown = 2;
+    playTone(260, 0.2, 'triangle', 0.06);
+    renderView();
+    saveGame(false);
+    say(`階段を下りて、${floorNames[fl]} に戻った。`);
+  } else {
+    say('ここには使える階段がない。');
+  }
+}
+
+function placeOnTile(targetType) {
+  const m = maps[fl];
+  for (let y = 0; y < m.length; y++) {
+    for (let x = 0; x < m[0].length; x++) {
+      if (m[y][x] === targetType) { px = x; py = y; return; }
+    }
+  }
+}
+
+// === バトルシステム ===
+function resetBattleFx() {
+  document.getElementById('slash-fx').classList.remove('play');
+  document.getElementById('magic-fx').classList.remove('play');
+  document.getElementById('heal-fx').classList.remove('play');
+  document.getElementById('guard-fx').classList.remove('play');
+  const bLayer = document.getElementById('battle-layer');
+  bLayer.classList.remove('player-hurt');
+  bLayer.classList.remove('ice-hurt');
+  updateOmenUI(false);
+}
+
+function updateOmenUI(charging) {
+  const omenEl = document.getElementById('enemy-omen');
+  const imgEl = document.getElementById('enemy-img');
+  const silEl = document.getElementById('enemy-silhouette');
+  if (charging && curEnemy) {
+    omenEl.textContent = curEnemy.ice ? '❄️ 次ターン大技の冷気を凝縮中！' : '⚠️ 次ターン強撃の魔力を練っている！';
+    omenEl.classList.toggle('ice-omen', !!curEnemy.ice);
+    omenEl.style.display = 'block';
+    imgEl.classList.add('charging');
+    silEl.classList.add('charging');
+  } else {
+    omenEl.style.display = 'none';
+    imgEl.classList.remove('charging');
+    silEl.classList.remove('charging');
+  }
+}
+
+function triggerBattle(template) {
+  clearTimeout(enemyTimer);
+  enemyTimer = null;
+  isGuarding = false;
+  curEnemy = { ...template, curHp: template.hp, isCharging: false };
+  resetBattleFx();
+
+  battleLock = true;
+  setTimeout(() => {
+    if (curEnemy) battleLock = false;
+  }, 450);
+
+  const eHeader = document.getElementById('b-eheader');
+  eHeader.classList.toggle('ice-enemy', !!curEnemy.ice);
+  document.getElementById('b-ename').textContent = curEnemy.name;
+  document.getElementById('b-ehp').textContent = curEnemy.curHp;
+
+  const imgEl = document.getElementById('enemy-img');
+  const silEl = document.getElementById('enemy-silhouette');
+  if (customImgs[curEnemy.id]) {
+    imgEl.src = customImgs[curEnemy.id];
+    imgEl.style.display = 'block';
+    silEl.style.display = 'none';
+  } else {
+    imgEl.style.display = 'none';
+    silEl.style.display = 'flex';
+  }
+  document.getElementById('battle-layer').classList.add('active');
+  playTone(130, 0.3, 'sawtooth', 0.06);
+  say(`${curEnemy.name} が立ちはだかった！`);
+}
+
+function playFx(id) {
+  const el = document.getElementById(id);
+  el.classList.remove('play');
+  void el.offsetWidth;
+  el.classList.add('play');
+}
+
+function actBattle(type) {
+  if (!curEnemy || battleLock) return;
+  isGuarding = false;
+  let dmg = 0;
+
+  if (type === 'atk') {
+    battleLock = true;
+    dmg = player.atk + Math.floor(Math.random() * 6);
+    playFx('slash-fx');
+    playSlashSound();
+    hitEnemy(dmg, `剣で斬りつけた！ ${dmg} のダメージ！`);
+  } else if (type === 'mag') {
+    if (player.mp < 4) { say('MPが足りない！'); return; }
+    battleLock = true;
+    player.mp -= 4;
+    updateStatus();
+    dmg = player.mag + Math.floor(Math.random() * 9);
+    playFx('magic-fx');
+    playTone(587.3, 0.22, 'sine', 0.08);
+    hitEnemy(dmg, `封魔の閃光を放った！ ${dmg} のダメージ！`);
+  } else if (type === 'guard') {
+    battleLock = true;
+    isGuarding = true;
+    const mpRec = Math.min(player.maxMp - player.mp, 4);
+    player.mp += mpRec;
+    updateStatus();
+    playFx('guard-fx');
+    playGuardSound();
+    say(`魔力障壁を展開して身を守った！（被ダメ大幅軽減／MP +${mpRec}）`);
+    clearTimeout(enemyTimer);
+    enemyTimer = setTimeout(enemyTurn, 540);
+  } else if (type === 'healmag') {
+    if (player.mp < 5) { say('MPが足りない！（MP5必要）'); return; }
+    battleLock = true;
+    player.mp -= 5;
+    const rec = Math.max(20, Math.floor(player.maxHp * 0.55) + player.mag);
+    player.hp = Math.min(player.maxHp, player.hp + rec);
+    updateStatus();
+    playFx('heal-fx');
+    playHealSound();
+    say(`回復魔術『ヒール』で HPが ${rec} 回復した！`);
+    clearTimeout(enemyTimer);
+    enemyTimer = setTimeout(enemyTurn, 580);
+  } else if (type === 'heal') {
+    if (player.pot <= 0) { say('薬草を持っていない！'); return; }
+    battleLock = true;
+    player.pot--;
+    const rec = Math.floor(player.maxHp * 0.65);
+    player.hp = Math.min(player.maxHp, player.hp + rec);
+    updateStatus();
+    playFx('heal-fx');
+    playTone(523.3, 0.2, 'sine', 0.06);
+    say(`薬草を使い、HPが ${rec} 回復した！`);
+    clearTimeout(enemyTimer);
+    enemyTimer = setTimeout(enemyTurn, 550);
+  } else if (type === 'run') {
+    if (curEnemy.boss || curEnemy.midBoss) { say('この強敵からは逃げられない！'); return; }
+    battleLock = true;
+    if (Math.random() < 0.65) {
+      encounterCooldown = 4;
+      closeBattle('隙を見て暗がりへ逃げ切った！');
+    } else {
+      say('回り込まれて逃げられなかった！');
+      clearTimeout(enemyTimer);
+      enemyTimer = setTimeout(enemyTurn, 550);
+    }
+  }
+}
+
+function hitEnemy(dmg, text) {
+  curEnemy.curHp = Math.max(0, curEnemy.curHp - dmg);
+  document.getElementById('b-ehp').textContent = curEnemy.curHp;
+  const targetEl = customImgs[curEnemy.id] ? document.getElementById('enemy-img') : document.getElementById('enemy-silhouette');
+  targetEl.classList.add('shake');
+  setTimeout(() => targetEl.classList.remove('shake'), 170);
+  say(text);
+
+  if (curEnemy.curHp === 0) {
+    kills[curEnemy.id] = (kills[curEnemy.id] || 0) + 1;
+    encounterCooldown = 4;
+    const gainExp = curEnemy.exp;
+    const wasMidBoss = !!curEnemy.midBoss;
+    const wasFinalBoss = !!curEnemy.boss;
+    const dropChance = curEnemy.dropRate || 0.3;
+
+    let dropMsg = '';
+    if (!wasFinalBoss && Math.random() < dropChance) {
+      player.pot++;
+      dropMsg = ' 🌿薬草をドロップした！';
+    }
+
+    player.exp += gainExp;
+    let lvMsg = '';
+    while (player.exp >= player.nextExp) {
+      player.exp -= player.nextExp;
+      player.lv++;
+      player.nextExp = Math.floor(player.nextExp * 1.38);
+      player.maxHp += 16; player.hp = player.maxHp;
+      player.maxMp += 6; player.mp = player.maxMp;
+      player.atk += 5; player.mag += 7;
+      lvMsg = ` Lv.${player.lv} に上がった！`;
+    }
+    updateStatus();
+    playTone(659.3, 0.35, 'triangle', 0.07);
+
+    if (wasMidBoss) {
+      maps[fl][py][px] = 2;
+      renderView();
+      saveGame(false);
+      closeBattle(`【第一部突破】${curEnemy.name} を撃破！足元に6F『氷の結界』へ続く階段が現れた！${dropMsg}${lvMsg}`);
+      showStory(
+        'CHAPTER 1 CLEAR',
+        '石の防壁を越えて',
+        '『忘却の主・ヴァルカイン』は霧散し、封印されていた上層への螺旋階段が姿を現した。<br><br>しかし、塔の奥底から吹き上がる冷気はさらに強まっている――。<b>6F以降の『氷の結界』</b>を突破し、10Fの玉座へ向かおう！'
+      );
+    } else if (wasFinalBoss) {
+      maps[fl][py][px] = 0;
+      gameCleared = true;
+      localStorage.setItem('bmt_cleared', '1');
+      renderView();
+      saveGame(false);
+      closeBattle(`【完全封印達成】${curEnemy.name} を討伐し、忘却の魔塔を再び封じた！`);
+      setTimeout(openEndingScreen, 650);
+    } else {
+      saveGame(false);
+      closeBattle(`${curEnemy.name} を倒した！(経験値+${gainExp})${dropMsg}${lvMsg}`);
+    }
+  } else {
+    clearTimeout(enemyTimer);
+    enemyTimer = setTimeout(enemyTurn, 620);
+  }
+}
+
+function enemyTurn() {
+  enemyTimer = null;
+  if (!curEnemy) {
+    battleLock = false;
+    return;
+  }
+
+  if (curEnemy.isCharging) {
+    curEnemy.isCharging = false;
+    updateOmenUI(false);
+
+    const floorScale = fl >= 5 ? 1.12 : (fl >= 2 ? 1.15 : 1.0);
+    const baseHeavy = Math.floor(curEnemy.atk * 1.75 * floorScale) - Math.floor((player.lv - 1) * 1.2) + Math.floor(Math.random() * 8);
+    let edmg = Math.max(12, baseHeavy);
+    if (isGuarding) {
+      edmg = Math.max(4, Math.floor(edmg * 0.35));
+    }
+
+    player.hp = Math.max(0, player.hp - edmg);
+    updateStatus();
+
+    const bLayer = document.getElementById('battle-layer');
+    const hurtClass = curEnemy.ice ? 'ice-hurt' : 'player-hurt';
+    bLayer.classList.remove('player-hurt', 'ice-hurt');
+    void bLayer.offsetWidth;
+    bLayer.classList.add(hurtClass);
+
+    if (curEnemy.ice) {
+      playIceTrapSound();
+    } else {
+      playTone(75, 0.28, 'sawtooth', 0.1);
+    }
+
+    if (player.hp === 0) {
+      handlePlayerDefeat();
+    } else {
+      const guardNote = isGuarding ? '（障壁で衝撃を抑えた！）' : '';
+      say(`💥 ${curEnemy.name} の『${curEnemy.heavyName || '強撃'}』！ ${edmg} の大ダメージ！${guardNote}`);
+      isGuarding = false;
+      battleLock = false;
+    }
+    return;
+  }
+
+  const cRate = curEnemy.chargeRate || 0;
+  if (cRate > 0 && Math.random() < cRate) {
+    curEnemy.isCharging = true;
+    updateOmenUI(true);
+    playChargeOmenSound();
+    say(`⚠️ ${curEnemy.name} は${curEnemy.chargeText || '強大な力を溜めている！'}`);
+    isGuarding = false;
+    battleLock = false;
+    return;
+  }
+
+  const floorScale = fl >= 5 ? 1.12 : (fl >= 2 ? 1.15 : 1.0);
+  const minDmg = Math.max(7, Math.floor(curEnemy.atk * 0.65 * floorScale));
+  let edmg = Math.max(minDmg, Math.floor(curEnemy.atk * floorScale) - Math.floor((player.lv - 1) * 1.4) + Math.floor(Math.random() * 8));
+  if (isGuarding) {
+    edmg = Math.max(2, Math.floor(edmg * 0.35));
+  }
+
+  player.hp = Math.max(0, player.hp - edmg);
+  updateStatus();
+
+  const bLayer = document.getElementById('battle-layer');
+  bLayer.classList.remove('player-hurt', 'ice-hurt');
+  void bLayer.offsetWidth;
+  bLayer.classList.add('player-hurt');
+
+  playTone(95, 0.2, 'sawtooth', 0.08);
+
+  if (player.hp === 0) {
+    handlePlayerDefeat();
+  } else {
+    const guardNote = isGuarding ? '（防御で軽減！）' : '';
+    say(`${curEnemy.name} の攻撃！ ${edmg} のダメージを受けた！${guardNote}`);
+    isGuarding = false;
+    battleLock = false;
+  }
+}
+
+function handlePlayerDefeat() {
+  encounterCooldown = 4;
+  isGuarding = false;
+  if (fl >= 5) {
+    fl = 4; px = 3; py = 3; dir = 0;
+    player.hp = player.maxHp; player.mp = player.maxMp;
+    renderView();
+    saveGame(false);
+    closeBattle(`氷の結界で力尽きた…！気づくと5Fの回復魔法陣付近へ戻されていた。`);
+  } else {
+    fl = 0; px = 1; py = 5; dir = 0;
+    player.hp = player.maxHp; player.mp = player.maxMp;
+    renderView();
+    saveGame(false);
+    closeBattle(`意識が闇に飲まれた…！気づくと1F入り口へ戻されていた。`);
+  }
+}
+
+function closeBattle(msg) {
+  clearTimeout(enemyTimer);
+  enemyTimer = null;
+  curEnemy = null;
+  battleLock = false;
+  isGuarding = false;
+  resetBattleFx();
+  document.getElementById('battle-layer').classList.remove('active');
+  say(msg);
+}
+
+// === 3シーン構成＋光パーティクル エンディング演出 ===
+let endingIdx = 0;
+let endingRaf = null;
+let endingParticles = [];
+
+function initEndingParticles() {
+  const c = document.getElementById('ending-fx-canvas');
+  c.width = window.innerWidth;
+  c.height = window.innerHeight;
+  endingParticles = [];
+  for (let i = 0; i < 55; i++) {
+    endingParticles.push({
+      x: Math.random() * c.width,
+      y: Math.random() * c.height,
+      r: 1.5 + Math.random() * 3.2,
+      vy: -0.35 - Math.random() * 0.75,
+      vx: (Math.random() - 0.5) * 0.45,
+      gold: Math.random() < 0.58,
+      alpha: 0.3 + Math.random() * 0.7
+    });
+  }
+}
+
+function animateEndingParticles() {
+  if (!endingActive) return;
+  const c = document.getElementById('ending-fx-canvas');
+  const ectx = c.getContext('2d');
+  ectx.clearRect(0, 0, c.width, c.height);
+
+  endingParticles.forEach(p => {
+    p.x += p.vx;
+    p.y += p.vy;
+    if (p.y < -10) { p.y = c.height + 10; p.x = Math.random() * c.width; }
+    if (p.x < -10) p.x = c.width + 10;
+    if (p.x > c.width + 10) p.x = -10;
+
+    ectx.save();
+    ectx.globalAlpha = p.alpha;
+    ectx.fillStyle = p.gold ? '#fef08a' : '#bae6fd';
+    ectx.shadowBlur = 10;
+    ectx.shadowColor = p.gold ? '#facc15' : '#38bdf8';
+    ectx.beginPath();
+    ectx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ectx.fill();
+    ectx.restore();
+  });
+
+  endingRaf = requestAnimationFrame(animateEndingParticles);
+}
+
+function renderEndingScene(idx) {
+  const sc = endingScenes[idx];
+  document.getElementById('ed-step-tag').textContent = sc.tag;
+  document.getElementById('ed-scene-title').textContent = sc.title;
+
+  const txtEl = document.getElementById('ed-scene-text');
+  txtEl.style.opacity = '0';
+  setTimeout(() => {
+    txtEl.innerHTML = sc.text;
+    txtEl.style.opacity = '1';
+  }, 180);
+
+  const imgEl = document.getElementById('ending-scene-img');
+  const fbEl = document.getElementById('ending-scene-fallback');
+  imgEl.classList.remove('zoom-in');
+  imgEl.classList.add('fade-out');
+
+  setTimeout(() => {
+    if (customImgs[sc.id]) {
+      imgEl.src = customImgs[sc.id];
+      imgEl.style.display = 'block';
+      fbEl.style.display = 'none';
+      void imgEl.offsetWidth;
+      imgEl.classList.remove('fade-out');
+      imgEl.classList.add('zoom-in');
+    } else {
+      imgEl.style.display = 'none';
+      fbEl.style.display = 'flex';
+      fbEl.textContent = sc.fallback;
+    }
+  }, 220);
+
+  [0, 1, 2].forEach(d => {
+    document.getElementById(`ed-dot-${d}`).classList.toggle('active', d === idx);
+  });
+
+  const btn = document.getElementById('ed-next-btn');
+  if (idx < endingScenes.length - 1) {
+    btn.textContent = '次の場面へ ▶';
+  } else {
+    btn.textContent = '🏠 タイトル画面へ戻る';
+  }
+}
+
+function openEndingScreen() {
+  endingIdx = 0;
+  endingActive = true;
+  initEndingParticles();
+  document.getElementById('ending-screen').classList.add('active');
+  renderEndingScene(0);
+  playHealSound();
+  animateEndingParticles();
+}
+
+function nextEndingScene() {
+  playTone(659.25, 0.25, 'sine', 0.05);
+  if (endingIdx < endingScenes.length - 1) {
+    endingIdx++;
+    renderEndingScene(endingIdx);
+  } else {
+    finishEndingToTitle();
+  }
+}
+
+function finishEndingToTitle() {
+  endingActive = false;
+  cancelAnimationFrame(endingRaf);
+  document.getElementById('ending-screen').classList.remove('active');
+  refreshTitleUI();
+  document.getElementById('title-screen').classList.remove('hidden');
+}
+
+// === 画像選択パネル ===
+function openImgModal() {
+  const area = document.getElementById('img-list-area');
+  let html = `
+    <div style="color:#a0aec0; margin-bottom:8px;">端末に保存したイラストを選ぶと即反映されます。（通常は同フォルダのファイル名から自動読込）</div>
+    <div class="file-item">
+      <span>🌌 <b>タイトル背景</b></span>
+      <input type="file" accept="image/*" onchange="pickMedia(event, 'title')">
+    </div>
+    <div class="file-item">
+      <span>🧱 <b>1〜5F 石壁</b></span>
+      <input type="file" accept="image/*" onchange="pickMedia(event, 'wall')">
+    </div>
+    <div class="file-item">
+      <span>❄️ <b>6〜10F 氷壁</b></span>
+      <input type="file" accept="image/*" onchange="pickMedia(event, 'ice_wall')">
+    </div>
+    <div class="file-item">
+      <span>✨ <b>ED場面1 (玉座)</b></span>
+      <input type="file" accept="image/*" onchange="pickMedia(event, 'ending_01')">
+    </div>
+    <div class="file-item">
+      <span>🌅 <b>ED場面2 (朝日の塔)</b></span>
+      <input type="file" accept="image/*" onchange="pickMedia(event, 'ending_02')">
+    </div>
+    <div class="file-item">
+      <span>🗝️ <b>ED場面3 (封印祭壇)</b></span>
+      <input type="file" accept="image/*" onchange="pickMedia(event, 'ending_03')">
+    </div>
+  `;
+  enemies.forEach((e, idx) => {
+    html += `
+      <div class="file-item">
+        <span>👾 ${idx+1}. ${e.name}</span>
+        <input type="file" accept="image/*" onchange="pickMedia(event, '${e.id}')">
+      </div>`;
+  });
+  relics.forEach((r, idx) => {
+    html += `
+      <div class="file-item">
+        <span>🏺 ${idx+1}. ${r.name}</span>
+        <input type="file" accept="image/*" onchange="pickMedia(event, '${r.id}')">
+      </div>`;
+  });
+  area.innerHTML = html;
+  document.getElementById('img-modal').classList.add('open');
+}
+
+function pickMedia(ev, key) {
+  const f = ev.target.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    if (key === 'title') {
+      applyTitleBg(reader.result);
+      say('タイトル画面の背景イラストを反映しました！');
+    } else if (key === 'wall') {
+      const im = new Image();
+      im.onload = () => { wallImage = im; renderView(); say('石壁イラストを反映しました！'); };
+      im.src = reader.result;
+    } else if (key === 'ice_wall') {
+      const im = new Image();
+      im.onload = () => { iceWallImage = im; renderView(); say('氷壁イラストを反映しました！'); };
+      im.src = reader.result;
+    } else {
+      customImgs[key] = reader.result;
+      say('イラストを登録しました！');
+    }
+  };
+  reader.readAsDataURL(f);
+}
+
+// === W図鑑（達成率ゲージ・エリア絞り込み・タップ拡大ビューア・コンプリート演出） ===
+let bookTab = 'mon';
+let bookFilter = 'all';
+
+function openBook() {
+  const stats = getCollectionStats();
+  document.getElementById('cnt-mon').textContent = stats.monCnt;
+  document.getElementById('cnt-rel').textContent = stats.relCnt;
+  document.getElementById('book-total-cnt').textContent = `${stats.total} / 32`;
+  const pct = Math.round((stats.total / 32) * 100);
+  document.getElementById('book-total-pct').textContent = pct;
+  document.getElementById('book-prog-fill').style.width = `${pct}%`;
+  document.getElementById('book-complete-banner').classList.toggle('show', stats.isComplete);
+  renderBook();
+  document.getElementById('book-modal').classList.add('open');
+}
+function switchBookTab(t) {
+  bookTab = t;
+  document.getElementById('tab-mon').classList.toggle('active', t === 'mon');
+  document.getElementById('tab-rel').classList.toggle('active', t === 'rel');
+  renderBook();
+}
+function switchBookFilter(f) {
+  bookFilter = f;
+  document.getElementById('flt-all').classList.toggle('active', f === 'all');
+  document.getElementById('flt-stone').classList.toggle('active', f === 'stone');
+  document.getElementById('flt-ice').classList.toggle('active', f === 'ice');
+  renderBook();
+}
+function renderBook() {
+  const box = document.getElementById('book-content');
+  if (bookTab === 'mon') {
+    const list = enemies.map((e, i) => ({ ...e, num: i + 1, areaType: e.ice ? 'ice' : 'stone' }))
+      .filter(e => bookFilter === 'all' || e.areaType === bookFilter);
+    box.innerHTML = list.map(e => {
+      const k = kills[e.id] || 0;
+      const unlocked = k > 0 || !!customImgs[e.id];
+      const thumb = customImgs[e.id]
+        ? `<img src="${customImgs[e.id]}">`
+        : `<div class="no-img">${unlocked ? '魔物' : '？？？'}</div>`;
+      const areaBadge = e.ice
+        ? `<span class="area-pill ice">6〜10F 氷の結界</span>`
+        : `<span class="area-pill stone">1〜5F 石の防壁</span>`;
+      const clickAttr = unlocked ? `onclick="openDetailModal('mon', '${e.id}')"` : '';
+      return `
+        <div class="card ${unlocked ? 'unlocked' : ''}" ${clickAttr}>
+          ${thumb}
+          <div>
+            ${areaBadge}
+            <div style="font-weight:bold; color:${e.ice ? '#7dd3fc' : '#d6bcfa'};">No.${e.num} ${unlocked ? e.name : '？？？？'} <span style="color:#f6e05e;">(討伐: ${k}体)</span></div>
+            <div style="color:#cbd5e0; margin-top:4px;">${unlocked ? e.desc : 'まだ遭遇していない魔物。'}</div>
+          </div>
+        </div>`;
+    }).join('');
+  } else {
+    const list = relics.map((r, i) => ({ ...r, num: i + 1 }))
+      .filter(r => bookFilter === 'all' || r.area === bookFilter);
+    box.innerHTML = list.map(r => {
+      const got = !!gotRelics[r.id];
+      const thumb = (got && customImgs[r.id])
+        ? `<img src="${customImgs[r.id]}">`
+        : `<div class="no-img">${got ? '遺物' : '未発見'}</div>`;
+      const areaBadge = r.area === 'ice'
+        ? `<span class="area-pill ice">6〜10F 氷の結界</span>`
+        : `<span class="area-pill stone">1〜5F 石の防壁</span>`;
+      const clickAttr = got ? `onclick="openDetailModal('rel', '${r.id}')"` : '';
+      return `
+        <div class="card ${got ? 'unlocked' : ''}" ${clickAttr}>
+          ${thumb}
+          <div>
+            ${areaBadge}
+            <div style="font-weight:bold; color:#fbd38d;">No.${r.num} ${got ? r.name : '？？？？'}</div>
+            <div style="color:#cbd5e0; margin-top:4px;">${got ? r.desc : '塔のどこかの宝箱に眠っている魔導遺物。'}</div>
+          </div>
+        </div>`;
+    }).join('');
+  }
+}
+
+function openDetailModal(kind, id) {
+  const dtImg = document.getElementById('dt-img');
+  const dtPh = document.getElementById('dt-placeholder');
+  if (kind === 'mon') {
+    const idx = enemies.findIndex(e => e.id === id);
+    const e = enemies[idx];
+    const k = kills[e.id] || 0;
+    document.getElementById('dt-sub').textContent = `MONSTER ARCHIVE ― No.${idx + 1}`;
+    document.getElementById('dt-title').textContent = e.name;
+    document.getElementById('dt-meta').textContent = `HP: ${e.hp} ／ 攻撃力: ${e.atk} ／ 討伐数: ${k}体`;
+    document.getElementById('dt-desc').textContent = e.desc;
+  } else {
+    const idx = relics.findIndex(r => r.id === id);
+    const r = relics[idx];
+    document.getElementById('dt-sub').textContent = `RELIC ARCHIVE ― No.${idx + 1}`;
+    document.getElementById('dt-title').textContent = r.name;
+    document.getElementById('dt-meta').textContent = r.area === 'ice' ? '発見エリア: 6F〜10F 氷の結界' : '発見エリア: 1F〜5F 石の防壁';
+    document.getElementById('dt-desc').textContent = r.desc;
+  }
+  if (customImgs[id]) {
+    dtImg.src = customImgs[id];
+    dtImg.style.display = 'block';
+    dtPh.style.display = 'none';
+  } else {
+    dtImg.style.display = 'none';
+    dtPh.style.display = 'flex';
+  }
+  playTone(523.25, 0.14, 'sine', 0.05);
+  document.getElementById('detail-modal').classList.add('open');
+}
+function closeDetailModal() {
+  document.getElementById('detail-modal').classList.remove('open');
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+preloadDefaultImages();
+refreshTitleUI();
+renderView();
+startIceAtmosphereLoop();
+</script>
+</body>
+</html>
