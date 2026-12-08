@@ -92,6 +92,7 @@
     position: fixed; inset: 0; z-index: 40;
     background:
       linear-gradient(180deg, rgba(8, 7, 16, 0.62) 0%, rgba(12, 9, 24, 0.48) 48%, rgba(5, 5, 10, 0.86) 100%),
+      url("./1796603440196.jpg"),
       radial-gradient(circle at 50% 28%, #261842 0%, #0a0912 68%, #040407 100%);
     background-size: cover;
     background-position: center;
@@ -896,18 +897,7 @@ let wallImage = null;
 let iceWallImage = null;
 let customImgs = {};
 
-function applyTitleBg(src) {
-  const titleEl = document.getElementById('title-screen');
-  titleEl.style.backgroundImage = `
-    linear-gradient(180deg, rgba(8, 7, 16, 0.62) 0%, rgba(12, 9, 24, 0.48) 48%, rgba(5, 5, 10, 0.86) 100%),
-    url("${src}"),
-    radial-gradient(circle at 50% 28%, #261842 0%, #0a0912 68%, #040407 100%)
-  `;
-}
-
 function preloadDefaultImages() {
-  applyTitleBg('./1796603440196.jpg');
-
   const wImg = new Image();
   wImg.onload = () => { wallImage = wImg; renderView(); };
   wImg.src = './1796545429899.jpg';
@@ -2333,10 +2323,6 @@ function openImgModal() {
   let html = `
     <div style="color:#a0aec0; margin-bottom:8px;">端末に保存したイラストを選ぶと即反映されます。（通常は同フォルダのファイル名から自動読込）</div>
     <div class="file-item">
-      <span>🌌 <b>タイトル背景</b></span>
-      <input type="file" accept="image/*" onchange="pickMedia(event, 'title')">
-    </div>
-    <div class="file-item">
       <span>🧱 <b>1〜5F 石壁</b></span>
       <input type="file" accept="image/*" onchange="pickMedia(event, 'wall')">
     </div>
@@ -2380,10 +2366,7 @@ function pickMedia(ev, key) {
   if (!f) return;
   const reader = new FileReader();
   reader.onload = () => {
-    if (key === 'title') {
-      applyTitleBg(reader.result);
-      say('タイトル画面の背景イラストを反映しました！');
-    } else if (key === 'wall') {
+    if (key === 'wall') {
       const im = new Image();
       im.onload = () => { wallImage = im; renderView(); say('石壁イラストを反映しました！'); };
       im.src = reader.result;
