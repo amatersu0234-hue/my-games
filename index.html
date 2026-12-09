@@ -79,6 +79,22 @@
         inset 0 0 24px rgba(232, 121, 249, 0.18);
     }
 
+    .game-card-tower14 {
+      background: rgba(16, 12, 34, 0.92);
+      border: 1.5px solid rgba(192, 132, 252, 0.92);
+      box-shadow:
+        0 14px 44px rgba(0, 0, 0, 0.85),
+        0 0 34px rgba(139, 92, 246, 0.45),
+        inset 0 0 28px rgba(56, 189, 248, 0.18);
+    }
+    .game-card-tower14:hover {
+      border-color: rgba(251, 191, 36, 0.98);
+      box-shadow:
+        0 18px 50px rgba(0, 0, 0, 0.92),
+        0 0 40px rgba(192, 132, 252, 0.62),
+        inset 0 0 32px rgba(251, 191, 36, 0.22);
+    }
+
     .game-card-marmot13 {
       background: rgba(12, 24, 38, 0.9);
       border: 1.5px solid rgba(251, 191, 36, 0.9);
@@ -254,6 +270,7 @@
       transition: transform 0.35s ease, filter 0.35s ease;
     }
 
+    .game-card-tower14:hover .thumb-wrap img,
     .game-card-marmot13:hover .thumb-wrap img,
     .game-card-abyss12:hover .thumb-wrap img,
     .game-card-space11:hover .thumb-wrap img,
@@ -283,6 +300,20 @@
       box-shadow: 0 6px 22px rgba(232, 121, 249, 0.45);
     }
     .play-btn:active {
+      transform: scale(0.97);
+    }
+
+    .tower-btn {
+      background: linear-gradient(135deg, #6d28d9 0%, #0284c7 55%, #d97706 100%);
+      border: 1px solid rgba(216, 180, 254, 0.8);
+      box-shadow: 0 4px 22px rgba(139, 92, 246, 0.5);
+      transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
+    }
+    .tower-btn:hover {
+      filter: brightness(1.12);
+      box-shadow: 0 6px 28px rgba(251, 191, 36, 0.65);
+    }
+    .tower-btn:active {
       transform: scale(0.97);
     }
 
@@ -541,13 +572,13 @@
     <main class="space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-400/25 pb-3">
         <span class="font-pixel text-sm sm:text-base text-cyan-200">SELECT STAGE / NEW FIRST</span>
-        <span id="visibleCountLabel" class="font-pixel text-xs text-slate-400">13 GAMES READY</span>
+        <span id="visibleCountLabel" class="font-pixel text-xs text-slate-400">14 GAMES READY</span>
       </div>
 
       <!-- ジャンル別タブ切り替え -->
       <div id="genreTabs" class="flex flex-wrap items-center gap-2" role="tablist" aria-label="ジャンル切り替え">
         <button type="button" data-genre="all" class="tab-btn is-active px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="true">
-          ✨ すべて (13)
+          ✨ すべて (14)
         </button>
         <button type="button" data-genre="horror" class="tab-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="false">
           👻 ホラー・ノベル (3)
@@ -556,18 +587,54 @@
           🧩 パズル・3D (5)
         </button>
         <button type="button" data-genre="action" class="tab-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="false">
-          💥 アクション・発掘 (5)
+          💥 アクション・発掘・RPG (6)
         </button>
       </div>
 
       <div id="gamesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
 
-        <!-- ゲーム13（最新：ぷっくりマーモットのあーーっ！大ジャンプ） -->
+        <!-- ゲーム14（最新：忘却の魔塔 ― 封印の末裔 ―） -->
+        <article data-genre="action" class="game-card game-card-tower14 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-violet-500/30 border border-amber-300/80 text-amber-200">
+                ★ NEW / 3D DUNGEON RPG
+              </span>
+              <span class="text-2xl" aria-hidden="true">🏰❄️</span>
+            </div>
+
+            <div class="thumb-wrap" style="background: radial-gradient(circle at center, #2e1065 0%, #060714 100%); border-color: rgba(192, 132, 252, 0.72);">
+              <img
+                src="./game14/1796603440196.jpg"
+                alt="忘却の魔塔 ― 封印の末裔 ―"
+                style="object-position: center center;"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+              />
+              <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-purple-200/90 text-xs">
+                <span class="font-pixel text-sm mb-1">TOWER OF FORGETFULNESS</span>
+                <span class="text-[11px] text-slate-300">./game14/1796603440196.jpg を配置すると表示されます</span>
+              </div>
+              <div class="thumb-vignette"></div>
+            </div>
+
+            <h2 class="text-lg sm:text-xl font-black text-purple-100 leading-snug">
+              忘却の魔塔 ― 封印の末裔 ―
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            　魔塔の魔術師の末裔であるプレイヤーは、氷の女王ブリキアにより封印が解けてしまった魔塔を再び封印するために向かう。疑似3DダンジョンRPG！全16種の魔物図鑑＆全16種の魔導遺物、エンディング付き。
+            </p>
+          </div>
+          <a href="./game14/" class="play-btn tower-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
+            ▶ あそぶ
+          </a>
+        </article>
+
+        <!-- ゲーム13（ぷっくりマーモットのあーーっ！大ジャンプ） -->
         <article data-genre="action" class="game-card game-card-marmot13 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div class="space-y-3">
             <div class="flex items-center justify-between">
               <span class="px-3 py-1 rounded-full text-[11px] font-black bg-sky-500/30 border border-amber-300/80 text-amber-200">
-                ★ NEW / 3D JUMP ACTION
+                STAGE 13 / 3D JUMP ACTION
               </span>
               <span class="text-2xl" aria-hidden="true">🧸☁️</span>
             </div>
