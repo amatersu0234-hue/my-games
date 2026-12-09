@@ -99,24 +99,26 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 6px;
     }
 
     .title-group {
       display: flex;
       align-items: baseline;
-      gap: 8px;
+      gap: 6px;
+      flex-wrap: wrap;
     }
 
     .game-title {
-      font-size: 1.05rem;
+      font-size: 1.02rem;
       font-weight: 700;
-      letter-spacing: 0.12em;
+      letter-spacing: 0.1em;
       color: #f0f6fa;
       text-shadow: 0 0 14px rgba(78, 168, 222, 0.35);
     }
 
     .collection-badge {
-      font-size: 0.78rem;
+      font-size: 0.75rem;
       color: var(--rare-rare);
       background: rgba(72, 202, 228, 0.1);
       border: 1px solid rgba(72, 202, 228, 0.35);
@@ -131,13 +133,15 @@
       border: 1px solid var(--border-dim);
       color: var(--text-main);
       border-radius: 8px;
-      padding: 5px 9px;
-      font-size: 0.78rem;
+      padding: 5px 8px;
+      font-size: 0.76rem;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
+      text-decoration: none;
       transition: background 0.2s, border-color 0.2s;
+      white-space: nowrap;
     }
     .icon-btn:active {
       background: rgba(50, 70, 95, 0.9);
@@ -507,10 +511,11 @@
     <header>
       <div class="top-bar">
         <div class="title-group">
+          <a href="../" class="icon-btn" title="ホームページへ戻る">🏠 ホーム</a>
           <span class="game-title">深海・怪異の釣堀</span>
           <span id="collection-badge" class="collection-badge">0 / 30 種</span>
         </div>
-        <div style="display:flex; gap:6px;">
+        <div style="display:flex; gap:5px; flex-shrink:0;">
           <button id="sound-btn" class="icon-btn" title="音切替">🔊 音ON</button>
           <button id="reset-btn" class="icon-btn" title="データ初期化">↺</button>
         </div>
@@ -1029,6 +1034,7 @@
       if (gameState === "bite") {
         bobberY = waterY + 34 + Math.sin(t * 36) * 5;
       } else if (bobberSink > 0) {
+        bobberSink = bobberSink;
         bobberY += bobberSink * 20;
       }
 
