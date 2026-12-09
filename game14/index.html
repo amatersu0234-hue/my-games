@@ -400,7 +400,7 @@
     padding: 13px 0; border-radius: 8px; font-size: 14px; font-weight: bold;
   }
   button.ctrl:active { background: #383354; }
-  /* モーダル共通（画像設定・図鑑・拡大プレビュー） */
+  /* モーダル共通（図鑑・拡大プレビュー） */
   .modal {
     position: fixed; inset: 0; background: rgba(5, 5, 10, 0.95);
     display: none; flex-direction: column; z-index: 50; padding: 12px;
@@ -491,12 +491,6 @@
     border: 1px solid #4c1d95; display: flex; justify-content: center; align-items: center;
     color: #a78bfa; font-size: 13px; font-weight: bold;
   }
-  .file-item {
-    background: #161424; border: 1px solid #2e2947; border-radius: 6px;
-    padding: 7px 9px; margin-bottom: 6px; display: flex;
-    justify-content: space-between; align-items: center; gap: 6px;
-  }
-  .file-item input { max-width: 170px; font-size: 11px; color: #cbd5e0; }
 </style>
 </head>
 <body>
@@ -558,7 +552,6 @@
     <button class="btn-mini" onclick="saveGame(true)">💾 保存</button>
     <button class="btn-mini" id="bgm-btn" onclick="toggleAudio()">🔇 音OFF</button>
     <button class="btn-mini" onclick="openBook()">📖 図鑑</button>
-    <button class="btn-mini" onclick="openImgModal()">🎨 素材</button>
   </div>
 </header>
 
@@ -632,15 +625,6 @@
   <button class="ctrl" onclick="turn(2)">▼ 振向く</button>
   <button class="ctrl" onclick="inspectTile()">🔍 調べる</button>
   <button class="ctrl" onclick="useStairs()">🪜 階段</button>
-</div>
-
-<!-- 画像選択パネル -->
-<div class="modal" id="img-modal">
-  <div class="modal-head">
-    <b>🎨 イラスト素材設定</b>
-    <button class="btn-mini" onclick="closeModal('img-modal')">閉じる</button>
-  </div>
-  <div class="modal-body" id="img-list-area"></div>
 </div>
 
 <!-- W図鑑モーダル -->
@@ -2314,71 +2298,6 @@ function finishEndingToTitle() {
   document.getElementById('ending-screen').classList.remove('active');
   refreshTitleUI();
   document.getElementById('title-screen').classList.remove('hidden');
-}
-
-// === 画像選択パネル ===
-function openImgModal() {
-  const area = document.getElementById('img-list-area');
-  let html = `
-    <div style="color:#a0aec0; margin-bottom:8px;">端末に保存したイラストを選ぶと即反映されます。（通常は同フォルダのファイル名から自動読込）</div>
-    <div class="file-item">
-      <span>🧱 <b>1〜5F 石壁</b></span>
-      <input type="file" accept="image/*" onchange="pickMedia(event, 'wall')">
-    </div>
-    <div class="file-item">
-      <span>❄️ <b>6〜10F 氷壁</b></span>
-      <input type="file" accept="image/*" onchange="pickMedia(event, 'ice_wall')">
-    </div>
-    <div class="file-item">
-      <span>✨ <b>ED場面1 (玉座)</b></span>
-      <input type="file" accept="image/*" onchange="pickMedia(event, 'ending_01')">
-    </div>
-    <div class="file-item">
-      <span>🌅 <b>ED場面2 (朝日の塔)</b></span>
-      <input type="file" accept="image/*" onchange="pickMedia(event, 'ending_02')">
-    </div>
-    <div class="file-item">
-      <span>🗝️ <b>ED場面3 (封印祭壇)</b></span>
-      <input type="file" accept="image/*" onchange="pickMedia(event, 'ending_03')">
-    </div>
-  `;
-  enemies.forEach((e, idx) => {
-    html += `
-      <div class="file-item">
-        <span>👾 ${idx+1}. ${e.name}</span>
-        <input type="file" accept="image/*" onchange="pickMedia(event, '${e.id}')">
-      </div>`;
-  });
-  relics.forEach((r, idx) => {
-    html += `
-      <div class="file-item">
-        <span>🏺 ${idx+1}. ${r.name}</span>
-        <input type="file" accept="image/*" onchange="pickMedia(event, '${r.id}')">
-      </div>`;
-  });
-  area.innerHTML = html;
-  document.getElementById('img-modal').classList.add('open');
-}
-
-function pickMedia(ev, key) {
-  const f = ev.target.files[0];
-  if (!f) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    if (key === 'wall') {
-      const im = new Image();
-      im.onload = () => { wallImage = im; renderView(); say('石壁イラストを反映しました！'); };
-      im.src = reader.result;
-    } else if (key === 'ice_wall') {
-      const im = new Image();
-      im.onload = () => { iceWallImage = im; renderView(); say('氷壁イラストを反映しました！'); };
-      im.src = reader.result;
-    } else {
-      customImgs[key] = reader.result;
-      say('イラストを登録しました！');
-    }
-  };
-  reader.readAsDataURL(f);
 }
 
 // === W図鑑（討伐1体以上で魔物解放・達成率ゲージ・エリア絞り込み・タップ拡大ビューア・コンプリート演出） ===
