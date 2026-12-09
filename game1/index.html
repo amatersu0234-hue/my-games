@@ -249,6 +249,28 @@
             box-shadow: 0 2px 0 var(--ink);
         }
 
+        .btn-home {
+            display: block;
+            margin-top: 12px;
+            background: linear-gradient(180deg, #a8ecff 0%, #70d6ff 100%);
+            color: var(--ink);
+            font-family: inherit;
+            font-weight: 800;
+            font-size: 1rem;
+            text-decoration: none;
+            border: 3px solid var(--ink);
+            border-radius: 99px;
+            padding: 10px 24px;
+            width: 100%;
+            box-shadow: 0 4px 0 var(--ink);
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+
+        .btn-home:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 var(--ink);
+        }
+
         /* Result Stats */
         .stat-grid {
             display: grid;
@@ -351,6 +373,7 @@
                 <div>👑 たまにレアな<b>VIPルーム</b>や<b>住民入居</b>も！</div>
             </div>
             <button class="btn-primary" id="start-btn">建設スタート！🏗️</button>
+            <a class="btn-home" href="https://amatersu0234-hue.github.io/my-games/">🏠 ホームページへ戻る</a>
         </div>
     </div>
 
@@ -374,6 +397,7 @@
                 </div>
             </div>
             <button class="btn-primary" id="restart-btn">もう一回建てる！🔨</button>
+            <a class="btn-home" href="https://amatersu0234-hue.github.io/my-games/">🏠 ホームページへ戻る</a>
         </div>
     </div>
 </div>
@@ -726,7 +750,7 @@ function startGame() {
 
 // --- Input Handling ---
 function handleDropInput(e) {
-    if (e && e.target && e.target.closest('button')) return;
+    if (e && e.target && e.target.closest('button, a')) return;
     if (state.mode !== 'PLAYING') return;
     if (!state.activeRoom || state.activeRoom.state !== 'SWINGING') return;
 
