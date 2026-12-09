@@ -138,6 +138,7 @@
     padding: 11px 16px; border-radius: 9px; font-size: 13.5px; font-weight: bold;
     border: 1px solid #8b5cf6; background: rgba(34, 24, 62, 0.88); color: #f3e8ff;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+    text-decoration: none; display: block; text-align: center;
   }
   .title-btn.primary {
     background: linear-gradient(135deg, rgba(109, 40, 217, 0.92) 0%, rgba(59, 7, 100, 0.94) 100%);
@@ -146,6 +147,11 @@
   .title-btn.gold {
     background: linear-gradient(135deg, rgba(161, 98, 7, 0.9) 0%, rgba(113, 63, 18, 0.95) 100%);
     border-color: #fde047; color: #fef9c3;
+  }
+  .title-btn.home-link {
+    background: rgba(15, 23, 42, 0.86);
+    border-color: #38bdf8; color: #bae6fd;
+    font-size: 12.5px; padding: 10px 16px; margin-top: 2px;
   }
   .title-btn:active { transform: scale(0.98); }
   /* プロローグ＆ストーリー演出オーバーレイ */
@@ -512,6 +518,7 @@
     <button class="title-btn primary" onclick="confirmNewGame()">⚔️ 最初から探索する</button>
     <button class="title-btn gold" id="btn-replay-ed" onclick="openEndingScreen()" style="display:none;">✨ エンディング再鑑賞</button>
     <button class="title-btn" onclick="openBook()">📖 魔塔の記録図鑑 (<span id="title-book-cnt">0</span>/32)</button>
+    <a class="title-btn home-link" href="https://amatersu0234-hue.github.io/my-games/">🏠 作品集トップへ戻る</a>
   </div>
 </div>
 
