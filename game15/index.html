@@ -1,0 +1,2488 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>キラキラ✨3Dスノードームメーカー DX</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  body {
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    font-family: 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif;
+    background: #1a2436;
+    color: #fff;
+  }
+  #canvas-container {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    touch-action: none;
+  }
+  /* 上部ツールバー */
+  #top-bar {
+    position: fixed;
+    top: env(safe-area-inset-top, 10px);
+    left: 10px;
+    right: 10px;
+    z-index: 10;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 5px;
+    pointer-events: none;
+  }
+  .top-group {
+    display: flex;
+    gap: 5px;
+    pointer-events: auto;
+    flex-wrap: wrap;
+    max-width: 78%;
+  }
+  .top-group.right {
+    max-width: 22%;
+    justify-content: flex-end;
+  }
+  .pill-btn {
+    background: rgba(20, 28, 45, 0.74);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    color: #fff;
+    padding: 6px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    cursor: pointer;
+    transition: transform 0.12s, background 0.2s;
+    touch-action: manipulation;
+  }
+  .pill-btn:active {
+    transform: scale(0.94);
+  }
+  .pill-btn.active {
+    background: linear-gradient(135deg, #f6d365 0%, #fda085 100%);
+    color: #2b1d0e;
+    border-color: #fff;
+  }
+  /* 右側フローティングアクション */
+  #side-actions {
+    position: fixed;
+    right: 12px;
+    top: 78px;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .circle-btn {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: rgba(20, 28, 45, 0.76);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    color: #fff;
+    font-size: 10.5px;
+    font-weight: bold;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.1;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .circle-btn span.icon {
+    font-size: 18px;
+    margin-bottom: 2px;
+  }
+  .circle-btn:active {
+    transform: scale(0.92);
+  }
+  .circle-btn.shake-btn {
+    background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+    color: #09203f;
+    border: 1.5px solid #fff;
+  }
+
+  /* 選択パーツ編集パネル */
+  #edit-panel {
+    position: fixed;
+    bottom: 168px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 12;
+    background: rgba(18, 25, 42, 0.88);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    border-radius: 16px;
+    padding: 8px 10px;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: min(94vw, 390px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  }
+  #edit-panel.show {
+    display: flex;
+  }
+  .edit-header {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: #ffd97d;
+    font-weight: bold;
+  }
+  .edit-controls {
+    display: flex;
+    gap: 5px;
+    width: 100%;
+    justify-content: space-between;
+  }
+  .edit-btn {
+    flex: 1;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #fff;
+    padding: 7px 3px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: bold;
+    cursor: pointer;
+    text-align: center;
+    white-space: nowrap;
+    touch-action: manipulation;
+  }
+  .edit-btn:active {
+    background: rgba(255, 255, 255, 0.3);
+  }
+  .edit-btn.motion-on {
+    background: rgba(76, 201, 240, 0.35);
+    border-color: #4cc9f0;
+    color: #ccf2ff;
+  }
+  .edit-btn.danger {
+    background: rgba(255, 75, 92, 0.35);
+    border-color: rgba(255, 110, 125, 0.5);
+    color: #ffd6db;
+  }
+
+  /* 下部デコレーションパレット */
+  #bottom-dock {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 10;
+    background: rgba(15, 21, 36, 0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid rgba(255, 255, 255, 0.22);
+    padding: 8px 10px calc(env(safe-area-inset-bottom, 10px) + 6px);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .tabs {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    touch-action: pan-x;
+  }
+  .tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .tab-btn {
+    flex: 0 0 auto;
+    min-width: 68px;
+    padding: 6px 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.08);
+    color: #cbd5e1;
+    font-size: 12px;
+    font-weight: bold;
+    text-align: center;
+    cursor: pointer;
+    white-space: nowrap;
+    touch-action: pan-x;
+  }
+  .tab-btn.active {
+    background: #fff;
+    color: #162033;
+  }
+  .item-list {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+    touch-action: pan-x;
+  }
+  .item-list::-webkit-scrollbar {
+    display: none;
+  }
+  .item-card {
+    flex: 0 0 78px;
+    height: 76px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    color: #fff;
+    cursor: pointer;
+    transition: transform 0.1s, background 0.15s;
+    touch-action: pan-x;
+    padding: 2px;
+  }
+  .item-card:active {
+    transform: scale(0.93);
+    background: rgba(255, 255, 255, 0.25);
+  }
+  .item-card.selected-option {
+    border: 2px solid #ffd97d;
+    background: rgba(255, 217, 125, 0.22);
+  }
+  .item-emoji {
+    font-size: 25px;
+    line-height: 1;
+  }
+  .item-label {
+    font-size: 9.5px;
+    font-weight: bold;
+    color: #f1f5f9;
+    text-align: center;
+    line-height: 1.15;
+  }
+
+  /* 撮影モード時の復帰ボタン */
+  #exit-photo-btn {
+    position: fixed;
+    bottom: calc(env(safe-area-inset-bottom, 16px) + 16px);
+    right: 16px;
+    z-index: 20;
+    display: none;
+    background: rgba(20, 28, 45, 0.68);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  body.photo-mode #top-bar,
+  body.photo-mode #side-actions,
+  body.photo-mode #bottom-dock,
+  body.photo-mode #edit-panel,
+  body.photo-mode #hint-toast {
+    display: none !important;
+  }
+  body.photo-mode #exit-photo-btn {
+    display: block;
+  }
+
+  /* 操作ヒント */
+  #hint-toast {
+    position: fixed;
+    top: 76px;
+    left: 10px;
+    z-index: 9;
+    background: rgba(0, 0, 0, 0.45);
+    padding: 5px 10px;
+    border-radius: 10px;
+    font-size: 10.5px;
+    color: rgba(255, 255, 255, 0.88);
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+
+<div id="canvas-container"></div>
+
+<div id="top-bar">
+  <div class="top-group">
+    <button type="button" id="btn-time" class="pill-btn">☀️ 昼</button>
+    <button type="button" id="btn-light-color" class="pill-btn">🎨 暖色光</button>
+    <button type="button" id="btn-motion" class="pill-btn active">🐾 動きON</button>
+    <button type="button" id="btn-bgm" class="pill-btn">🔇 音楽</button>
+    <button type="button" id="btn-song" class="pill-btn">🌸 桜のしらべ</button>
+  </div>
+  <div class="top-group right">
+    <button type="button" id="btn-reset" class="pill-btn">🗑️ 全消去</button>
+  </div>
+</div>
+
+<div id="hint-toast">ドラッグで回転 / パーツタップで移動・編集</div>
+
+<div id="side-actions">
+  <button type="button" id="btn-shake" class="circle-btn shake-btn">
+    <span class="icon">❄️</span>
+    <span>シェイク</span>
+  </button>
+  <button type="button" id="btn-photo" class="circle-btn">
+    <span class="icon">📷</span>
+    <span>撮影</span>
+  </button>
+</div>
+
+<div id="edit-panel">
+  <div class="edit-header">
+    <span id="edit-title">選択中：お家</span>
+    <span id="edit-close" style="cursor:pointer; padding:2px 6px;">✕ 閉じる</span>
+  </div>
+  <div class="edit-controls">
+    <button type="button" class="edit-btn" id="ed-rot-l">↺ 回転</button>
+    <button type="button" class="edit-btn" id="ed-rot-r">↻ 回転</button>
+    <button type="button" class="edit-btn" id="ed-scale-up">＋ 拡大</button>
+    <button type="button" class="edit-btn" id="ed-scale-dn">－ 縮小</button>
+    <button type="button" class="edit-btn motion-on" id="ed-motion">🐾 動く</button>
+    <button type="button" class="edit-btn danger" id="ed-del">削除</button>
+  </div>
+</div>
+
+<div id="bottom-dock">
+  <div class="tabs">
+    <button type="button" class="tab-btn active" data-cat="wa">🎋 和</button>
+    <button type="button" class="tab-btn" data-cat="park">🛝 公園</button>
+    <button type="button" class="tab-btn" data-cat="building">🏰 建物</button>
+    <button type="button" class="tab-btn" data-cat="nature">🎄 自然</button>
+    <button type="button" class="tab-btn" data-cat="chara">🐰 キャラ</button>
+    <button type="button" class="tab-btn" data-cat="item">🛷 小物</button>
+    <button type="button" class="tab-btn" data-cat="base">🏺 台座・地面・花</button>
+  </div>
+  <div class="item-list" id="item-list"></div>
+</div>
+
+<button type="button" id="exit-photo-btn">↩ 編集に戻る</button>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+  // ==========================================
+  // 1. Web Audio API（リアルなオルゴール音源 & 3曲切替）
+  // ==========================================
+  let audioCtx = null;
+  let masterBus = null;
+  let bgmPlaying = false;
+  let bgmTimer = null;
+  let noteStep = 0;
+  let currentSongIndex = 1; // 初期画面(和風)に合わせて「桜と風のしらべ」から開始
+
+  function initAudio() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+      // 共鳴箱・ガラス空間の残響バスを構築
+      masterBus = audioCtx.createGain();
+      masterBus.gain.value = 0.85;
+
+      const dryGain = audioCtx.createGain();
+      dryGain.gain.value = 0.78;
+
+      const delayNode = audioCtx.createDelay(1.0);
+      delayNode.delayTime.value = 0.27;
+
+      const feedback = audioCtx.createGain();
+      feedback.gain.value = 0.32;
+
+      const boxFilter = audioCtx.createBiquadFilter();
+      boxFilter.type = 'lowpass';
+      boxFilter.frequency.value = 2600;
+
+      const wetGain = audioCtx.createGain();
+      wetGain.gain.value = 0.34;
+
+      masterBus.connect(dryGain);
+      dryGain.connect(audioCtx.destination);
+
+      masterBus.connect(delayNode);
+      delayNode.connect(boxFilter);
+      boxFilter.connect(feedback);
+      feedback.connect(delayNode);
+      boxFilter.connect(wetGain);
+      wetGain.connect(audioCtx.destination);
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+  }
+
+  // 本物のオルゴールらしい「金属の櫛歯のアタック＋温かみのある余韻」発音
+  function playMusicBoxNote(freq, duration = 2.1, vol = 0.085, isBass = false) {
+    if (!audioCtx || !masterBus || !freq) return;
+    const now = audioCtx.currentTime;
+
+    // 1. 基音（澄んだ金属音の核）
+    const oscFund = audioCtx.createOscillator();
+    oscFund.type = 'sine';
+    oscFund.frequency.setValueAtTime(freq, now);
+
+    // 2. 2倍音（オルゴール特有のキラキラした倍音）
+    const oscHarm2 = audioCtx.createOscillator();
+    oscHarm2.type = 'sine';
+    oscHarm2.frequency.setValueAtTime(freq * 2.002, now); // わずかなデチューンで生楽器感
+
+    // 3. 弾いた瞬間の櫛歯ピン・アタック（極めて短い高域のきらめき）
+    const oscPluck = audioCtx.createOscillator();
+    oscPluck.type = 'triangle';
+    oscPluck.frequency.setValueAtTime(freq * (isBass ? 3.0 : 4.0), now);
+
+    const fundGain = audioCtx.createGain();
+    const harm2Gain = audioCtx.createGain();
+    const pluckGain = audioCtx.createGain();
+
+    const actualVol = isBass ? vol * 0.62 : vol;
+    const actualDur = isBass ? duration * 1.15 : duration;
+
+    // 基音エンベロープ（素早い立ち上がり＋長く澄んだ減衰）
+    fundGain.gain.setValueAtTime(0.0001, now);
+    fundGain.gain.linearRampToValueAtTime(actualVol, now + 0.007);
+    fundGain.gain.exponentialRampToValueAtTime(actualVol * 0.35, now + 0.35);
+    fundGain.gain.exponentialRampToValueAtTime(0.0001, now + actualDur);
+
+    // 2倍音エンベロープ
+    harm2Gain.gain.setValueAtTime(0.0001, now);
+    harm2Gain.gain.linearRampToValueAtTime(actualVol * (isBass ? 0.28 : 0.22), now + 0.005);
+    harm2Gain.gain.exponentialRampToValueAtTime(0.0001, now + actualDur * 0.55);
+
+    // 櫛歯アタック（55msで消える金属の弾き音）
+    pluckGain.gain.setValueAtTime(0.0001, now);
+    pluckGain.gain.linearRampToValueAtTime(actualVol * 0.16, now + 0.003);
+    pluckGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.065);
+
+    oscFund.connect(fundGain);
+    oscHarm2.connect(harm2Gain);
+    oscPluck.connect(pluckGain);
+
+    fundGain.connect(masterBus);
+    harm2Gain.connect(masterBus);
+    pluckGain.connect(masterBus);
+
+    oscFund.start(now);
+    oscHarm2.start(now);
+    oscPluck.start(now);
+
+    oscFund.stop(now + actualDur + 0.05);
+    oscHarm2.stop(now + actualDur * 0.6);
+    oscPluck.stop(now + 0.08);
+  }
+
+  // 音階周波数テーブル
+  const N = {
+    C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, B4: 493.88,
+    C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00, B5: 987.77,
+    C6: 1046.50, D6: 1174.66, E6: 1318.51
+  };
+
+  // 3曲のオルゴール楽譜（[主旋律, 伴奏ベース]）
+  const musicBoxSongs = [
+    {
+      label: '🎼 冬のワルツ',
+      tempo: 390,
+      steps: [
+        // 3拍子のゆったりした冬のワルツ
+        [N.G5, N.C4], [N.E5, N.G4], [N.G5, N.E4],
+        [N.A5, N.F4], [N.G5, N.A4], [N.E5, N.C5],
+        [N.D5, N.G4], [N.E5, N.B4], [N.F5, N.D5],
+        [N.E5, N.C4], [0, N.G4], [N.C5, N.E4],
+
+        [N.A5, N.F4], [N.C6, N.A4], [N.B5, N.C5],
+        [N.G5, N.E4], [N.A5, N.G4], [N.G5, N.B4],
+        [N.F5, N.D4], [N.E5, N.F4], [N.D5, N.A4],
+        [N.C5, N.C4], [0, N.G4], [0, N.E4],
+
+        [N.E5, N.A4], [N.G5, N.C5], [N.C6, N.E5],
+        [N.B5, N.G4], [N.A5, N.B4], [N.G5, N.D5],
+        [N.A5, N.F4], [N.G5, N.A4], [N.E5, N.C5],
+        [N.D5, N.G4], [0, N.B4], [N.G4, N.D5],
+
+        [N.C5, N.C4], [N.E5, N.G4], [N.G5, N.E4],
+        [N.F5, N.F4], [N.E5, N.A4], [N.D5, N.F4],
+        [N.C5, N.C4], [0, N.E4], [0, N.G4],
+        [0, N.C4], [0, 0], [0, 0]
+      ]
+    },
+    {
+      label: '🌸 桜のしらべ',
+      tempo: 440,
+      steps: [
+        // ヨナ抜き音階を活かした、和と春風のやさしい旋律
+        [N.A5, N.A4], [0, N.E4], [N.A5, N.C5], [N.B5, N.E4],
+        [N.A5, N.F4], [0, N.C4], [N.A5, N.A4], [N.B5, N.C4],
+        [N.A5, N.D4], [N.B5, N.A4], [N.C6, N.F4], [N.B5, N.A4],
+        [N.A5, N.E4], [N.F5, N.B4], [N.E5, N.E4], [0, 0],
+
+        [N.E5, N.C4], [N.F5, N.G4], [N.A5, N.E4], [N.B5, N.G4],
+        [N.C6, N.A4], [N.B5, N.E4], [N.A5, N.C5], [N.F5, N.E4],
+        [N.E5, N.D4], [N.F5, N.A4], [N.E5, N.F4], [N.C5, N.A4],
+        [N.B4, N.E4], [0, N.B4], [N.E5, N.E4], [0, 0],
+
+        [N.C6, N.F4], [0, N.C4], [N.B5, N.A4], [N.A5, N.C4],
+        [N.B5, N.G4], [0, N.D4], [N.A5, N.B4], [N.F5, N.D4],
+        [N.E5, N.A4], [N.F5, N.E4], [N.A5, N.C5], [N.B5, N.E4],
+        [N.A5, N.A4], [0, N.E4], [0, N.A4], [0, 0]
+      ]
+    },
+    {
+      label: '🌙 星の夢',
+      tempo: 480,
+      steps: [
+        // 夜空にきらめく静かな子守唄オルゴール
+        [N.E5, N.C4], [N.G5, N.G4], [N.C6, N.E4], [N.B5, N.G4],
+        [N.G5, N.A4], [0, N.E4], [N.E5, N.C5], [0, N.E4],
+        [N.F5, N.F4], [N.A5, N.C4], [N.G5, N.A4], [N.E5, N.C4],
+        [N.D5, N.G4], [0, N.D4], [0, N.B4], [0, 0],
+
+        [N.E5, N.C4], [N.G5, N.G4], [N.D6, N.E4], [N.C6, N.G4],
+        [N.B5, N.A4], [N.A5, N.E4], [N.G5, N.C5], [N.E5, N.E4],
+        [N.F5, N.D4], [N.E5, N.A4], [N.D5, N.G4], [N.B4, N.D4],
+        [N.C5, N.C4], [0, N.G4], [0, N.E4], [0, 0]
+      ]
+    }
+  ];
+
+  function scheduleNextStep() {
+    if (!bgmPlaying) return;
+    const song = musicBoxSongs[currentSongIndex];
+    const [melodyFreq, bassFreq] = song.steps[noteStep % song.steps.length];
+
+    if (melodyFreq > 0) {
+      playMusicBoxNote(melodyFreq, 2.3, 0.085, false);
+    }
+    if (bassFreq > 0) {
+      // 伴奏はわずかに遅らせて発音し、シリンダーの手回し感を演出
+      setTimeout(() => {
+        if (bgmPlaying) playMusicBoxNote(bassFreq, 2.5, 0.075, true);
+      }, 18);
+    }
+
+    noteStep++;
+    // わずかなテンポ揺らぎ（±12ms）で生オルゴールらしさを表現
+    const jitter = (Math.random() - 0.5) * 24;
+    bgmTimer = setTimeout(scheduleNextStep, song.tempo + jitter);
+  }
+
+  function startBGM() {
+    initAudio();
+    clearTimeout(bgmTimer);
+    bgmPlaying = true;
+    const btn = document.getElementById('btn-bgm');
+    btn.textContent = '🎵 再生中';
+    btn.classList.add('active');
+    noteStep = 0;
+    scheduleNextStep();
+  }
+
+  function stopBGM() {
+    bgmPlaying = false;
+    clearTimeout(bgmTimer);
+    const btn = document.getElementById('btn-bgm');
+    btn.textContent = '🔇 音楽';
+    btn.classList.remove('active');
+  }
+
+  function toggleBGM() {
+    if (bgmPlaying) {
+      stopBGM();
+    } else {
+      startBGM();
+    }
+  }
+
+  function switchSong() {
+    currentSongIndex = (currentSongIndex + 1) % musicBoxSongs.length;
+    const songBtn = document.getElementById('btn-song');
+    songBtn.textContent = musicBoxSongs[currentSongIndex].label;
+    startBGM();
+  }
+
+  function playPlaceSound() {
+    initAudio();
+    playMusicBoxNote(1046.5, 0.7, 0.065, false);
+    setTimeout(() => playMusicBoxNote(1318.5, 0.85, 0.055, false), 65);
+  }
+
+  function playGlassTapSound() {
+    initAudio();
+    playMusicBoxNote(1760, 0.45, 0.04, false);
+  }
+
+  function playShakeSound() {
+    initAudio();
+    const notes = [1046.5, 1174.7, 1318.5, 1568.0, 1760.0, 2093.0];
+    notes.forEach((f, i) => {
+      setTimeout(() => playMusicBoxNote(f, 1.1, 0.04, false), i * 55);
+    });
+  }
+
+  // ==========================================
+  // 2. Three.js シーン構築
+  // ==========================================
+  const container = document.getElementById('canvas-container');
+  const scene = new THREE.Scene();
+
+  const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+  camera.position.set(0, 3.2, 8.6);
+  camera.lookAt(0, 1.35, 0);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.2;
+  container.appendChild(renderer.domElement);
+
+  function createBgTexture(isNight, themeIndex = 0) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 512;
+    const ctx = canvas.getContext('2d');
+    const grad = ctx.createLinearGradient(0, 0, 0, 512);
+    if (isNight) {
+      if (themeIndex === 1) {
+        grad.addColorStop(0, '#040d21');
+        grad.addColorStop(0.55, '#0d2b52');
+        grad.addColorStop(1, '#19456b');
+      } else if (themeIndex === 2) {
+        grad.addColorStop(0, '#180824');
+        grad.addColorStop(0.55, '#3b154a');
+        grad.addColorStop(1, '#5e235c');
+      } else {
+        grad.addColorStop(0, '#070b19');
+        grad.addColorStop(0.55, '#132240');
+        grad.addColorStop(1, '#262b44');
+      }
+    } else {
+      grad.addColorStop(0, '#9fd3fa');
+      grad.addColorStop(0.6, '#e3f2fd');
+      grad.addColorStop(1, '#faece0');
+    }
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 512, 512);
+
+    if (isNight) {
+      for (let i = 0; i < 160; i++) {
+        ctx.fillStyle = `rgba(255, 255, 245, ${0.35 + Math.random() * 0.65})`;
+        const r = Math.random() * 2.0;
+        ctx.beginPath();
+        ctx.arc(Math.random() * 512, Math.random() * 380, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    return new THREE.CanvasTexture(canvas);
+  }
+
+  let isNightMode = false;
+  let globalMotionEnabled = true;
+  const lightThemes = [
+    { name: '🎨 暖色光', color: 0xffaa44, rim: 0x88ccff },
+    { name: '💎 幻想青', color: 0x4cc9f0, rim: 0xa0e8ff },
+    { name: '🌸 桃色光', color: 0xff70a6, rim: 0xffb3d9 }
+  ];
+  let currentLightTheme = 0;
+
+  scene.background = createBgTexture(false, 0);
+
+  const ambientLight = new THREE.AmbientLight(0xffffff, 0.78);
+  scene.add(ambientLight);
+
+  const dirLight = new THREE.DirectionalLight(0xfff5e4, 1.2);
+  dirLight.position.set(4, 8, 5);
+  dirLight.castShadow = true;
+  dirLight.shadow.mapSize.width = 1024;
+  dirLight.shadow.mapSize.height = 1024;
+  scene.add(dirLight);
+
+  const rimLight = new THREE.DirectionalLight(0x88ccff, 0.65);
+  rimLight.position.set(-5, 4, -4);
+  scene.add(rimLight);
+
+  const domeInnerLight = new THREE.PointLight(0xffaa44, 0.25, 6.5);
+  domeInnerLight.position.set(0, 1.85, 0);
+  scene.add(domeInnerLight);
+
+  const tableGeo = new THREE.CylinderGeometry(7, 7, 0.4, 48);
+  const tableMat = new THREE.MeshStandardMaterial({
+    color: 0xe3d2be,
+    roughness: 0.45,
+    metalness: 0.08
+  });
+  const tableMesh = new THREE.Mesh(tableGeo, tableMat);
+  tableMesh.position.y = -0.2;
+  tableMesh.receiveShadow = true;
+  scene.add(tableMesh);
+
+  // ==========================================
+  // 3. スノードーム本体（台座・地面・ガラス球）
+  // ==========================================
+  const domeGroup = new THREE.Group();
+  scene.add(domeGroup);
+
+  const DOME_RADIUS = 2.15;
+  const DOME_CENTER_Y = 2.05;
+  const SNOW_FLOOR_Y = 0.88;
+  const MAX_PLACE_RADIUS = 1.68;
+
+  const pedestalGroup = new THREE.Group();
+  domeGroup.add(pedestalGroup);
+
+  const baseMats = {
+    wood: new THREE.MeshStandardMaterial({ color: 0x5c3317, roughness: 0.3, metalness: 0.18 }),
+    gold: new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.2, metalness: 0.85 }),
+    marble: new THREE.MeshStandardMaterial({ color: 0xf7f9fc, roughness: 0.18, metalness: 0.1 }),
+    royal: new THREE.MeshStandardMaterial({ color: 0x1a3365, roughness: 0.25, metalness: 0.38 }),
+    urushi_black: new THREE.MeshStandardMaterial({ color: 0x141418, roughness: 0.12, metalness: 0.45 }),
+    urushi_red: new THREE.MeshStandardMaterial({ color: 0x9e1b1b, roughness: 0.15, metalness: 0.32 }),
+    park_brick: new THREE.MeshStandardMaterial({ color: 0xb85d43, roughness: 0.52, metalness: 0.05 })
+  };
+  let currentBaseKey = 'wood';
+
+  const pedBottom = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.98, 0.38, 48), baseMats.wood);
+  pedBottom.position.y = 0.19;
+  pedBottom.castShadow = true;
+  pedBottom.receiveShadow = true;
+  pedestalGroup.add(pedBottom);
+
+  const pedMid = new THREE.Mesh(new THREE.CylinderGeometry(1.62, 1.75, 0.42, 48), baseMats.wood);
+  pedMid.position.y = 0.58;
+  pedMid.castShadow = true;
+  pedMid.receiveShadow = true;
+  pedestalGroup.add(pedMid);
+
+  const ringMat = new THREE.MeshStandardMaterial({ color: 0xf7d560, roughness: 0.18, metalness: 0.9 });
+  const pedRing = new THREE.Mesh(new THREE.TorusGeometry(1.63, 0.045, 16, 48), ringMat);
+  pedRing.rotation.x = Math.PI / 2;
+  pedRing.position.y = 0.79;
+  pedestalGroup.add(pedRing);
+
+  const pearlMat = new THREE.MeshStandardMaterial({ color: 0xfff8eb, roughness: 0.15, metalness: 0.25 });
+  for (let i = 0; i < 36; i++) {
+    const a = (i * Math.PI * 2) / 36;
+    const bead = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 10), pearlMat);
+    bead.position.set(Math.cos(a) * 1.75, 0.39, Math.sin(a) * 1.75);
+    pedestalGroup.add(bead);
+  }
+
+  function createFloorTexture(groundType) {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 512;
+    const ctx = c.getContext('2d');
+
+    if (groundType === 'moss') {
+      const g = ctx.createRadialGradient(256, 256, 30, 256, 256, 256);
+      g.addColorStop(0, '#5a8f49');
+      g.addColorStop(0.7, '#437336');
+      g.addColorStop(1, '#2f5425');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 512, 512);
+
+      for (let i = 0; i < 450; i++) {
+        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(144, 198, 105, 0.22)' : 'rgba(28, 56, 22, 0.22)';
+        ctx.beginPath();
+        ctx.arc(Math.random() * 512, Math.random() * 512, 2 + Math.random() * 6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const stones = [
+        [256, 360, 22], [235, 305, 19], [272, 252, 21], [248, 195, 18], [268, 145, 20]
+      ];
+      stones.forEach(([sx, sy, sr]) => {
+        ctx.fillStyle = '#8b9299';
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, sr * 1.2, sr * 0.85, 0.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#62686e';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      });
+
+    } else if (groundType === 'karesansui') {
+      ctx.fillStyle = '#ebe7de';
+      ctx.fillRect(0, 0, 512, 512);
+      ctx.strokeStyle = '#d3cec2';
+      ctx.lineWidth = 4;
+      for (let r = 24; r < 250; r += 16) {
+        ctx.beginPath();
+        ctx.arc(256, 256, r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#4f823f';
+      ctx.beginPath();
+      ctx.ellipse(180, 210, 44, 32, -0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(335, 300, 38, 28, 0.4, 0, Math.PI * 2);
+      ctx.fill();
+
+    } else if (groundType === 'grass') {
+      const g = ctx.createRadialGradient(256, 256, 20, 256, 256, 256);
+      g.addColorStop(0, '#84cc58');
+      g.addColorStop(0.75, '#6ab543');
+      g.addColorStop(1, '#529632');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 512, 512);
+
+      ctx.strokeStyle = '#e6d3b3';
+      ctx.lineWidth = 54;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(130, 430);
+      ctx.quadraticCurveTo(256, 280, 380, 120);
+      ctx.stroke();
+
+      for (let i = 0; i < 380; i++) {
+        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(185, 238, 125, 0.25)' : 'rgba(60, 125, 35, 0.2)';
+        ctx.beginPath();
+        ctx.arc(Math.random() * 512, Math.random() * 512, 2 + Math.random() * 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      for (let i = 0; i < 45; i++) {
+        ctx.fillStyle = 'rgba(255, 252, 240, 0.85)';
+        ctx.beginPath();
+        ctx.arc(Math.random() * 512, Math.random() * 512, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+    } else {
+      const g = ctx.createRadialGradient(256, 256, 20, 256, 256, 256);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.8, '#f3f8ff');
+      g.addColorStop(1, '#dce9f7');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 512, 512);
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  let currentGroundType = 'snow';
+  const snowGroundGeo = new THREE.CylinderGeometry(1.82, 1.62, 0.26, 48);
+  const snowGroundMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: createFloorTexture('snow'),
+    roughness: 0.45,
+    metalness: 0.05
+  });
+  const snowGround = new THREE.Mesh(snowGroundGeo, snowGroundMat);
+  snowGround.position.y = SNOW_FLOOR_Y - 0.12;
+  snowGround.receiveShadow = true;
+  domeGroup.add(snowGround);
+
+  function setGroundType(type) {
+    currentGroundType = type;
+    snowGroundMat.map = createFloorTexture(type);
+    snowGroundMat.roughness = type === 'snow' ? 0.38 : 0.72;
+    snowGroundMat.needsUpdate = true;
+  }
+
+  const itemsGroup = new THREE.Group();
+  domeGroup.add(itemsGroup);
+
+  const glassGeo = new THREE.SphereGeometry(DOME_RADIUS, 56, 42);
+  const glassMat = new THREE.MeshPhysicalMaterial({
+    color: 0xf4fbff,
+    transparent: true,
+    opacity: 0.2,
+    roughness: 0.02,
+    metalness: 0.06,
+    reflectivity: 1.0,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.02,
+    depthWrite: false,
+    side: THREE.FrontSide
+  });
+  const glassDome = new THREE.Mesh(glassGeo, glassMat);
+  glassDome.position.y = DOME_CENTER_Y;
+  domeGroup.add(glassDome);
+
+  const highlightGeo1 = new THREE.SphereGeometry(DOME_RADIUS * 0.986, 32, 24, 0.35, 0.62, 0.32, 0.72);
+  const highlightMat1 = new THREE.MeshBasicMaterial({
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0.26,
+    depthWrite: false
+  });
+  const glassHighlight1 = new THREE.Mesh(highlightGeo1, highlightMat1);
+  glassHighlight1.position.y = DOME_CENTER_Y;
+  domeGroup.add(glassHighlight1);
+
+  const highlightGeo2 = new THREE.SphereGeometry(DOME_RADIUS * 0.986, 24, 18, 3.6, 0.35, 0.55, 0.55);
+  const highlightMat2 = new THREE.MeshBasicMaterial({
+    color: 0xd9f2ff,
+    transparent: true,
+    opacity: 0.16,
+    depthWrite: false
+  });
+  const glassHighlight2 = new THREE.Mesh(highlightGeo2, highlightMat2);
+  glassHighlight2.position.y = DOME_CENTER_Y;
+  domeGroup.add(glassHighlight2);
+
+  // ==========================================
+  // 4. 舞う雪・花びら・ラメパーティクル ＋ 幻想オーブ
+  // ==========================================
+  const PARTICLE_COUNT = 300;
+  const particleGeo = new THREE.BufferGeometry();
+  const particlePositions = new Float32Array(PARTICLE_COUNT * 3);
+  const particleVelocities = [];
+
+  function resetParticle(i, randomY = false) {
+    const r = Math.cbrt(Math.random()) * (DOME_RADIUS - 0.2);
+    const theta = Math.random() * Math.PI * 2;
+    const phi = Math.acos(2 * Math.random() - 1);
+
+    let x = r * Math.sin(phi) * Math.cos(theta);
+    let y = DOME_CENTER_Y + r * Math.cos(phi);
+    let z = r * Math.sin(phi) * Math.sin(theta);
+
+    if (!randomY) {
+      y = SNOW_FLOOR_Y + 0.1 + Math.random() * 0.25;
+    } else if (y < SNOW_FLOOR_Y + 0.08) {
+      y = SNOW_FLOOR_Y + 0.1 + Math.random() * 2.4;
+    }
+
+    particlePositions[i * 3] = x;
+    particlePositions[i * 3 + 1] = y;
+    particlePositions[i * 3 + 2] = z;
+
+    particleVelocities[i] = {
+      vx: (Math.random() - 0.5) * 0.006,
+      vy: -0.004 - Math.random() * 0.006,
+      vz: (Math.random() - 0.5) * 0.006,
+      phase: Math.random() * Math.PI * 2
+    };
+  }
+
+  for (let i = 0; i < PARTICLE_COUNT; i++) {
+    resetParticle(i, true);
+  }
+  particleGeo.setAttribute('position', new THREE.BufferAttribute(particlePositions, 3));
+
+  function createParticleTexture(type) {
+    const c = document.createElement('canvas');
+    c.width = 64;
+    c.height = 64;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, 64, 64);
+
+    if (type === 'snow') {
+      const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 28);
+      g.addColorStop(0, 'rgba(255,255,255,1)');
+      g.addColorStop(0.5, 'rgba(255,255,255,0.78)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 64, 64);
+    } else if (type === 'sakura') {
+      ctx.save();
+      ctx.translate(32, 32);
+      ctx.rotate(-0.35);
+      const g = ctx.createLinearGradient(0, -24, 0, 24);
+      g.addColorStop(0, '#ffd6e7');
+      g.addColorStop(0.65, '#ff9ec2');
+      g.addColorStop(1, '#ff6b9d');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(0, 22);
+      ctx.bezierCurveTo(-20, 8, -18, -14, -5, -22);
+      ctx.lineTo(0, -14);
+      ctx.lineTo(5, -22);
+      ctx.bezierCurveTo(18, -14, 20, 8, 0, 22);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    } else if (type === 'momiji') {
+      ctx.save();
+      ctx.translate(32, 34);
+      const g = ctx.createLinearGradient(0, -26, 0, 20);
+      g.addColorStop(0, '#ff4d29');
+      g.addColorStop(0.55, '#ff7b00');
+      g.addColorStop(1, '#ffb703');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(0, 14);
+      ctx.lineTo(-18, 12);
+      ctx.lineTo(-10, 4);
+      ctx.lineTo(-24, -4);
+      ctx.lineTo(-8, -6);
+      ctx.lineTo(0, -26);
+      ctx.lineTo(8, -6);
+      ctx.lineTo(24, -4);
+      ctx.lineTo(10, 4);
+      ctx.lineTo(18, 12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    } else if (type === 'gold') {
+      ctx.fillStyle = '#ffd966';
+      ctx.beginPath();
+      ctx.moveTo(32, 4);
+      ctx.lineTo(42, 32);
+      ctx.lineTo(32, 60);
+      ctx.lineTo(22, 32);
+      ctx.closePath();
+      ctx.fill();
+    } else if (type === 'crystal') {
+      ctx.strokeStyle = '#d4f4ff';
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      for (let a = 0; a < 3; a++) {
+        ctx.save();
+        ctx.translate(32, 32);
+        ctx.rotate((a * Math.PI) / 3);
+        ctx.beginPath();
+        ctx.moveTo(0, -22);
+        ctx.lineTo(0, 22);
+        ctx.stroke();
+        ctx.restore();
+      }
+    } else if (type === 'star') {
+      ctx.fillStyle = '#ff9ecd';
+      ctx.beginPath();
+      for (let i = 0; i < 5; i++) {
+        const ang = (i * 4 * Math.PI) / 5 - Math.PI / 2;
+        const x = 32 + Math.cos(ang) * 24;
+        const y = 32 + Math.sin(ang) * 24;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+    return new THREE.CanvasTexture(c);
+  }
+
+  let currentSnowType = 'snow';
+  const particleMat = new THREE.PointsMaterial({
+    size: 0.13,
+    map: createParticleTexture('snow'),
+    transparent: true,
+    opacity: 0.94,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  });
+  const snowParticles = new THREE.Points(particleGeo, particleMat);
+  domeGroup.add(snowParticles);
+
+  const ORB_COUNT = 28;
+  const orbGeo = new THREE.BufferGeometry();
+  const orbPos = new Float32Array(ORB_COUNT * 3);
+  const orbSeeds = [];
+  for (let i = 0; i < ORB_COUNT; i++) {
+    const r = Math.cbrt(Math.random()) * 1.65;
+    const th = Math.random() * Math.PI * 2;
+    const ph = Math.acos(2 * Math.random() - 1);
+    orbPos[i * 3] = r * Math.sin(ph) * Math.cos(th);
+    orbPos[i * 3 + 1] = Math.max(SNOW_FLOOR_Y + 0.15, DOME_CENTER_Y + r * Math.cos(ph));
+    orbPos[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
+    orbSeeds.push({
+      baseX: orbPos[i * 3],
+      baseY: orbPos[i * 3 + 1],
+      baseZ: orbPos[i * 3 + 2],
+      speed: 0.8 + Math.random() * 1.2,
+      phase: Math.random() * Math.PI * 2
+    });
+  }
+  orbGeo.setAttribute('position', new THREE.BufferAttribute(orbPos, 3));
+  const orbMat = new THREE.PointsMaterial({
+    size: 0.22,
+    color: 0xffe699,
+    map: createParticleTexture('snow'),
+    transparent: true,
+    opacity: 0.7,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  });
+  const magicOrbs = new THREE.Points(orbGeo, orbMat);
+  domeGroup.add(magicOrbs);
+
+  let swirlEnergy = 0;
+  let shakeHopBoost = 0;
+  function triggerShake() {
+    playShakeSound();
+    swirlEnergy = 1.0;
+    shakeHopBoost = 1.0;
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      const r = Math.cbrt(Math.random()) * (DOME_RADIUS - 0.24);
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      particlePositions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+      particlePositions[i * 3 + 1] = DOME_CENTER_Y + Math.abs(r * Math.cos(phi)) * 0.9;
+      particlePositions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+
+      particleVelocities[i].vy = 0.016 + Math.random() * 0.025;
+      particleVelocities[i].vx = (Math.random() - 0.5) * 0.03;
+      particleVelocities[i].vz = (Math.random() - 0.5) * 0.03;
+    }
+    particleGeo.attributes.position.needsUpdate = true;
+  }
+
+  // ==========================================
+  // 5. ミニチュアパーツ造形ファクトリー（和・公園・既存）
+  // ==========================================
+  const emissiveMeshes = [];
+
+  function registerEmissive(mesh, colorHex, dayIntensity = 0.15, nightIntensity = 1.8) {
+    mesh.material = mesh.material.clone();
+    mesh.material.emissive = new THREE.Color(colorHex);
+    mesh.material.emissiveIntensity = isNightMode ? nightIntensity : dayIntensity;
+    emissiveMeshes.push({ mesh, dayIntensity, nightIntensity });
+  }
+
+  const movableTypes = new Set([
+    'rabbit', 'reindeer', 'bird', 'snowman', 'santa', 'sleigh', 'carousel',
+    'shiba', 'shishiodoshi', 'swing', 'stray_cat', 'squirrel', 'butterfly'
+  ]);
+
+  function createMiniature(type) {
+    const g = new THREE.Group();
+    g.userData.type = type;
+    g.userData.animated = movableTypes.has(type);
+    g.userData.phase = Math.random() * Math.PI * 2;
+    g.userData.anchorX = 0;
+    g.userData.anchorZ = 0;
+    g.userData.baseRotY = 0;
+
+    const inner = new THREE.Group();
+    g.add(inner);
+    g.userData.inner = inner;
+
+    const addPart = (geo, color, x, y, z, rx = 0, ry = 0, rz = 0, rough = 0.42, metal = 0.05, parent = inner) => {
+      const m = new THREE.Mesh(
+        geo,
+        new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal })
+      );
+      m.position.set(x, y, z);
+      m.rotation.set(rx, ry, rz);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      parent.add(m);
+      return m;
+    };
+
+    // ---------- 🎋 和のパーツ ----------
+    if (type === 'bonsai') {
+      addPart(new THREE.BoxGeometry(0.46, 0.14, 0.34), 0x263859, 0, 0.09, 0, 0, 0, 0, 0.35, 0.15);
+      addPart(new THREE.BoxGeometry(0.5, 0.03, 0.38), 0x1d2b45, 0, 0.16, 0, 0, 0, 0, 0.35, 0.15);
+      addPart(new THREE.BoxGeometry(0.08, 0.03, 0.08), 0x1d2b45, -0.17, 0.015, 0.11);
+      addPart(new THREE.BoxGeometry(0.08, 0.03, 0.08), 0x1d2b45, 0.17, 0.015, 0.11);
+      addPart(new THREE.BoxGeometry(0.08, 0.03, 0.08), 0x1d2b45, -0.17, 0.015, -0.11);
+      addPart(new THREE.BoxGeometry(0.08, 0.03, 0.08), 0x1d2b45, 0.17, 0.015, -0.11);
+      addPart(new THREE.BoxGeometry(0.42, 0.03, 0.3), 0x4f772d, 0, 0.175, 0);
+      addPart(new THREE.CylinderGeometry(0.035, 0.065, 0.24, 10), 0x5c3a21, -0.04, 0.28, 0, 0, 0, -0.35);
+      addPart(new THREE.CylinderGeometry(0.028, 0.04, 0.24, 10), 0x5c3a21, 0.04, 0.45, 0.02, 0.1, 0, 0.42);
+      addPart(new THREE.CylinderGeometry(0.02, 0.03, 0.18, 10), 0x5c3a21, -0.02, 0.6, -0.01, 0, 0, -0.2);
+      addPart(new THREE.CylinderGeometry(0.014, 0.022, 0.18, 8), 0x5c3a21, -0.13, 0.42, 0.03, 0, 0, 0.85);
+      addPart(new THREE.CylinderGeometry(0.014, 0.022, 0.18, 8), 0.13, 0.52, -0.02, 0, 0, -0.85);
+      const makePad = (px, py, pz, rx, ry, rz) => {
+        const m = addPart(new THREE.SphereGeometry(1, 14, 12), 0x2d6a4f, px, py, pz);
+        m.scale.set(rx, ry, rz);
+      };
+      makePad(-0.2, 0.48, 0.04, 0.16, 0.065, 0.13);
+      makePad(0.2, 0.58, -0.02, 0.16, 0.065, 0.13);
+      makePad(-0.02, 0.72, 0, 0.21, 0.08, 0.16);
+
+    } else if (type === 'shiba') {
+      addPart(new THREE.CylinderGeometry(0.09, 0.12, 0.22, 14), 0xd97724, 0, 0.12, 0);
+      addPart(new THREE.SphereGeometry(0.095, 14, 14), 0xfff8eb, 0, 0.13, 0.055);
+      addPart(new THREE.CylinderGeometry(0.022, 0.024, 0.14, 10), 0xd97724, -0.045, 0.07, 0.09);
+      addPart(new THREE.CylinderGeometry(0.022, 0.024, 0.14, 10), 0xd97724, 0.045, 0.07, 0.09);
+      addPart(new THREE.SphereGeometry(0.115, 16, 16), 0xd97724, 0, 0.29, 0.03);
+      addPart(new THREE.SphereGeometry(0.065, 12, 12), 0xfff8eb, 0, 0.265, 0.11);
+      addPart(new THREE.SphereGeometry(0.018, 8, 8), 0x1e1e1e, 0, 0.28, 0.165);
+      addPart(new THREE.SphereGeometry(0.015, 8, 8), 0x111111, -0.045, 0.31, 0.13);
+      addPart(new THREE.SphereGeometry(0.015, 8, 8), 0x111111, 0.045, 0.31, 0.13);
+      addPart(new THREE.SphereGeometry(0.011, 8, 8), 0xfff8eb, -0.042, 0.34, 0.125);
+      addPart(new THREE.SphereGeometry(0.011, 8, 8), 0xfff8eb, 0.042, 0.34, 0.125);
+      addPart(new THREE.ConeGeometry(0.035, 0.08, 4), 0xc46215, -0.065, 0.41, 0.02, 0, 0, 0.2);
+      addPart(new THREE.ConeGeometry(0.035, 0.08, 4), 0xc46215, 0.065, 0.41, 0.02, 0, 0, -0.2);
+      addPart(new THREE.TorusGeometry(0.085, 0.016, 8, 16), 0xe63946, 0, 0.21, 0.02, Math.PI / 2, 0, 0);
+      const tailPivot = new THREE.Group();
+      tailPivot.position.set(0, 0.12, -0.1);
+      addPart(new THREE.TorusGeometry(0.045, 0.022, 10, 16, Math.PI * 1.4), 0xd97724, 0, 0.04, -0.03, 0, Math.PI / 2, 0, 0.4, 0.05, tailPivot);
+      inner.add(tailPivot);
+      g.userData.tailPivot = tailPivot;
+
+    } else if (type === 'bamboo') {
+      const stalks = [
+        { x: -0.09, z: 0.03, h: 0.92, r: 0.042 },
+        { x: 0.08, z: -0.04, h: 1.08, r: 0.048 },
+        { x: 0.02, z: 0.09, h: 0.72, r: 0.036 }
+      ];
+      stalks.forEach(s => {
+        addPart(new THREE.CylinderGeometry(s.r, s.r * 1.05, s.h, 14), 0x388e3c, s.x, s.h / 2, s.z);
+        for (let ny = 0.22; ny < s.h - 0.08; ny += 0.24) {
+          addPart(new THREE.TorusGeometry(s.r * 1.04, 0.008, 8, 16), 0x245e27, s.x, ny, s.z, Math.PI / 2, 0, 0);
+        }
+        const leaf1 = addPart(new THREE.BoxGeometry(0.16, 0.01, 0.045), 0x55a630, s.x + 0.08, s.h * 0.75, s.z, 0, 0.3, -0.25);
+        const leaf2 = addPart(new THREE.BoxGeometry(0.16, 0.01, 0.045), 0x6abf40, s.x - 0.08, s.h * 0.86, s.z, 0, -0.4, 0.25);
+        leaf1.scale.x = 1.1;
+        leaf2.scale.x = 1.1;
+      });
+
+    } else if (type === 'shishiodoshi') {
+      addPart(new THREE.CylinderGeometry(0.22, 0.2, 0.14, 16), 0x7d8590, 0, 0.07, 0, 0, 0, 0, 0.75, 0.05);
+      const water = addPart(new THREE.CylinderGeometry(0.18, 0.18, 0.02, 16), 0x72efdd, 0, 0.135, 0, 0, 0, 0, 0.1, 0.2);
+      registerEmissive(water, 0x48bfe3, 0.15, 0.9);
+      addPart(new THREE.CylinderGeometry(0.022, 0.022, 0.34, 10), 0x388e3c, -0.14, 0.17, -0.14);
+      addPart(new THREE.CylinderGeometry(0.018, 0.018, 0.22, 10), 0x388e3c, -0.07, 0.31, -0.08, 0.4, 0, -1.1);
+      addPart(new THREE.CylinderGeometry(0.018, 0.022, 0.28, 10), 0x4a7c59, 0.06, 0.14, 0.11);
+      addPart(new THREE.CylinderGeometry(0.018, 0.022, 0.28, 10), 0.06, 0.14, -0.11);
+      addPart(new THREE.CylinderGeometry(0.012, 0.012, 0.26, 8), 0x5c3a21, 0.06, 0.24, 0, Math.PI / 2, 0, 0);
+      const pivot = new THREE.Group();
+      pivot.position.set(0.06, 0.24, 0);
+      addPart(new THREE.CylinderGeometry(0.032, 0.032, 0.38, 12), 0x55a630, 0, 0, 0, 0, 0, Math.PI / 2 - 0.28, 0.35, 0.05, pivot);
+      inner.add(pivot);
+      g.userData.shishiPivot = pivot;
+
+    } else if (type === 'bamboo_bench') {
+      for (let i = -2; i <= 2; i++) {
+        addPart(new THREE.CylinderGeometry(0.02, 0.02, 0.66, 10), 0x6a994e, 0, 0.17, i * 0.048, 0, 0, Math.PI / 2);
+      }
+      addPart(new THREE.BoxGeometry(0.04, 0.17, 0.24), 0x386641, -0.24, 0.085, 0);
+      addPart(new THREE.BoxGeometry(0.04, 0.17, 0.24), 0x386641, 0.24, 0.085, 0);
+      addPart(new THREE.CylinderGeometry(0.014, 0.014, 0.5, 8), 0x386641, 0, 0.07, 0, 0, 0, Math.PI / 2);
+
+    } else if (type === 'mikan_tree') {
+      addPart(new THREE.CylinderGeometry(0.055, 0.08, 0.34, 12), 0x6f4e37, 0, 0.17, 0);
+      addPart(new THREE.SphereGeometry(0.32, 16, 16), 0x2b7a3d, 0, 0.56, 0);
+      addPart(new THREE.SphereGeometry(0.24, 14, 14), 0x38944c, -0.18, 0.48, 0.12);
+      addPart(new THREE.SphereGeometry(0.24, 14, 14), 0x38944c, 0.18, 0.5, -0.1);
+      addPart(new THREE.SphereGeometry(0.21, 14, 14), 0x45ad5c, 0, 0.74, 0.04);
+      const mikans = [
+        [-0.22, 0.52, 0.26], [0.16, 0.58, 0.25], [0.27, 0.46, 0.08],
+        [-0.12, 0.72, 0.18], [0.05, 0.42, 0.29], [-0.26, 0.46, -0.14],
+        [0.14, 0.7, -0.16], [0, 0.62, -0.28]
+      ];
+      mikans.forEach(([mx, my, mz]) => {
+        addPart(new THREE.SphereGeometry(0.036, 10, 10), 0xff8500, mx, my, mz, 0, 0, 0, 0.3, 0.05);
+      });
+
+    } else if (type === 'ume_tree') {
+      addPart(new THREE.CylinderGeometry(0.05, 0.075, 0.36, 12), 0x4a3222, 0, 0.18, 0, 0, 0, -0.1);
+      addPart(new THREE.CylinderGeometry(0.025, 0.04, 0.28, 10), 0x4a3222, -0.12, 0.42, 0.04, 0.15, 0, 0.55);
+      addPart(new THREE.CylinderGeometry(0.025, 0.04, 0.28, 10), 0x4a3222, 0.13, 0.45, -0.03, -0.1, 0, -0.5);
+      const blossoms = [
+        [0, 0.66, 0, 0.25, 0xff4d6d],
+        [-0.22, 0.54, 0.08, 0.2, 0xff758f],
+        [0.23, 0.56, -0.05, 0.2, 0xff4d6d],
+        [-0.08, 0.76, -0.12, 0.18, 0xfff0f3],
+        [0.1, 0.72, 0.14, 0.18, 0xff8fa3]
+      ];
+      blossoms.forEach(([bx, by, bz, br, col]) => {
+        addPart(new THREE.SphereGeometry(br, 14, 14), col, bx, by, bz);
+      });
+
+    } else if (type === 'peach_tree') {
+      addPart(new THREE.CylinderGeometry(0.055, 0.08, 0.36, 12), 0x6b442a, 0, 0.18, 0);
+      const puffs = [
+        [0, 0.62, 0, 0.31, 0xff9ebb],
+        [-0.2, 0.52, 0.12, 0.23, 0xffb3c6],
+        [0.21, 0.54, 0.1, 0.23, 0xff8fab],
+        [-0.15, 0.55, -0.16, 0.22, 0xffccd5],
+        [0.16, 0.54, -0.15, 0.22, 0xff9ebb],
+        [0, 0.78, 0.02, 0.22, 0xffc2d1]
+      ];
+      puffs.forEach(([px, py, pz, pr, col]) => {
+        addPart(new THREE.SphereGeometry(pr, 16, 16), col, px, py, pz);
+      });
+
+    // ---------- 🛝 公園パーツ ----------
+    } else if (type === 'slide') {
+      addPart(new THREE.BoxGeometry(0.24, 0.04, 0.24), 0xffbe0b, -0.22, 0.46, 0);
+      addPart(new THREE.CylinderGeometry(0.016, 0.016, 0.46, 8), 0x3a86ff, -0.32, 0.23, 0.1);
+      addPart(new THREE.CylinderGeometry(0.016, 0.016, 0.46, 8), 0x3a86ff, -0.32, 0.23, -0.1);
+      addPart(new THREE.CylinderGeometry(0.016, 0.016, 0.46, 8), 0x3a86ff, -0.12, 0.23, 0.1);
+      addPart(new THREE.CylinderGeometry(0.016, 0.016, 0.46, 8), 0x3a86ff, -0.12, 0.23, -0.1);
+      addPart(new THREE.BoxGeometry(0.24, 0.02, 0.02), 0x3a86ff, -0.22, 0.58, 0.1);
+      addPart(new THREE.BoxGeometry(0.24, 0.02, 0.02), 0x3a86ff, -0.22, 0.58, -0.1);
+      addPart(new THREE.CylinderGeometry(0.014, 0.014, 0.12, 8), 0x3a86ff, -0.12, 0.52, 0.1);
+      addPart(new THREE.CylinderGeometry(0.014, 0.014, 0.12, 8), 0x3a86ff, -0.12, 0.52, -0.1);
+      addPart(new THREE.BoxGeometry(0.03, 0.52, 0.02), 0x3a86ff, -0.38, 0.24, 0.09, 0, 0, -0.32);
+      addPart(new THREE.BoxGeometry(0.03, 0.52, 0.02), 0x3a86ff, -0.38, 0.24, -0.09, 0, 0, -0.32);
+      for (let s = 1; s <= 4; s++) {
+        addPart(new THREE.BoxGeometry(0.05, 0.018, 0.18), 0xffbe0b, -0.45 + s * 0.035, s * 0.095, 0);
+      }
+      addPart(new THREE.BoxGeometry(0.64, 0.03, 0.2), 0xff4d6d, 0.15, 0.24, 0, 0, 0, -0.68, 0.25, 0.15);
+      addPart(new THREE.BoxGeometry(0.64, 0.05, 0.02), 0xff758f, 0.15, 0.265, 0.1, 0, 0, -0.68);
+      addPart(new THREE.BoxGeometry(0.64, 0.05, 0.02), 0xff758f, 0.15, 0.265, -0.1, 0, 0, -0.68);
+
+    } else if (type === 'swing') {
+      const frameColor = 0x2ec4b6;
+      addPart(new THREE.CylinderGeometry(0.018, 0.022, 0.68, 8), frameColor, -0.28, 0.32, 0.13, -0.24, 0, 0);
+      addPart(new THREE.CylinderGeometry(0.018, 0.022, 0.68, 8), frameColor, -0.28, 0.32, -0.13, 0.24, 0, 0);
+      addPart(new THREE.CylinderGeometry(0.018, 0.022, 0.68, 8), frameColor, 0.28, 0.32, 0.13, -0.24, 0, 0);
+      addPart(new THREE.CylinderGeometry(0.018, 0.022, 0.68, 8), frameColor, 0.28, 0.32, -0.13, 0.24, 0, 0);
+      addPart(new THREE.CylinderGeometry(0.022, 0.022, 0.64, 10), 0xff9f1c, 0, 0.64, 0, 0, 0, Math.PI / 2);
+      const swingPivot = new THREE.Group();
+      swingPivot.position.set(0, 0.64, 0);
+      addPart(new THREE.CylinderGeometry(0.008, 0.008, 0.46, 6), 0xe2e8f0, -0.11, -0.23, 0, 0, 0, 0, 0.3, 0.8, swingPivot);
+      addPart(new THREE.CylinderGeometry(0.008, 0.008, 0.46, 6), 0xe2e8f0, 0.11, -0.23, 0, 0, 0, 0, 0.3, 0.8, swingPivot);
+      addPart(new THREE.BoxGeometry(0.26, 0.026, 0.11), 0xff4d6d, 0, -0.46, 0, 0, 0, 0, 0.4, 0.1, swingPivot);
+      inner.add(swingPivot);
+      g.userData.swingPivot = swingPivot;
+
+    } else if (type === 'park_bench') {
+      addPart(new THREE.BoxGeometry(0.64, 0.026, 0.065), 0xc68642, 0, 0.18, 0.065);
+      addPart(new THREE.BoxGeometry(0.64, 0.026, 0.065), 0xc68642, 0, 0.18, -0.02);
+      addPart(new THREE.BoxGeometry(0.64, 0.055, 0.024), 0xc68642, 0, 0.29, -0.09, -0.18, 0, 0);
+      addPart(new THREE.BoxGeometry(0.64, 0.055, 0.024), 0xc68642, 0, 0.36, -0.105, -0.18, 0, 0);
+      [-0.25, 0.25].forEach(lx => {
+        addPart(new THREE.BoxGeometry(0.024, 0.18, 0.024), 0x222831, lx, 0.09, 0.08);
+        addPart(new THREE.BoxGeometry(0.024, 0.38, 0.024), 0x222831, lx, 0.19, -0.08);
+        addPart(new THREE.BoxGeometry(0.024, 0.024, 0.2), 0x222831, lx, 0.17, 0);
+        addPart(new THREE.BoxGeometry(0.026, 0.022, 0.16), 0x222831, lx, 0.25, 0.01);
+      });
+
+    } else if (type === 'sandbox') {
+      addPart(new THREE.BoxGeometry(0.62, 0.08, 0.06), 0xb07d4f, 0, 0.04, 0.28);
+      addPart(new THREE.BoxGeometry(0.62, 0.08, 0.06), 0xb07d4f, 0, 0.04, -0.28);
+      addPart(new THREE.BoxGeometry(0.06, 0.08, 0.62), 0xb07d4f, -0.28, 0.04, 0);
+      addPart(new THREE.BoxGeometry(0.06, 0.08, 0.62), 0xb07d4f, 0.28, 0.04, 0);
+      addPart(new THREE.BoxGeometry(0.52, 0.055, 0.52), 0xf3d59b, 0, 0.03, 0, 0, 0, 0, 0.85, 0.02);
+      addPart(new THREE.ConeGeometry(0.13, 0.11, 16), 0xeec984, -0.07, 0.1, -0.05, 0, 0, 0, 0.85, 0.02);
+      addPart(new THREE.CylinderGeometry(0.065, 0.05, 0.11, 14), 0x3a86ff, 0.12, 0.11, 0.09);
+      addPart(new THREE.TorusGeometry(0.065, 0.008, 8, 16, Math.PI), 0xffe600, 0.12, 0.165, 0.09);
+      addPart(new THREE.BoxGeometry(0.04, 0.012, 0.06), 0xff4d6d, -0.1, 0.065, 0.13, 0, 0.4, 0);
+      addPart(new THREE.CylinderGeometry(0.008, 0.008, 0.09, 8), 0xffbe0b, -0.13, 0.07, 0.17, Math.PI / 2, 0, -0.4);
+
+    } else if (type === 'park_clock') {
+      addPart(new THREE.CylinderGeometry(0.035, 0.055, 0.1, 12), 0x2b5947, 0, 0.05, 0);
+      addPart(new THREE.CylinderGeometry(0.022, 0.028, 0.72, 12), 0x2b5947, 0, 0.4, 0);
+      addPart(new THREE.CylinderGeometry(0.14, 0.14, 0.08, 22), 0x2b5947, 0, 0.82, 0, Math.PI / 2, 0, 0);
+      const faceF = addPart(new THREE.CylinderGeometry(0.115, 0.115, 0.09, 20), 0xfffdf5, 0, 0.82, 0, Math.PI / 2, 0, 0);
+      registerEmissive(faceF, 0xffe885, 0.25, 2.1);
+      addPart(new THREE.BoxGeometry(0.015, 0.07, 0.012), 0x1e293b, 0, 0.845, 0.048);
+      addPart(new THREE.BoxGeometry(0.055, 0.015, 0.012), 0x1e293b, 0.022, 0.82, 0.048);
+      addPart(new THREE.ConeGeometry(0.04, 0.08, 12), 0xf7d560, 0, 0.99, 0, 0, 0, 0, 0.2, 0.8);
+
+    } else if (type === 'fountain_tap') {
+      addPart(new THREE.BoxGeometry(0.24, 0.06, 0.26), 0x9aa5b1, 0, 0.03, 0.02, 0, 0, 0, 0.7, 0.05);
+      addPart(new THREE.BoxGeometry(0.15, 0.44, 0.14), 0xbcccdc, 0, 0.25, -0.04, 0, 0, 0, 0.65, 0.05);
+      addPart(new THREE.CylinderGeometry(0.11, 0.07, 0.07, 16), 0xd9e2ec, 0, 0.34, 0.08, 0, 0, 0, 0.4, 0.1);
+      const basinWater = addPart(new THREE.CylinderGeometry(0.095, 0.095, 0.015, 16), 0x4cc9f0, 0, 0.372, 0.08, 0, 0, 0, 0.1, 0.2);
+      registerEmissive(basinWater, 0x4cc9f0, 0.2, 1.2);
+      addPart(new THREE.CylinderGeometry(0.012, 0.012, 0.08, 8), 0xe2e8f0, 0, 0.44, 0.04, Math.PI / 2, 0, 0, 0.2, 0.85);
+      addPart(new THREE.CylinderGeometry(0.01, 0.01, 0.03, 8), 0xe2e8f0, 0, 0.425, 0.075, 0, 0, 0, 0.2, 0.85);
+
+    } else if (type === 'stray_cat') {
+      addPart(new THREE.CylinderGeometry(0.08, 0.11, 0.2, 14), 0x2b2d42, 0, 0.11, 0);
+      addPart(new THREE.SphereGeometry(0.085, 12, 12), 0xffffff, 0, 0.11, 0.048);
+      addPart(new THREE.SphereGeometry(0.105, 16, 16), 0x2b2d42, 0, 0.27, 0.02);
+      addPart(new THREE.SphereGeometry(0.055, 12, 12), 0xffffff, 0, 0.245, 0.09);
+      addPart(new THREE.SphereGeometry(0.014, 8, 8), 0xff8fab, 0, 0.258, 0.138);
+      addPart(new THREE.SphereGeometry(0.016, 8, 8), 0xffd166, -0.042, 0.285, 0.11);
+      addPart(new THREE.SphereGeometry(0.016, 8, 8), 0xffd166, 0.042, 0.285, 0.11);
+      const catEarL = addPart(new THREE.ConeGeometry(0.034, 0.075, 4), 0x2b2d42, -0.06, 0.38, 0.02, 0, 0, 0.22);
+      const catEarR = addPart(new THREE.ConeGeometry(0.034, 0.075, 4), 0x2b2d42, 0.06, 0.38, 0.02, 0, 0, -0.22);
+      g.userData.catEarL = catEarL;
+      g.userData.catEarR = catEarR;
+      const catTail = new THREE.Group();
+      catTail.position.set(0, 0.08, -0.09);
+      addPart(new THREE.CylinderGeometry(0.016, 0.02, 0.22, 10), 0x2b2d42, 0, 0.09, -0.04, -0.45, 0, 0, 0.4, 0.05, catTail);
+      addPart(new THREE.SphereGeometry(0.018, 8, 8), 0xffffff, 0, 0.19, -0.085, 0, 0, 0, 0.4, 0.05, catTail);
+      inner.add(catTail);
+      g.userData.catTail = catTail;
+
+    } else if (type === 'squirrel') {
+      addPart(new THREE.SphereGeometry(0.095, 14, 14), 0xc86d2d, 0, 0.11, 0.01);
+      addPart(new THREE.SphereGeometry(0.07, 12, 12), 0xffe8cc, 0, 0.11, 0.065);
+      addPart(new THREE.SphereGeometry(0.085, 14, 14), 0xd97b38, 0, 0.23, 0.04);
+      addPart(new THREE.SphereGeometry(0.028, 10, 10), 0xc86d2d, -0.055, 0.31, 0.03);
+      addPart(new THREE.SphereGeometry(0.028, 10, 10), 0xc86d2d, 0.055, 0.31, 0.03);
+      addPart(new THREE.SphereGeometry(0.014, 8, 8), 0x111111, -0.038, 0.245, 0.11);
+      addPart(new THREE.SphereGeometry(0.014, 8, 8), 0x111111, 0.038, 0.245, 0.11);
+      addPart(new THREE.SphereGeometry(0.028, 10, 10), 0x8d5524, 0, 0.14, 0.12);
+      addPart(new THREE.SphereGeometry(0.03, 10, 10), 0x4a2c11, 0, 0.155, 0.12);
+      const sqTail = new THREE.Group();
+      sqTail.position.set(0, 0.08, -0.06);
+      addPart(new THREE.SphereGeometry(0.085, 14, 14), 0xd97b38, 0, 0.09, -0.05, 0, 0, 0, 0.5, 0.05, sqTail);
+      addPart(new THREE.SphereGeometry(0.095, 14, 14), 0xe68a45, 0, 0.2, -0.07, 0, 0, 0, 0.5, 0.05, sqTail);
+      inner.add(sqTail);
+      g.userData.sqTail = sqTail;
+
+    } else if (type === 'butterfly') {
+      const makeButter = (bx, by, bz, c1, c2) => {
+        const bGroup = new THREE.Group();
+        bGroup.position.set(bx, by, bz);
+        addPart(new THREE.CylinderGeometry(0.01, 0.01, 0.09, 8), 0x2b2d42, 0, 0, 0, Math.PI / 2, 0, 0, 0.4, 0.1, bGroup);
+        const wL = new THREE.Group();
+        const wR = new THREE.Group();
+        const wingGeo1 = new THREE.SphereGeometry(0.065, 10, 10);
+        const wingGeo2 = new THREE.SphereGeometry(0.048, 10, 10);
+        const mL1 = addPart(wingGeo1, c1, -0.055, 0.01, 0.02, 0, 0, 0, 0.3, 0.1, wL);
+        const mL2 = addPart(wingGeo2, c2, -0.045, 0.005, -0.035, 0, 0, 0, 0.3, 0.1, wL);
+        const mR1 = addPart(wingGeo1, c1, 0.055, 0.01, 0.02, 0, 0, 0, 0.3, 0.1, wR);
+        const mR2 = addPart(wingGeo2, c2, 0.045, 0.005, -0.035, 0, 0, 0, 0.3, 0.1, wR);
+        mL1.scale.set(1.1, 0.15, 0.9);
+        mL2.scale.set(1.0, 0.15, 0.85);
+        mR1.scale.set(1.1, 0.15, 0.9);
+        mR2.scale.set(1.0, 0.15, 0.85);
+        bGroup.add(wL);
+        bGroup.add(wR);
+        inner.add(bGroup);
+        return { bGroup, wL, wR };
+      };
+      g.userData.butter1 = makeButter(-0.07, 0.46, 0.04, 0xffe66d, 0xffbe0b);
+      g.userData.butter2 = makeButter(0.09, 0.58, -0.05, 0x72efdd, 0x4cc9f0);
+
+    // ---------- 🏰 既存パーツ ----------
+    } else if (type === 'castle') {
+      addPart(new THREE.BoxGeometry(0.68, 0.52, 0.58), 0xfff8f9, 0, 0.26, 0);
+      addPart(new THREE.CylinderGeometry(0.22, 0.24, 0.85, 16), 0xffe5ec, 0, 0.425, -0.04);
+      addPart(new THREE.ConeGeometry(0.26, 0.44, 16), 0xf7d560, 0, 1.07, -0.04, 0, 0, 0, 0.22, 0.8);
+      addPart(new THREE.CylinderGeometry(0.13, 0.14, 0.68, 14), 0xfff0f5, -0.32, 0.34, 0.06);
+      addPart(new THREE.ConeGeometry(0.16, 0.32, 14), 0xff8fab, -0.32, 0.84, 0.06);
+      addPart(new THREE.CylinderGeometry(0.13, 0.14, 0.68, 14), 0xfff0f5, 0.32, 0.34, 0.06);
+      addPart(new THREE.ConeGeometry(0.16, 0.32, 14), 0xff8fab, 0.32, 0.84, 0.06);
+      addPart(new THREE.BoxGeometry(0.18, 0.26, 0.06), 0xd4af37, 0, 0.13, 0.29, 0, 0, 0, 0.25, 0.75);
+      const cw1 = addPart(new THREE.SphereGeometry(0.055, 10, 10), 0xfff07c, 0, 0.62, 0.18);
+      const cw2 = addPart(new THREE.BoxGeometry(0.09, 0.12, 0.05), 0xfff07c, -0.18, 0.32, 0.29);
+      const cw3 = addPart(new THREE.BoxGeometry(0.09, 0.12, 0.05), 0xfff07c, 0.18, 0.32, 0.29);
+      registerEmissive(cw1, 0xffbe0b, 0.3, 2.4);
+      registerEmissive(cw2, 0xffbe0b, 0.25, 2.2);
+      registerEmissive(cw3, 0xffbe0b, 0.25, 2.2);
+
+    } else if (type === 'clock_tower') {
+      addPart(new THREE.BoxGeometry(0.46, 0.96, 0.46), 0xb55d4c, 0, 0.48, 0);
+      addPart(new THREE.BoxGeometry(0.54, 0.08, 0.54), 0xffffff, 0, 0.96, 0);
+      addPart(new THREE.ConeGeometry(0.38, 0.46, 4), 0x2b3a55, 0, 1.22, 0, 0, Math.PI / 4);
+      addPart(new THREE.ConeGeometry(0.39, 0.18, 4), 0xffffff, 0, 1.36, 0, 0, Math.PI / 4);
+      const dial = addPart(new THREE.CylinderGeometry(0.14, 0.14, 0.04, 20), 0xfff8d6, 0, 0.74, 0.23, Math.PI / 2, 0, 0);
+      registerEmissive(dial, 0xffd166, 0.35, 2.5);
+      addPart(new THREE.BoxGeometry(0.02, 0.09, 0.02), 0x1e293b, 0, 0.77, 0.255);
+      addPart(new THREE.BoxGeometry(0.07, 0.02, 0.02), 0x1e293b, 0.03, 0.74, 0.255);
+      const tw = addPart(new THREE.BoxGeometry(0.14, 0.22, 0.04), 0xffe066, 0, 0.26, 0.23);
+      registerEmissive(tw, 0xffaa00, 0.2, 2.0);
+
+    } else if (type === 'carousel') {
+      addPart(new THREE.CylinderGeometry(0.38, 0.42, 0.1, 24), 0xf7d560, 0, 0.05, 0, 0, 0, 0, 0.25, 0.8);
+      const rotor = new THREE.Group();
+      inner.add(rotor);
+      g.userData.rotor = rotor;
+
+      addPart(new THREE.CylinderGeometry(0.07, 0.07, 0.56, 16), 0xfff8eb, 0, 0.36, 0, 0, 0, 0, 0.3, 0.4, rotor);
+      addPart(new THREE.ConeGeometry(0.42, 0.32, 16), 0xff70a6, 0, 0.78, 0, 0, 0, 0, 0.35, 0.1, rotor);
+      const topOrb = addPart(new THREE.SphereGeometry(0.06, 12, 12), 0xffe600, 0, 0.96, 0, 0, 0, 0, 0.2, 0.8, rotor);
+      registerEmissive(topOrb, 0xffd700, 0.4, 2.5);
+
+      const horseColors = [0xffffff, 0xffccd5, 0xcaf0f8, 0xfff3b0];
+      for (let i = 0; i < 4; i++) {
+        const a = (i * Math.PI) / 2;
+        const hx = Math.cos(a) * 0.24;
+        const hz = Math.sin(a) * 0.24;
+        addPart(new THREE.CylinderGeometry(0.012, 0.012, 0.52, 8), 0xf7d560, hx, 0.36, hz, 0, 0, 0, 0.2, 0.85, rotor);
+        const horse = new THREE.Group();
+        horse.position.set(hx, 0.32, hz);
+        horse.rotation.y = -a;
+        addPart(new THREE.BoxGeometry(0.07, 0.07, 0.14), horseColors[i], 0, 0, 0, 0, 0, 0, 0.3, 0.1, horse);
+        addPart(new THREE.SphereGeometry(0.045, 10, 10), horseColors[i], 0, 0.06, 0.06, 0, 0, 0, 0.3, 0.1, horse);
+        rotor.add(horse);
+      }
+
+    } else if (type === 'candy_house') {
+      addPart(new THREE.BoxGeometry(0.64, 0.48, 0.58), 0xc67d43, 0, 0.24, 0);
+      addPart(new THREE.ConeGeometry(0.56, 0.44, 4), 0xff8fab, 0, 0.69, 0, 0, Math.PI / 4);
+      addPart(new THREE.ConeGeometry(0.57, 0.18, 4), 0xffffff, 0, 0.82, 0, 0, Math.PI / 4);
+      addPart(new THREE.CylinderGeometry(0.065, 0.065, 0.26, 12), 0xf4a261, 0.19, 0.74, -0.1);
+      addPart(new THREE.BoxGeometry(0.16, 0.25, 0.05), 0x7f4f24, 0, 0.125, 0.29);
+      const cw1 = addPart(new THREE.CylinderGeometry(0.075, 0.075, 0.05, 16), 0xfff07c, -0.18, 0.29, 0.29, Math.PI / 2, 0, 0);
+      const cw2 = addPart(new THREE.CylinderGeometry(0.075, 0.075, 0.05, 16), 0xfff07c, 0.18, 0.29, 0.29, Math.PI / 2, 0, 0);
+      registerEmissive(cw1, 0xffbe0b, 0.25, 2.3);
+      registerEmissive(cw2, 0xffbe0b, 0.25, 2.3);
+      const candyColors = [0xff4d6d, 0x4cc9f0, 0xffd166, 0x80ed99];
+      for (let i = 0; i < 4; i++) {
+        const ang = (i * Math.PI) / 2 + Math.PI / 4;
+        addPart(new THREE.SphereGeometry(0.045, 10, 10), candyColors[i], Math.cos(ang) * 0.34, 0.62, Math.sin(ang) * 0.34);
+      }
+      addPart(new THREE.CylinderGeometry(0.022, 0.022, 0.28, 10), 0xffffff, -0.26, 0.14, 0.32);
+      addPart(new THREE.CylinderGeometry(0.022, 0.022, 0.28, 10), 0xff4d6d, 0.26, 0.14, 0.32);
+
+    } else if (type === 'house') {
+      addPart(new THREE.BoxGeometry(0.62, 0.48, 0.56), 0xf6e6d0, 0, 0.24, 0);
+      addPart(new THREE.ConeGeometry(0.54, 0.42, 4), 0xc0392b, 0, 0.68, 0, 0, Math.PI / 4);
+      addPart(new THREE.ConeGeometry(0.55, 0.18, 4), 0xffffff, 0, 0.81, 0, 0, Math.PI / 4);
+      addPart(new THREE.BoxGeometry(0.11, 0.26, 0.11), 0x8e443d, 0.18, 0.72, -0.1);
+      addPart(new THREE.BoxGeometry(0.14, 0.24, 0.04), 0x6e3b1e, 0, 0.12, 0.28);
+      const w1 = addPart(new THREE.BoxGeometry(0.12, 0.12, 0.04), 0xffe066, -0.17, 0.28, 0.28);
+      const w2 = addPart(new THREE.BoxGeometry(0.12, 0.12, 0.04), 0xffe066, 0.17, 0.28, 0.28);
+      registerEmissive(w1, 0xffaa00, 0.2, 2.2);
+      registerEmissive(w2, 0xffaa00, 0.2, 2.2);
+
+    } else if (type === 'church') {
+      addPart(new THREE.BoxGeometry(0.54, 0.56, 0.68), 0xfaf7f2, 0, 0.28, 0);
+      addPart(new THREE.ConeGeometry(0.48, 0.36, 4), 0x3b5998, 0, 0.72, 0, 0, Math.PI / 4);
+      addPart(new THREE.BoxGeometry(0.24, 0.42, 0.24), 0xfaf7f2, 0, 0.85, 0.15);
+      addPart(new THREE.ConeGeometry(0.21, 0.34, 4), 0x2c3e50, 0, 1.22, 0.15, 0, Math.PI / 4);
+      const c1 = addPart(new THREE.BoxGeometry(0.03, 0.16, 0.03), 0xffd700, 0, 1.44, 0.15, 0, 0, 0, 0.2, 0.8);
+      const c2 = addPart(new THREE.BoxGeometry(0.1, 0.03, 0.03), 0xffd700, 0, 1.46, 0.15, 0, 0, 0, 0.2, 0.8);
+      registerEmissive(c1, 0xffd700, 0.2, 1.5);
+      registerEmissive(c2, 0xffd700, 0.2, 1.5);
+      const cw = addPart(new THREE.BoxGeometry(0.16, 0.24, 0.04), 0x8ce0ff, 0, 0.32, 0.34);
+      registerEmissive(cw, 0x66ccff, 0.25, 2.0);
+
+    } else if (type === 'bridge') {
+      addPart(new THREE.BoxGeometry(0.75, 0.12, 0.34), 0xb05b46, 0, 0.12, 0);
+      addPart(new THREE.BoxGeometry(0.76, 0.12, 0.04), 0x8a3f2d, 0, 0.22, 0.15);
+      addPart(new THREE.BoxGeometry(0.76, 0.12, 0.04), 0x8a3f2d, 0, 0.22, -0.15);
+      addPart(new THREE.BoxGeometry(0.72, 0.04, 0.32), 0xffffff, 0, 0.19, 0);
+
+    } else if (type === 'pine') {
+      addPart(new THREE.CylinderGeometry(0.06, 0.08, 0.24, 12), 0x5c3a21, 0, 0.12, 0);
+      addPart(new THREE.ConeGeometry(0.34, 0.45, 16), 0x1e5631, 0, 0.42, 0);
+      addPart(new THREE.ConeGeometry(0.27, 0.4, 16), 0x266b3d, 0, 0.68, 0);
+      addPart(new THREE.ConeGeometry(0.19, 0.34, 16), 0x2e8049, 0, 0.92, 0);
+      addPart(new THREE.ConeGeometry(0.13, 0.16, 16), 0xffffff, 0, 1.03, 0);
+
+    } else if (type === 'xmas_tree') {
+      addPart(new THREE.CylinderGeometry(0.07, 0.09, 0.24, 12), 0x5c3a21, 0, 0.12, 0);
+      addPart(new THREE.ConeGeometry(0.38, 0.48, 16), 0x165b33, 0, 0.44, 0);
+      addPart(new THREE.ConeGeometry(0.3, 0.42, 16), 0x1c7240, 0, 0.72, 0);
+      addPart(new THREE.ConeGeometry(0.21, 0.36, 16), 0x228b4e, 0, 0.98, 0);
+      const star = addPart(new THREE.OctahedronGeometry(0.09, 0), 0xffe600, 0, 1.22, 0, 0, 0, 0, 0.2, 0.8);
+      registerEmissive(star, 0xffd700, 0.4, 2.5);
+      const colors = [0xff4d6d, 0x4cc9f0, 0xffbe0b, 0xff99c8];
+      for (let i = 0; i < 8; i++) {
+        const ang = (i * Math.PI * 2) / 4 + (i > 3 ? 0.4 : 0);
+        const rad = i < 4 ? 0.27 : 0.18;
+        const yy = i < 4 ? 0.44 : 0.74;
+        const orb = addPart(
+          new THREE.SphereGeometry(0.038, 10, 10),
+          colors[i % colors.length],
+          Math.cos(ang) * rad,
+          yy,
+          Math.sin(ang) * rad
+        );
+        registerEmissive(orb, colors[i % colors.length], 0.3, 2.2);
+      }
+
+    } else if (type === 'crystal') {
+      const cMat = new THREE.MeshPhysicalMaterial({
+        color: 0x8ce8ff,
+        roughness: 0.1,
+        metalness: 0.1,
+        transparent: true,
+        opacity: 0.85,
+        emissive: new THREE.Color(0x38bdf8),
+        emissiveIntensity: isNightMode ? 1.4 : 0.2
+      });
+      const makeShard = (r, h, x, y, z, rx, rz) => {
+        const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 6), cMat);
+        m.position.set(x, y, z);
+        m.rotation.set(rx, 0, rz);
+        inner.add(m);
+        emissiveMeshes.push({ mesh: m, dayIntensity: 0.2, nightIntensity: 1.5 });
+      };
+      makeShard(0.13, 0.65, 0, 0.32, 0, 0, 0);
+      makeShard(0.09, 0.45, 0.14, 0.21, 0.06, 0.2, -0.35);
+      makeShard(0.08, 0.42, -0.13, 0.2, -0.05, -0.15, 0.32);
+
+    } else if (type === 'snowman') {
+      addPart(new THREE.SphereGeometry(0.22, 20, 20), 0xffffff, 0, 0.2, 0);
+      addPart(new THREE.SphereGeometry(0.16, 20, 20), 0xffffff, 0, 0.48, 0);
+      addPart(new THREE.TorusGeometry(0.13, 0.035, 10, 20), 0xe63946, 0, 0.36, 0, Math.PI / 2, 0, 0);
+      addPart(new THREE.CylinderGeometry(0.09, 0.11, 0.14, 16), 0x2b2d42, 0, 0.66, 0, 0, 0, -0.12);
+      addPart(new THREE.SphereGeometry(0.018, 8, 8), 0x111111, -0.05, 0.51, 0.145);
+      addPart(new THREE.SphereGeometry(0.018, 8, 8), 0x111111, 0.05, 0.51, 0.145);
+      addPart(new THREE.ConeGeometry(0.022, 0.1, 8), 0xff7b00, 0, 0.47, 0.19, Math.PI / 2, 0, 0);
+
+    } else if (type === 'bird') {
+      addPart(new THREE.SphereGeometry(0.15, 18, 18), 0x56cfe1, 0, 0.15, 0);
+      addPart(new THREE.SphereGeometry(0.12, 16, 16), 0xf8f9fa, 0, 0.13, 0.05);
+      addPart(new THREE.SphereGeometry(0.11, 18, 18), 0x56cfe1, 0, 0.31, 0.04);
+      const wingL = addPart(new THREE.SphereGeometry(0.08, 12, 12), 0x3a86ff, -0.13, 0.17, -0.01, 0, 0, 0.3);
+      const wingR = addPart(new THREE.SphereGeometry(0.08, 12, 12), 0x3a86ff, 0.13, 0.17, -0.01, 0, 0, -0.3);
+      g.userData.wingL = wingL;
+      g.userData.wingR = wingR;
+      addPart(new THREE.ConeGeometry(0.05, 0.14, 10), 0x3a86ff, 0, 0.16, -0.16, -1.1, 0, 0);
+      addPart(new THREE.ConeGeometry(0.025, 0.07, 8), 0xffbe0b, 0, 0.3, 0.16, Math.PI / 2, 0, 0);
+      addPart(new THREE.SphereGeometry(0.016, 8, 8), 0x111111, -0.048, 0.33, 0.125);
+      addPart(new THREE.SphereGeometry(0.016, 8, 8), 0x111111, 0.048, 0.33, 0.125);
+      addPart(new THREE.ConeGeometry(0.075, 0.13, 14), 0xff4d6d, 0, 0.45, 0.03, -0.15, 0, 0);
+      addPart(new THREE.SphereGeometry(0.025, 10, 10), 0xffffff, 0, 0.52, 0.01);
+
+    } else if (type === 'reindeer') {
+      addPart(new THREE.BoxGeometry(0.22, 0.18, 0.36), 0x8d5524, 0, 0.24, 0);
+      addPart(new THREE.CylinderGeometry(0.025, 0.025, 0.18, 8), 0x6b3e18, -0.07, 0.09, 0.12);
+      addPart(new THREE.CylinderGeometry(0.025, 0.025, 0.18, 8), 0x6b3e18, 0.07, 0.09, 0.12);
+      addPart(new THREE.CylinderGeometry(0.025, 0.025, 0.18, 8), 0x6b3e18, -0.07, 0.09, -0.12);
+      addPart(new THREE.CylinderGeometry(0.025, 0.025, 0.18, 8), 0x6b3e18, 0.07, 0.09, -0.12);
+      addPart(new THREE.CylinderGeometry(0.055, 0.07, 0.2, 10), 0x8d5524, 0, 0.38, 0.14, 0.3, 0, 0);
+      addPart(new THREE.SphereGeometry(0.11, 14, 14), 0x9c6230, 0, 0.49, 0.19);
+      const nose = addPart(new THREE.SphereGeometry(0.03, 10, 10), 0xff1e42, 0, 0.48, 0.29);
+      registerEmissive(nose, 0xff1e42, 0.2, 1.8);
+      addPart(new THREE.CylinderGeometry(0.012, 0.015, 0.18, 8), 0xd4a373, -0.06, 0.62, 0.17, 0, 0, 0.25);
+      addPart(new THREE.CylinderGeometry(0.012, 0.015, 0.18, 8), 0xd4a373, 0.06, 0.62, 0.17, 0, 0, -0.25);
+
+    } else if (type === 'rabbit') {
+      addPart(new THREE.SphereGeometry(0.14, 16, 16), 0xffffff, 0, 0.13, 0);
+      addPart(new THREE.SphereGeometry(0.1, 16, 16), 0xffffff, 0, 0.28, 0.06);
+      const earL = addPart(new THREE.CylinderGeometry(0.02, 0.025, 0.16, 10), 0xffffff, -0.04, 0.41, 0.04, 0, 0, 0.1);
+      const earR = addPart(new THREE.CylinderGeometry(0.02, 0.025, 0.16, 10), 0xffffff, 0.04, 0.41, 0.04, 0, 0, -0.1);
+      g.userData.earL = earL;
+      g.userData.earR = earR;
+      addPart(new THREE.SphereGeometry(0.014, 8, 8), 0xff4d6d, -0.04, 0.3, 0.15);
+      addPart(new THREE.SphereGeometry(0.014, 8, 8), 0xff4d6d, 0.04, 0.3, 0.15);
+
+    } else if (type === 'santa') {
+      addPart(new THREE.ConeGeometry(0.2, 0.38, 16), 0xd90429, 0, 0.19, 0);
+      addPart(new THREE.SphereGeometry(0.12, 16, 16), 0xffddb3, 0, 0.44, 0);
+      addPart(new THREE.SphereGeometry(0.1, 14, 14), 0xffffff, 0, 0.39, 0.05);
+      addPart(new THREE.ConeGeometry(0.12, 0.24, 16), 0xd90429, 0, 0.59, -0.01, -0.15, 0, 0);
+      addPart(new THREE.SphereGeometry(0.035, 10, 10), 0xffffff, 0, 0.71, -0.05);
+
+    } else if (type === 'sleigh') {
+      addPart(new THREE.BoxGeometry(0.025, 0.03, 0.58), 0xf7d560, -0.14, 0.02, 0, 0, 0, 0, 0.2, 0.85);
+      addPart(new THREE.BoxGeometry(0.025, 0.03, 0.58), 0xf7d560, 0.14, 0.02, 0, 0, 0, 0, 0.2, 0.85);
+      addPart(new THREE.TorusGeometry(0.07, 0.015, 8, 14, Math.PI), 0xf7d560, -0.14, 0.08, 0.28, 0, Math.PI / 2, 0, 0.2, 0.85);
+      addPart(new THREE.TorusGeometry(0.07, 0.015, 8, 14, Math.PI), 0xf7d560, 0.14, 0.08, 0.28, 0, Math.PI / 2, 0, 0.2, 0.85);
+      addPart(new THREE.CylinderGeometry(0.012, 0.012, 0.09, 8), 0xf7d560, -0.14, 0.06, 0.12);
+      addPart(new THREE.CylinderGeometry(0.012, 0.012, 0.09, 8), 0xf7d560, 0.14, 0.06, 0.12);
+      addPart(new THREE.CylinderGeometry(0.012, 0.012, 0.09, 8), 0xf7d560, -0.14, 0.06, -0.14);
+      addPart(new THREE.CylinderGeometry(0.012, 0.012, 0.09, 8), 0xf7d560, 0.14, 0.06, -0.14);
+      addPart(new THREE.BoxGeometry(0.32, 0.14, 0.44), 0xd90429, 0, 0.15, 0);
+      addPart(new THREE.BoxGeometry(0.32, 0.16, 0.06), 0xd90429, 0, 0.26, -0.19, -0.25, 0, 0);
+      addPart(new THREE.BoxGeometry(0.34, 0.025, 0.46), 0xffd700, 0, 0.22, 0, 0, 0, 0, 0.2, 0.85);
+      addPart(new THREE.SphereGeometry(0.11, 14, 14), 0xf4a261, 0, 0.26, -0.07);
+      addPart(new THREE.BoxGeometry(0.11, 0.11, 0.11), 0x4cc9f0, 0.03, 0.25, 0.08, 0.1, 0.3, 0);
+
+    } else if (type === 'cake') {
+      addPart(new THREE.CylinderGeometry(0.28, 0.26, 0.03, 24), 0xf7d560, 0, 0.015, 0, 0, 0, 0, 0.2, 0.85);
+      addPart(new THREE.CylinderGeometry(0.23, 0.23, 0.19, 24), 0xfffdf9, 0, 0.12, 0);
+      addPart(new THREE.TorusGeometry(0.23, 0.022, 10, 24), 0xff8fab, 0, 0.21, 0, Math.PI / 2, 0, 0);
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI * 2) / 6;
+        const rx = Math.cos(a) * 0.15;
+        const rz = Math.sin(a) * 0.15;
+        addPart(new THREE.SphereGeometry(0.032, 10, 10), 0xffffff, rx, 0.23, rz);
+        addPart(new THREE.ConeGeometry(0.032, 0.065, 12), 0xe63946, rx, 0.265, rz);
+      }
+      addPart(new THREE.CylinderGeometry(0.018, 0.018, 0.13, 10), 0xffccd5, 0, 0.27, 0);
+      const flame = addPart(new THREE.SphereGeometry(0.026, 10, 10), 0xffbe0b, 0, 0.355, 0);
+      registerEmissive(flame, 0xff9f1c, 0.6, 2.8);
+
+    } else if (type === 'boot') {
+      addPart(new THREE.CylinderGeometry(0.12, 0.11, 0.34, 16), 0xd90429, -0.02, 0.19, 0);
+      addPart(new THREE.SphereGeometry(0.115, 16, 16), 0xd90429, 0.09, 0.11, 0);
+      addPart(new THREE.CylinderGeometry(0.11, 0.11, 0.12, 14), 0xd90429, 0.04, 0.11, 0, 0, 0, Math.PI / 2);
+      addPart(new THREE.TorusGeometry(0.12, 0.042, 12, 20), 0xffffff, -0.02, 0.36, 0, Math.PI / 2, 0, 0);
+      addPart(new THREE.CylinderGeometry(0.022, 0.022, 0.24, 10), 0xffffff, -0.06, 0.44, 0.02, 0, 0, 0.25);
+      addPart(new THREE.TorusGeometry(0.045, 0.022, 8, 14, Math.PI), 0xff4d6d, -0.13, 0.54, 0.02, 0, 0, 0.25);
+      addPart(new THREE.BoxGeometry(0.11, 0.11, 0.11), 0x4cc9f0, 0.04, 0.41, -0.02, 0.2, 0.3, -0.2);
+      const goldSweet = addPart(new THREE.CylinderGeometry(0.045, 0.045, 0.02, 14), 0xffd700, 0.02, 0.43, 0.05, 0.8, 0, 0, 0.2, 0.85);
+      registerEmissive(goldSweet, 0xffd700, 0.2, 1.4);
+
+    } else if (type === 'lamp') {
+      addPart(new THREE.CylinderGeometry(0.03, 0.06, 0.1, 12), 0x1e293b, 0, 0.05, 0, 0, 0, 0, 0.3, 0.7);
+      addPart(new THREE.CylinderGeometry(0.018, 0.022, 0.68, 10), 0x1e293b, 0, 0.42, 0, 0, 0, 0, 0.3, 0.7);
+      const bulb = addPart(new THREE.CylinderGeometry(0.08, 0.05, 0.14, 6), 0xfff3b0, 0, 0.82, 0);
+      registerEmissive(bulb, 0xffb703, 0.35, 2.8);
+      addPart(new THREE.ConeGeometry(0.11, 0.08, 6), 0x1e293b, 0, 0.93, 0);
+
+    } else if (type === 'gift') {
+      addPart(new THREE.BoxGeometry(0.24, 0.22, 0.24), 0xff4d6d, 0, 0.11, 0);
+      addPart(new THREE.BoxGeometry(0.25, 0.23, 0.05), 0xffd166, 0, 0.11, 0);
+      addPart(new THREE.BoxGeometry(0.05, 0.23, 0.25), 0xffd166, 0, 0.11, 0);
+
+    } else if (type === 'star_obj') {
+      const st = addPart(new THREE.OctahedronGeometry(0.22, 0), 0xffd700, 0, 0.28, 0, 0, 0, 0, 0.2, 0.85);
+      registerEmissive(st, 0xffd700, 0.3, 2.0);
+      addPart(new THREE.CylinderGeometry(0.08, 0.12, 0.08, 16), 0xf8fafc, 0, 0.04, 0);
+    }
+
+    return g;
+  }
+
+  // ==========================================
+  // 6. パーツ配置・選択・編集ロジック
+  // ==========================================
+  const placedItems = [];
+  let selectedItem = null;
+
+  const itemNames = {
+    bonsai: 'ミニ盆栽',
+    shiba: '柴犬',
+    bamboo: '青竹',
+    shishiodoshi: '鹿威し',
+    bamboo_bench: '竹ベンチ',
+    mikan_tree: 'みかんの木',
+    ume_tree: '梅の木',
+    peach_tree: '桃の木',
+    slide: '滑り台',
+    swing: 'ブランコ',
+    park_bench: '公園ベンチ',
+    sandbox: '砂場',
+    park_clock: '公園時計',
+    fountain_tap: '水飲み場',
+    stray_cat: '野良猫',
+    squirrel: 'リス',
+    butterfly: '蝶々ペア',
+    castle: 'メルヘンのお城',
+    clock_tower: 'レンガの時計塔',
+    carousel: '回転木馬',
+    candy_house: 'お菓子の家',
+    house: '三角屋根のお家',
+    church: '小さな教会',
+    bridge: 'レンガの橋',
+    pine: '雪のもみの木',
+    xmas_tree: 'クリスマスツリー',
+    crystal: '氷のクリスタル',
+    snowman: '雪だるま',
+    bird: '冬の小鳥',
+    reindeer: 'トナカイ',
+    rabbit: '白うさぎ',
+    santa: 'サンタクロース',
+    sleigh: 'サンタのソリ',
+    cake: 'デコレーションケーキ',
+    boot: 'お菓子ブーツ',
+    lamp: 'アンティーク街灯',
+    gift: 'プレゼント',
+    star_obj: '星オブジェ'
+  };
+
+  function placeItem(type, x = null, z = null, scale = 1.0, rotY = 0, playSound = true) {
+    const obj = createMiniature(type);
+
+    if (x === null || z === null) {
+      let bestX = 0, bestZ = 0;
+      for (let attempt = 0; attempt < 15; attempt++) {
+        const ang = Math.random() * Math.PI * 2;
+        const rad = Math.sqrt(Math.random()) * 1.15;
+        const cx = Math.cos(ang) * rad;
+        const cz = Math.sin(ang) * rad;
+        const tooClose = placedItems.some(it => Math.hypot(it.userData.anchorX - cx, it.userData.anchorZ - cz) < 0.45);
+        bestX = cx;
+        bestZ = cz;
+        if (!tooClose) break;
+      }
+      x = bestX;
+      z = bestZ;
+    }
+
+    obj.userData.anchorX = x;
+    obj.userData.anchorZ = z;
+    obj.userData.baseRotY = rotY;
+    obj.position.set(x, SNOW_FLOOR_Y, z);
+    obj.scale.setScalar(scale);
+    obj.rotation.y = rotY;
+    itemsGroup.add(obj);
+    placedItems.push(obj);
+    selectItem(obj);
+    if (playSound) playPlaceSound();
+  }
+
+  const selectRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.28, 0.35, 32),
+    new THREE.MeshBasicMaterial({ color: 0xffd97d, side: THREE.DoubleSide })
+  );
+  selectRing.rotation.x = -Math.PI / 2;
+  selectRing.position.y = SNOW_FLOOR_Y + 0.01;
+  selectRing.visible = false;
+  domeGroup.add(selectRing);
+
+  function updateEditMotionBtn() {
+    const mBtn = document.getElementById('ed-motion');
+    if (!selectedItem) return;
+    if (selectedItem.userData.animated) {
+      mBtn.textContent = '🐾 動く';
+      mBtn.classList.add('motion-on');
+    } else {
+      mBtn.textContent = '⏸ 静止';
+      mBtn.classList.remove('motion-on');
+    }
+  }
+
+  function selectItem(obj) {
+    selectedItem = obj;
+    const panel = document.getElementById('edit-panel');
+    if (obj) {
+      document.getElementById('edit-title').textContent = `選択中：${itemNames[obj.userData.type] || 'パーツ'}`;
+      updateEditMotionBtn();
+      panel.classList.add('show');
+      selectRing.visible = true;
+      updateSelectRing();
+    } else {
+      panel.classList.remove('show');
+      selectRing.visible = false;
+    }
+  }
+
+  function updateSelectRing() {
+    if (!selectedItem) return;
+    selectRing.position.set(selectedItem.position.x, SNOW_FLOOR_Y + 0.012, selectedItem.position.z);
+    selectRing.scale.setScalar(selectedItem.scale.x);
+  }
+
+  // ==========================================
+  // 7. タッチ・マウス操作
+  // ==========================================
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -SNOW_FLOOR_Y);
+
+  let isPointerDown = false;
+  let draggingItem = false;
+  let prevX = 0;
+  let prevY = 0;
+  let downTime = 0;
+  let downX = 0;
+  let downY = 0;
+
+  let targetDomeRotY = 0;
+  let targetCamY = 3.2;
+
+  function updatePointer(clientX, clientY) {
+    pointer.x = (clientX / window.innerWidth) * 2 - 1;
+    pointer.y = -(clientY / window.innerHeight) * 2 + 1;
+  }
+
+  function getHitMiniature(clientX, clientY) {
+    updatePointer(clientX, clientY);
+    raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObjects(itemsGroup.children, true);
+    if (hits.length > 0) {
+      let target = hits[0].object;
+      while (target.parent && target.parent !== itemsGroup) {
+        target = target.parent;
+      }
+      return target;
+    }
+    return null;
+  }
+
+  renderer.domElement.addEventListener('pointerdown', (e) => {
+    isPointerDown = true;
+    prevX = downX = e.clientX;
+    prevY = downY = e.clientY;
+    downTime = performance.now();
+
+    const hit = getHitMiniature(e.clientX, e.clientY);
+    if (hit) {
+      selectItem(hit);
+      draggingItem = true;
+    } else {
+      draggingItem = false;
+    }
+  });
+
+  renderer.domElement.addEventListener('pointermove', (e) => {
+    if (!isPointerDown) return;
+    const dx = e.clientX - prevX;
+    const dy = e.clientY - prevY;
+    prevX = e.clientX;
+    prevY = e.clientY;
+
+    if (draggingItem && selectedItem) {
+      updatePointer(e.clientX, e.clientY);
+      raycaster.setFromCamera(pointer, camera);
+      const intersectPt = new THREE.Vector3();
+      if (raycaster.ray.intersectPlane(floorPlane, intersectPt)) {
+        domeGroup.worldToLocal(intersectPt);
+        const dist = Math.hypot(intersectPt.x, intersectPt.z);
+        const maxR = MAX_PLACE_RADIUS - 0.22 * selectedItem.scale.x;
+        if (dist > maxR && dist > 0) {
+          intersectPt.x = (intersectPt.x / dist) * maxR;
+          intersectPt.z = (intersectPt.z / dist) * maxR;
+        }
+        selectedItem.userData.anchorX = intersectPt.x;
+        selectedItem.userData.anchorZ = intersectPt.z;
+        selectedItem.position.x = intersectPt.x;
+        selectedItem.position.z = intersectPt.z;
+        updateSelectRing();
+      }
+    } else {
+      targetDomeRotY += dx * 0.01;
+      targetCamY = Math.max(1.6, Math.min(5.2, targetCamY + dy * 0.012));
+    }
+  });
+
+  renderer.domElement.addEventListener('pointerup', (e) => {
+    const dt = performance.now() - downTime;
+    const moveDist = Math.hypot(e.clientX - downX, e.clientY - downY);
+
+    if (!draggingItem && dt < 220 && moveDist > 130) {
+      triggerShake();
+    } else if (moveDist < 8 && !draggingItem) {
+      selectItem(null);
+      playGlassTapSound();
+    }
+
+    isPointerDown = false;
+    draggingItem = false;
+  });
+
+  // ==========================================
+  // 8. UIカタログ＆ボタンイベント
+  // ==========================================
+  const catalog = {
+    wa: [
+      { id: 'bonsai', emoji: '🪴', label: 'ミニ盆栽' },
+      { id: 'shiba', emoji: '🐕', label: '柴犬' },
+      { id: 'bamboo', emoji: '🎋', label: '青竹' },
+      { id: 'shishiodoshi', emoji: '🎍', label: '鹿威し' },
+      { id: 'bamboo_bench', emoji: '🪑', label: '竹ベンチ' },
+      { id: 'mikan_tree', emoji: '🍊', label: 'みかんの木' },
+      { id: 'ume_tree', emoji: '🌺', label: '梅の木' },
+      { id: 'peach_tree', emoji: '🌸', label: '桃の木' }
+    ],
+    park: [
+      { id: 'slide', emoji: '🛝', label: '滑り台' },
+      { id: 'swing', emoji: '⛓️', label: 'ブランコ' },
+      { id: 'park_bench', emoji: '🪑', label: 'ベンチ' },
+      { id: 'sandbox', emoji: '🏖️', label: '砂場' },
+      { id: 'park_clock', emoji: '🕰️', label: '時計' },
+      { id: 'lamp', emoji: '🏮', label: '街灯' },
+      { id: 'fountain_tap', emoji: '🚰', label: '水飲み場' },
+      { id: 'stray_cat', emoji: '🐈‍⬛', label: '野良猫' },
+      { id: 'squirrel', emoji: '🐿️', label: 'リス' },
+      { id: 'butterfly', emoji: '🦋', label: '蝶々' }
+    ],
+    building: [
+      { id: 'castle', emoji: '🏰', label: 'メルヘン城' },
+      { id: 'candy_house', emoji: '🍪', label: 'お菓子の家' },
+      { id: 'carousel', emoji: '🎪', label: '回転木馬' },
+      { id: 'clock_tower', emoji: '🗼', label: '時計塔' },
+      { id: 'house', emoji: '🏠', label: '三角屋根の家' },
+      { id: 'church', emoji: '⛪', label: '小さな教会' },
+      { id: 'bridge', emoji: '🌉', label: 'レンガの橋' }
+    ],
+    nature: [
+      { id: 'xmas_tree', emoji: '🎄', label: 'ツリー' },
+      { id: 'pine', emoji: '🌲', label: '雪のもみ木' },
+      { id: 'crystal', emoji: '💎', label: '氷クリスタル' }
+    ],
+    chara: [
+      { id: 'rabbit', emoji: '🐰', label: '白うさぎ' },
+      { id: 'reindeer', emoji: '🦌', label: 'トナカイ' },
+      { id: 'bird', emoji: '🐦', label: '冬の小鳥' },
+      { id: 'snowman', emoji: '⛄', label: '雪だるま' },
+      { id: 'santa', emoji: '🎅', label: 'サンタ' }
+    ],
+    item: [
+      { id: 'sleigh', emoji: '🛷', label: 'サンタのソリ' },
+      { id: 'cake', emoji: '🎂', label: 'ケーキ' },
+      { id: 'boot', emoji: '👢', label: 'お菓子ブーツ' },
+      { id: 'gift', emoji: '🎁', label: 'プレゼント' },
+      { id: 'lamp', emoji: '🏮', label: '街灯' },
+      { id: 'star_obj', emoji: '🌟', label: '星オブジェ' }
+    ],
+    base: [
+      { id: 'base_urushi_b', emoji: '🖤', label: '漆黒金箔(和)', action: 'base', val: 'urushi_black', ground: 'moss' },
+      { id: 'base_urushi_r', emoji: '🏮', label: '朱塗り漆(和)', action: 'base', val: 'urushi_red', ground: 'karesansui' },
+      { id: 'base_park', emoji: '🧱', label: '公園レンガ', action: 'base', val: 'park_brick', ground: 'grass' },
+      { id: 'base_wood', emoji: '🪵', label: '木製台座', action: 'base', val: 'wood', ground: 'snow' },
+      { id: 'base_gold', emoji: '👑', label: 'ゴールド台座', action: 'base', val: 'gold', ground: 'snow' },
+      { id: 'base_marble', emoji: '🤍', label: '大理石台座', action: 'base', val: 'marble', ground: 'snow' },
+      { id: 'base_royal', emoji: '💙', label: 'ロイヤル台座', action: 'base', val: 'royal', ground: 'snow' },
+      { id: 'grd_moss', emoji: '🌿', label: '地面：苔庭', action: 'ground', val: 'moss' },
+      { id: 'grd_kare', emoji: '🪨', label: '地面：枯山水', action: 'ground', val: 'karesansui' },
+      { id: 'grd_grass', emoji: '🌱', label: '地面：芝生', action: 'ground', val: 'grass' },
+      { id: 'grd_snow', emoji: '⛄', label: '地面：雪原', action: 'ground', val: 'snow' },
+      { id: 'snow_sakura', emoji: '🌸', label: '桜の花びら', action: 'snow', val: 'sakura' },
+      { id: 'snow_momiji', emoji: '🍁', label: 'もみじ葉', action: 'snow', val: 'momiji' },
+      { id: 'snow_snow', emoji: '❄️', label: '粉雪', action: 'snow', val: 'snow' },
+      { id: 'snow_gold', emoji: '✨', label: '金箔ラメ', action: 'snow', val: 'gold' },
+      { id: 'snow_crystal', emoji: '💠', label: '雪の結晶', action: 'snow', val: 'crystal' },
+      { id: 'snow_star', emoji: '💖', label: 'ハート星屑', action: 'snow', val: 'star' }
+    ]
+  };
+
+  let currentTab = 'wa';
+
+  function renderItemList() {
+    const listEl = document.getElementById('item-list');
+    listEl.innerHTML = '';
+    catalog[currentTab].forEach(item => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'item-card';
+      if (item.action === 'base' && currentBaseKey === item.val) card.classList.add('selected-option');
+      if (item.action === 'ground' && currentGroundType === item.val) card.classList.add('selected-option');
+      if (item.action === 'snow' && currentSnowType === item.val) card.classList.add('selected-option');
+
+      card.innerHTML = `<span class="item-emoji">${item.emoji}</span><span class="item-label">${item.label}</span>`;
+      card.onclick = () => {
+        if (item.action === 'base') {
+          currentBaseKey = item.val;
+          pedBottom.material = baseMats[item.val];
+          pedMid.material = baseMats[item.val];
+          if (item.ground) setGroundType(item.ground);
+          playGlassTapSound();
+          renderItemList();
+        } else if (item.action === 'ground') {
+          setGroundType(item.val);
+          playGlassTapSound();
+          renderItemList();
+        } else if (item.action === 'snow') {
+          currentSnowType = item.val;
+          particleMat.map = createParticleTexture(item.val);
+          particleMat.size = (item.val === 'sakura' || item.val === 'momiji') ? 0.22 : (item.val === 'snow' ? 0.13 : 0.18);
+          particleMat.blending = (item.val === 'sakura' || item.val === 'momiji') ? THREE.NormalBlending : THREE.AdditiveBlending;
+          particleMat.needsUpdate = true;
+          triggerShake();
+          renderItemList();
+        } else {
+          placeItem(item.id);
+        }
+      };
+      listEl.appendChild(card);
+    });
+  }
+
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentTab = btn.dataset.cat;
+      document.getElementById('item-list').scrollLeft = 0;
+      renderItemList();
+    };
+  });
+
+  document.getElementById('ed-rot-l').onclick = () => {
+    if (!selectedItem) return;
+    selectedItem.userData.baseRotY -= Math.PI / 6;
+    selectedItem.rotation.y = selectedItem.userData.baseRotY;
+  };
+  document.getElementById('ed-rot-r').onclick = () => {
+    if (!selectedItem) return;
+    selectedItem.userData.baseRotY += Math.PI / 6;
+    selectedItem.rotation.y = selectedItem.userData.baseRotY;
+  };
+  document.getElementById('ed-scale-up').onclick = () => {
+    if (!selectedItem) return;
+    const s = Math.min(1.6, selectedItem.scale.x + 0.15);
+    selectedItem.scale.setScalar(s);
+    updateSelectRing();
+  };
+  document.getElementById('ed-scale-dn').onclick = () => {
+    if (!selectedItem) return;
+    const s = Math.max(0.55, selectedItem.scale.x - 0.15);
+    selectedItem.scale.setScalar(s);
+    updateSelectRing();
+  };
+  document.getElementById('ed-motion').onclick = () => {
+    if (!selectedItem) return;
+    selectedItem.userData.animated = !selectedItem.userData.animated;
+    if (!selectedItem.userData.animated) {
+      selectedItem.position.set(selectedItem.userData.anchorX, SNOW_FLOOR_Y, selectedItem.userData.anchorZ);
+      selectedItem.rotation.set(0, selectedItem.userData.baseRotY, 0);
+      selectedItem.userData.inner.rotation.set(0, 0, 0);
+      selectedItem.userData.inner.position.set(0, 0, 0);
+    }
+    updateEditMotionBtn();
+    playGlassTapSound();
+  };
+  document.getElementById('ed-del').onclick = () => {
+    if (!selectedItem) return;
+    itemsGroup.remove(selectedItem);
+    const idx = placedItems.indexOf(selectedItem);
+    if (idx > -1) placedItems.splice(idx, 1);
+    selectItem(null);
+  };
+  document.getElementById('edit-close').onclick = () => selectItem(null);
+
+  function applyLightingState() {
+    const theme = lightThemes[currentLightTheme];
+    scene.background = createBgTexture(isNightMode, currentLightTheme);
+    domeInnerLight.color.setHex(theme.color);
+    rimLight.color.setHex(theme.rim);
+    orbMat.color.setHex(theme.color);
+
+    if (isNightMode) {
+      ambientLight.intensity = 0.26;
+      dirLight.intensity = 0.32;
+      domeInnerLight.intensity = 1.85;
+      tableMat.color.setHex(0x252e42);
+    } else {
+      ambientLight.intensity = 0.78;
+      dirLight.intensity = 1.2;
+      domeInnerLight.intensity = 0.25;
+      tableMat.color.setHex(0xe3d2be);
+    }
+
+    emissiveMeshes.forEach(item => {
+      item.mesh.material.emissiveIntensity = isNightMode ? item.nightIntensity : item.dayIntensity;
+    });
+  }
+
+  document.getElementById('btn-time').onclick = () => {
+    isNightMode = !isNightMode;
+    const btn = document.getElementById('btn-time');
+    if (isNightMode) {
+      btn.textContent = '🌙 夜';
+      btn.classList.add('active');
+    } else {
+      btn.textContent = '☀️ 昼';
+      btn.classList.remove('active');
+    }
+    applyLightingState();
+    playGlassTapSound();
+  };
+
+  document.getElementById('btn-light-color').onclick = () => {
+    currentLightTheme = (currentLightTheme + 1) % lightThemes.length;
+    document.getElementById('btn-light-color').textContent = lightThemes[currentLightTheme].name;
+    if (!isNightMode) {
+      isNightMode = true;
+      const tBtn = document.getElementById('btn-time');
+      tBtn.textContent = '🌙 夜';
+      tBtn.classList.add('active');
+    }
+    applyLightingState();
+    playGlassTapSound();
+  };
+
+  document.getElementById('btn-motion').onclick = () => {
+    globalMotionEnabled = !globalMotionEnabled;
+    const btn = document.getElementById('btn-motion');
+    if (globalMotionEnabled) {
+      btn.textContent = '🐾 動きON';
+      btn.classList.add('active');
+    } else {
+      btn.textContent = '⏸ 停止';
+      btn.classList.remove('active');
+      placedItems.forEach(obj => {
+        obj.position.set(obj.userData.anchorX, SNOW_FLOOR_Y, obj.userData.anchorZ);
+        obj.rotation.set(0, obj.userData.baseRotY, 0);
+        obj.userData.inner.rotation.set(0, 0, 0);
+        obj.userData.inner.position.set(0, 0, 0);
+      });
+      updateSelectRing();
+    }
+    playGlassTapSound();
+  };
+
+  document.getElementById('btn-bgm').onclick = toggleBGM;
+  document.getElementById('btn-song').onclick = switchSong;
+  document.getElementById('btn-shake').onclick = triggerShake;
+
+  document.getElementById('btn-reset').onclick = () => {
+    while (placedItems.length > 0) {
+      itemsGroup.remove(placedItems.pop());
+    }
+    selectItem(null);
+    playGlassTapSound();
+  };
+
+  document.getElementById('btn-photo').onclick = () => {
+    selectItem(null);
+    document.body.classList.add('photo-mode');
+  };
+  document.getElementById('exit-photo-btn').onclick = () => {
+    document.body.classList.remove('photo-mode');
+  };
+
+  let lastAccel = { x: 0, y: 0, z: 0 };
+  let lastShakeTime = 0;
+  window.addEventListener('devicemotion', (e) => {
+    const acc = e.accelerationIncludingGravity;
+    if (!acc) return;
+    const delta = Math.abs(acc.x - lastAccel.x) + Math.abs(acc.y - lastAccel.y) + Math.abs(acc.z - lastAccel.z);
+    if (delta > 28 && performance.now() - lastShakeTime > 1200) {
+      lastShakeTime = performance.now();
+      triggerShake();
+    }
+    lastAccel = { x: acc.x, y: acc.y, z: acc.z };
+  });
+
+  // 初期配置（和の庭園デフォルト）
+  currentBaseKey = 'urushi_black';
+  pedBottom.material = baseMats.urushi_black;
+  pedMid.material = baseMats.urushi_black;
+  setGroundType('moss');
+  currentSnowType = 'sakura';
+  particleMat.map = createParticleTexture('sakura');
+  particleMat.size = 0.22;
+  particleMat.blending = THREE.NormalBlending;
+  particleMat.needsUpdate = true;
+
+  renderItemList();
+  placeItem('bonsai', -0.45, -0.35, 1.05, 0.25, false);
+  placeItem('peach_tree', 0.55, -0.35, 0.95, -0.3, false);
+  placeItem('shishiodoshi', 0.62, 0.32, 0.95, -0.6, false);
+  placeItem('bamboo_bench', -0.58, 0.42, 0.95, 0.45, false);
+  placeItem('shiba', -0.05, 0.48, 1.0, 0.15, false);
+  selectItem(null);
+
+  // ==========================================
+  // 9. アニメーションループ
+  // ==========================================
+  const clock = new THREE.Clock();
+
+  function clampInsideDome(x, z, scale) {
+    const dist = Math.hypot(x, z);
+    const maxR = MAX_PLACE_RADIUS - 0.24 * scale;
+    if (dist > maxR && dist > 0) {
+      return { x: (x / dist) * maxR, z: (z / dist) * maxR };
+    }
+    return { x, z };
+  }
+
+  function animate() {
+    requestAnimationFrame(animate);
+    const t = clock.getElapsedTime();
+
+    domeGroup.rotation.y += (targetDomeRotY - domeGroup.rotation.y) * 0.12;
+    camera.position.y += (targetCamY - camera.position.y) * 0.1;
+    camera.lookAt(0, 1.45, 0);
+
+    if (shakeHopBoost > 0) {
+      shakeHopBoost = Math.max(0, shakeHopBoost - 0.015);
+    }
+
+    placedItems.forEach(obj => {
+      const u = obj.userData;
+      const active = globalMotionEnabled && u.animated;
+      const ax = u.anchorX;
+      const az = u.anchorZ;
+      const baseRot = u.baseRotY;
+      const ph = u.phase;
+
+      if (!active) {
+        return;
+      }
+
+      const isBeingDragged = draggingItem && selectedItem === obj;
+      const boostY = shakeHopBoost * Math.abs(Math.sin(t * 14 + ph)) * 0.14;
+
+      if (u.type === 'shiba') {
+        const bounce = Math.abs(Math.sin(t * 3.8 + ph)) * 0.03 + boostY;
+        obj.position.set(ax, SNOW_FLOOR_Y + bounce, az);
+        obj.rotation.y = baseRot + Math.sin(t * 1.8 + ph) * 0.25;
+        if (u.tailPivot) {
+          u.tailPivot.rotation.z = Math.sin(t * 11 + ph) * 0.45;
+        }
+
+      } else if (u.type === 'shishiodoshi') {
+        obj.position.set(ax, SNOW_FLOOR_Y, az);
+        if (u.shishiPivot) {
+          const cycle = (t * 0.55 + ph) % 1;
+          let tilt = 0;
+          if (cycle > 0.72 && cycle < 0.88) {
+            tilt = Math.sin(((cycle - 0.72) / 0.16) * Math.PI) * 0.72;
+          }
+          u.shishiPivot.rotation.z = -tilt;
+        }
+
+      } else if (u.type === 'swing') {
+        obj.position.set(ax, SNOW_FLOOR_Y, az);
+        if (u.swingPivot) {
+          u.swingPivot.rotation.x = Math.sin(t * 2.6 + ph) * 0.42;
+        }
+
+      } else if (u.type === 'stray_cat') {
+        obj.position.set(ax, SNOW_FLOOR_Y + boostY * 0.6, az);
+        obj.rotation.y = baseRot + Math.sin(t * 1.3 + ph) * 0.18;
+        if (u.catTail) {
+          u.catTail.rotation.z = Math.sin(t * 3.2 + ph) * 0.35;
+        }
+        if (u.catEarL && u.catEarR) {
+          const twitch = Math.max(0, Math.sin(t * 5.5 + ph)) * 0.15;
+          u.catEarL.rotation.z = 0.22 + twitch;
+          u.catEarR.rotation.z = -0.22 - twitch;
+        }
+
+      } else if (u.type === 'squirrel') {
+        const hop = Math.pow(Math.abs(Math.sin(t * 4.8 + ph)), 1.5) * 0.08 + boostY;
+        const scurry = Math.sin(t * 2.3 + ph) * 0.07;
+        const nx = ax + Math.sin(baseRot) * scurry;
+        const nz = az + Math.cos(baseRot) * scurry;
+        const clamped = isBeingDragged ? { x: obj.position.x, z: obj.position.z } : clampInsideDome(nx, nz, obj.scale.x);
+        obj.position.set(clamped.x, SNOW_FLOOR_Y + hop, clamped.z);
+        obj.rotation.y = baseRot + Math.cos(t * 2.3 + ph) * 0.35;
+        if (u.sqTail) {
+          u.sqTail.rotation.x = Math.sin(t * 7 + ph) * 0.18;
+        }
+
+      } else if (u.type === 'butterfly') {
+        obj.position.set(ax, SNOW_FLOOR_Y + boostY, az);
+        const flap = Math.sin(t * 18 + ph) * 0.65;
+        if (u.butter1) {
+          u.butter1.wL.rotation.z = flap;
+          u.butter1.wR.rotation.z = -flap;
+          u.butter1.bGroup.position.x = -0.07 + Math.sin(t * 1.9 + ph) * 0.12;
+          u.butter1.bGroup.position.y = 0.46 + Math.cos(t * 2.7 + ph) * 0.08;
+          u.butter1.bGroup.position.z = 0.04 + Math.cos(t * 1.9 + ph) * 0.12;
+          u.butter1.bGroup.rotation.y = Math.cos(t * 1.9 + ph) * 0.8;
+        }
+        if (u.butter2) {
+          const flap2 = Math.sin(t * 20 + ph + 1.2) * 0.65;
+          u.butter2.wL.rotation.z = flap2;
+          u.butter2.wR.rotation.z = -flap2;
+          u.butter2.bGroup.position.x = 0.09 + Math.cos(t * 2.1 + ph) * 0.11;
+          u.butter2.bGroup.position.y = 0.58 + Math.sin(t * 3.1 + ph) * 0.08;
+          u.butter2.bGroup.position.z = -0.05 + Math.sin(t * 2.1 + ph) * 0.11;
+          u.butter2.bGroup.rotation.y = -Math.sin(t * 2.1 + ph) * 0.8;
+        }
+
+      } else if (u.type === 'rabbit') {
+        const hopCycle = Math.abs(Math.sin(t * 4.2 + ph));
+        const hopHeight = Math.pow(hopCycle, 1.6) * 0.13 + boostY;
+        const stepFwd = Math.sin(t * 2.1 + ph) * 0.09;
+        const nx = ax + Math.sin(baseRot) * stepFwd;
+        const nz = az + Math.cos(baseRot) * stepFwd;
+        const clamped = isBeingDragged ? { x: obj.position.x, z: obj.position.z } : clampInsideDome(nx, nz, obj.scale.x);
+        obj.position.set(clamped.x, SNOW_FLOOR_Y + hopHeight, clamped.z);
+        obj.rotation.y = baseRot + Math.sin(t * 2.1 + ph) * 0.25;
+        if (u.earL && u.earR) {
+          u.earL.rotation.x = Math.sin(t * 8 + ph) * 0.18;
+          u.earR.rotation.x = -Math.sin(t * 8 + ph) * 0.18;
+        }
+
+      } else if (u.type === 'reindeer') {
+        const trot = Math.abs(Math.sin(t * 5.0 + ph)) * 0.07 + boostY;
+        const walk = Math.sin(t * 1.8 + ph) * 0.11;
+        const nx = ax + Math.sin(baseRot) * walk;
+        const nz = az + Math.cos(baseRot) * walk;
+        const clamped = isBeingDragged ? { x: obj.position.x, z: obj.position.z } : clampInsideDome(nx, nz, obj.scale.x);
+        obj.position.set(clamped.x, SNOW_FLOOR_Y + trot, clamped.z);
+        obj.rotation.y = baseRot + Math.cos(t * 1.8 + ph) * 0.35;
+        u.inner.rotation.z = Math.sin(t * 5.0 + ph) * 0.07;
+
+      } else if (u.type === 'bird') {
+        const hop = Math.max(0, Math.sin(t * 5.5 + ph)) * 0.06 + boostY;
+        obj.position.set(ax, SNOW_FLOOR_Y + hop, az);
+        obj.rotation.y = baseRot + Math.sin(t * 2.4 + ph) * 0.45;
+        u.inner.rotation.z = Math.sin(t * 3.2 + ph) * 0.12;
+        if (u.wingL && u.wingR) {
+          const flap = Math.sin(t * 16 + ph) * 0.35;
+          u.wingL.rotation.z = 0.3 + flap;
+          u.wingR.rotation.z = -0.3 - flap;
+        }
+
+      } else if (u.type === 'snowman' || u.type === 'santa') {
+        const bounce = Math.abs(Math.sin(t * 3.6 + ph)) * 0.045 + boostY;
+        obj.position.set(ax, SNOW_FLOOR_Y + bounce, az);
+        obj.rotation.y = baseRot + Math.sin(t * 2.2 + ph) * 0.32;
+        u.inner.rotation.z = Math.sin(t * 3.6 + ph) * 0.12;
+
+      } else if (u.type === 'sleigh') {
+        const glide = Math.sin(t * 1.6 + ph) * 0.16;
+        const nx = ax + Math.sin(baseRot) * glide;
+        const nz = az + Math.cos(baseRot) * glide;
+        const clamped = isBeingDragged ? { x: obj.position.x, z: obj.position.z } : clampInsideDome(nx, nz, obj.scale.x);
+        obj.position.set(clamped.x, SNOW_FLOOR_Y + boostY * 0.5, clamped.z);
+        u.inner.rotation.x = Math.cos(t * 1.6 + ph) * 0.05;
+
+      } else if (u.type === 'carousel') {
+        obj.position.set(ax, SNOW_FLOOR_Y, az);
+        if (u.rotor) {
+          u.rotor.rotation.y = t * 1.15 + ph;
+        }
+      }
+    });
+
+    if (selectRing.visible) {
+      updateSelectRing();
+      selectRing.material.opacity = 0.6 + Math.sin(t * 6) * 0.4;
+    }
+
+    orbMat.opacity = (isNightMode ? 0.85 : 0.4) * (0.65 + Math.sin(t * 2.5) * 0.35);
+    const orbArr = orbGeo.attributes.position.array;
+    for (let i = 0; i < ORB_COUNT; i++) {
+      const s = orbSeeds[i];
+      orbArr[i * 3] = s.baseX + Math.sin(t * s.speed + s.phase) * 0.12;
+      orbArr[i * 3 + 1] = s.baseY + Math.cos(t * s.speed * 0.8 + s.phase) * 0.12;
+      orbArr[i * 3 + 2] = s.baseZ + Math.sin(t * s.speed * 1.1 + s.phase) * 0.12;
+    }
+    orbGeo.attributes.position.needsUpdate = true;
+
+    if (swirlEnergy > 0) {
+      swirlEnergy = Math.max(0, swirlEnergy - 0.008);
+    }
+
+    const posArr = particleGeo.attributes.position.array;
+    const isPetal = (currentSnowType === 'sakura' || currentSnowType === 'momiji');
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      const idx = i * 3;
+      let x = posArr[idx];
+      let y = posArr[idx + 1];
+      let z = posArr[idx + 2];
+      const v = particleVelocities[i];
+
+      const swirl = swirlEnergy * 0.045;
+      const nx = x * Math.cos(swirl) - z * Math.sin(swirl);
+      const nz = x * Math.sin(swirl) + z * Math.cos(swirl);
+      const swayAmp = isPetal ? 0.0065 : 0.0025;
+      x = nx + v.vx + Math.sin(t * 1.7 + v.phase) * swayAmp;
+      z = nz + v.vz + Math.cos(t * 1.4 + v.phase) * swayAmp;
+
+      const fallCap = isPetal ? -0.0048 : -0.0065;
+      v.vy = Math.max(fallCap, v.vy - 0.00035);
+      y += v.vy;
+
+      const dy = y - DOME_CENTER_Y;
+      const distFromCenter = Math.hypot(x, dy, z);
+      const limitR = DOME_RADIUS - 0.16;
+      if (distFromCenter > limitR) {
+        const scale = limitR / distFromCenter;
+        x *= scale;
+        y = DOME_CENTER_Y + dy * scale;
+        z *= scale;
+      }
+
+      if (y <= SNOW_FLOOR_Y + 0.04) {
+        if (swirlEnergy > 0.05) {
+          v.vy = 0.02 + Math.random() * 0.02;
+        } else {
+          const r = Math.sqrt(Math.random()) * 1.3;
+          const ang = Math.random() * Math.PI * 2;
+          x = Math.cos(ang) * r;
+          z = Math.sin(ang) * r;
+          y = DOME_CENTER_Y + Math.sqrt(Math.max(0.1, (limitR * limitR) - r * r)) * 0.85;
+          v.vy = -0.004 - Math.random() * 0.004;
+        }
+      }
+
+      posArr[idx] = x;
+      posArr[idx + 1] = y;
+      posArr[idx + 2] = z;
+    }
+    particleGeo.attributes.position.needsUpdate = true;
+
+    renderer.render(scene, camera);
+  }
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  animate();
+})();
+</script>
+</body>
+</html>
