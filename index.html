@@ -79,6 +79,22 @@
         inset 0 0 24px rgba(232, 121, 249, 0.18);
     }
 
+    .game-card-snow15 {
+      background: rgba(15, 20, 44, 0.92);
+      border: 1.5px solid rgba(125, 211, 252, 0.92);
+      box-shadow:
+        0 14px 44px rgba(0, 0, 0, 0.85),
+        0 0 36px rgba(168, 85, 247, 0.42),
+        inset 0 0 28px rgba(125, 211, 252, 0.22);
+    }
+    .game-card-snow15:hover {
+      border-color: rgba(251, 191, 36, 0.98);
+      box-shadow:
+        0 18px 50px rgba(0, 0, 0, 0.92),
+        0 0 42px rgba(251, 191, 36, 0.58),
+        inset 0 0 32px rgba(232, 121, 249, 0.25);
+    }
+
     .game-card-tower14 {
       background: rgba(16, 12, 34, 0.92);
       border: 1.5px solid rgba(192, 132, 252, 0.92);
@@ -270,6 +286,7 @@
       transition: transform 0.35s ease, filter 0.35s ease;
     }
 
+    .game-card-snow15:hover .thumb-wrap img,
     .game-card-tower14:hover .thumb-wrap img,
     .game-card-marmot13:hover .thumb-wrap img,
     .game-card-abyss12:hover .thumb-wrap img,
@@ -300,6 +317,20 @@
       box-shadow: 0 6px 22px rgba(232, 121, 249, 0.45);
     }
     .play-btn:active {
+      transform: scale(0.97);
+    }
+
+    .snow15-btn {
+      background: linear-gradient(135deg, #38bdf8 0%, #c084fc 52%, #f472b6 100%);
+      border: 1px solid rgba(253, 224, 71, 0.85);
+      box-shadow: 0 4px 22px rgba(125, 211, 252, 0.5);
+      transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
+    }
+    .snow15-btn:hover {
+      filter: brightness(1.12);
+      box-shadow: 0 6px 28px rgba(251, 191, 36, 0.65);
+    }
+    .snow15-btn:active {
       transform: scale(0.97);
     }
 
@@ -572,19 +603,19 @@
     <main class="space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-400/25 pb-3">
         <span class="font-pixel text-sm sm:text-base text-cyan-200">SELECT STAGE / NEW FIRST</span>
-        <span id="visibleCountLabel" class="font-pixel text-xs text-slate-400">14 GAMES READY</span>
+        <span id="visibleCountLabel" class="font-pixel text-xs text-slate-400">15 GAMES READY</span>
       </div>
 
       <!-- ジャンル別タブ切り替え -->
       <div id="genreTabs" class="flex flex-wrap items-center gap-2" role="tablist" aria-label="ジャンル切り替え">
         <button type="button" data-genre="all" class="tab-btn is-active px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="true">
-          ✨ すべて (14)
+          ✨ すべて (15)
         </button>
         <button type="button" data-genre="horror" class="tab-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="false">
           👻 ホラー・ノベル (3)
         </button>
         <button type="button" data-genre="puzzle" class="tab-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="false">
-          🧩 パズル・3D (5)
+          🧩 パズル・3D (6)
         </button>
         <button type="button" data-genre="action" class="tab-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="false">
           💥 アクション・発掘・RPG (6)
@@ -593,12 +624,48 @@
 
       <div id="gamesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
 
-        <!-- ゲーム14（最新：忘却の魔塔 ― 封印の末裔 ―） -->
+        <!-- ゲーム15（キラキラ✨3Dスノードーム✨） -->
+        <article data-genre="puzzle" class="game-card game-card-snow15 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-sky-500/30 border border-amber-300/85 text-amber-200">
+                ★ NEW / 3D SNOW GLOBE
+              </span>
+              <span class="text-2xl" aria-hidden="true">🔮✨</span>
+            </div>
+
+            <div class="thumb-wrap" style="background: radial-gradient(circle at center, #1e3a8a 0%, #060714 100%); border-color: rgba(125, 211, 252, 0.75);">
+              <img
+                src="./game15/Screenshot_20261212-090932~2.jpg"
+                alt="キラキラ✨3Dスノードーム✨"
+                style="object-position: center center;"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+              />
+              <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-sky-200/90 text-xs">
+                <span class="font-pixel text-sm mb-1">3D SNOW GLOBE</span>
+                <span class="text-[11px] text-slate-300">./game15/Screenshot_20261212-090932~2.jpg を配置すると表示されます</span>
+              </div>
+              <div class="thumb-vignette"></div>
+            </div>
+
+            <h2 class="text-lg sm:text-xl font-black text-sky-100 leading-snug">
+              キラキラ✨3Dスノードーム✨
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              3Dのスノードームを自由に飾り付けて楽しめる作品！きらきら舞う雪と光の演出をたっぷり味わえます。
+            </p>
+          </div>
+          <a href="./game15/" class="play-btn snow15-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
+            ▶ あそぶ
+          </a>
+        </article>
+
+        <!-- ゲーム14（忘却の魔塔 ― 封印の末裔 ―） -->
         <article data-genre="action" class="game-card game-card-tower14 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div class="space-y-3">
             <div class="flex items-center justify-between">
               <span class="px-3 py-1 rounded-full text-[11px] font-black bg-violet-500/30 border border-amber-300/80 text-amber-200">
-                ★ NEW / 3D DUNGEON RPG
+                STAGE 14 / 3D DUNGEON RPG
               </span>
               <span class="text-2xl" aria-hidden="true">🏰❄️</span>
             </div>
