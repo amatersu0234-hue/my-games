@@ -1,0 +1,2435 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>承認欲求</title>
+<style>
+  :root {
+    --bg-dark: #070709;
+    --panel-bg: rgba(10, 10, 14, 0.94);
+    --border-color: rgba(255, 255, 255, 0.18);
+    --text-main: #f3f4f6;
+    --text-sub: #a1a1aa;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background-color: var(--bg-dark);
+    color: var(--text-main);
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", "MS PMincho", serif;
+    overflow: hidden;
+  }
+
+  #app {
+    position: relative;
+    width: 100%;
+    max-width: 540px;
+    height: 100%;
+    margin: 0 auto;
+    background: #000;
+    overflow: hidden;
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.95);
+  }
+
+  .layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transition: opacity 0.35s ease;
+  }
+
+  #bg-fallback {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at center, #18181f 0%, #050507 100%);
+    color: #52525b;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    z-index: 0;
+    text-align: center;
+    padding: 20px;
+  }
+
+  #bg-layer {
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    z-index: 1;
+    filter: brightness(0.84);
+  }
+
+  #char-layer {
+    z-index: 2;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    pointer-events: none;
+    padding-bottom: 175px;
+  }
+
+  #char-img {
+    max-width: 86%;
+    max-height: 68%;
+    object-fit: contain;
+    filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.85));
+    transition: opacity 0.25s ease, filter 0.3s ease, transform 0.25s ease;
+    opacity: 0;
+  }
+
+  #char-img.visible {
+    opacity: 1;
+  }
+
+  #char-img.dimmed {
+    filter: brightness(0.55) contrast(1.15) drop-shadow(0 8px 24px rgba(0, 0, 0, 0.95));
+  }
+
+  #still-layer {
+    z-index: 4;
+    background: rgba(0, 0, 0, 0.88);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    padding: 54px 14px 210px;
+    transition: opacity 0.3s ease, padding 0.25s ease, background 0.25s ease;
+  }
+
+  #still-layer.active {
+    opacity: 1;
+  }
+
+  #still-layer.with-sns {
+    top: 48px;
+    bottom: auto;
+    height: calc((100% - 256px) * 0.48);
+    padding: 4px 14px;
+    background: transparent;
+  }
+
+  #still-img {
+    max-width: 100%;
+    max-height: 100%;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.95);
+    object-fit: contain;
+    transition: transform 0.35s ease;
+  }
+
+  #still-img.zoomed-gap {
+    transform: scale(1.65) translate(6%, -4%);
+  }
+
+  #still-img.zoomed-man {
+    transform: scale(1.6) translate(-6%, -6%);
+  }
+
+  #sns-ui-overlay {
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    top: 56px;
+    bottom: 208px;
+    z-index: 5;
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  #sns-ui-overlay.active {
+    display: flex;
+  }
+
+  #sns-ui-overlay.with-still {
+    top: auto;
+    bottom: 204px;
+    height: calc((100% - 256px) * 0.52);
+    justify-content: flex-start;
+    padding-top: 4px;
+  }
+
+  .phone-card {
+    background: rgba(14, 16, 22, 0.96);
+    border: 1px solid rgba(255, 255, 255, 0.26);
+    border-radius: 12px;
+    padding: 10px 12px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.92);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", sans-serif;
+    backdrop-filter: blur(6px);
+    max-height: 100%;
+    overflow-y: auto;
+  }
+
+  .phone-header {
+    font-size: 10.5px;
+    color: #9ca3af;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    padding-bottom: 4px;
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .phone-badge {
+    background: rgba(239, 68, 68, 0.2);
+    color: #fca5a5;
+    padding: 2px 7px;
+    border-radius: 10px;
+    font-size: 9.5px;
+  }
+
+  .phone-body {
+    font-size: 12px;
+    line-height: 1.48;
+    color: #f9fafb;
+    white-space: pre-wrap;
+    margin-bottom: 6px;
+  }
+
+  .phone-stats {
+    font-size: 11px;
+    color: #93c5fd;
+    background: rgba(255, 255, 255, 0.06);
+    padding: 5px 8px;
+    border-radius: 7px;
+    font-weight: bold;
+    white-space: pre-wrap;
+  }
+
+  .phone-stats.alert {
+    color: #fca5a5;
+    background: rgba(185, 28, 28, 0.22);
+    border: 1px solid rgba(239, 68, 68, 0.35);
+  }
+
+  #explore-layer {
+    z-index: 6;
+    display: none;
+    pointer-events: auto;
+  }
+
+  #explore-layer.active {
+    display: block;
+  }
+
+  #explore-guide {
+    position: absolute;
+    top: 52px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(12, 12, 16, 0.92);
+    border: 1px solid rgba(220, 38, 38, 0.6);
+    color: #fca5a5;
+    font-size: 11.5px;
+    padding: 6px 13px;
+    border-radius: 20px;
+    white-space: nowrap;
+    letter-spacing: 0.04em;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.85);
+    font-family: sans-serif;
+  }
+
+  .hotspot {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    background: rgba(15, 15, 20, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.65);
+    color: #fff;
+    padding: 7px 11px;
+    border-radius: 20px;
+    font-size: 11.5px;
+    cursor: pointer;
+    box-shadow: 0 0 14px rgba(220, 38, 38, 0.5);
+    animation: pulseSpot 2.2s infinite;
+    font-family: sans-serif;
+    max-width: 195px;
+    text-align: center;
+  }
+
+  .hotspot.checked {
+    border-color: rgba(156, 163, 175, 0.4);
+    color: #9ca3af;
+    box-shadow: none;
+    animation: none;
+    background: rgba(15, 15, 20, 0.68);
+  }
+
+  @keyframes pulseSpot {
+    0%, 100% { box-shadow: 0 0 8px rgba(220, 38, 38, 0.4); }
+    50% { box-shadow: 0 0 18px rgba(239, 68, 68, 0.85); }
+  }
+
+  #hud-top {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 20;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 10px;
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.88), transparent);
+    pointer-events: none;
+  }
+
+  #chapter-badge {
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: #e5e7eb;
+    background: rgba(15, 15, 20, 0.85);
+    border: 1px solid var(--border-color);
+    padding: 5px 8px;
+    border-radius: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .hud-actions {
+    display: flex;
+    gap: 5px;
+    flex-shrink: 0;
+    pointer-events: auto;
+  }
+
+  .hud-btn {
+    pointer-events: auto;
+    background: rgba(20, 20, 26, 0.92);
+    color: #e5e7eb;
+    border: 1px solid var(--border-color);
+    font-size: 10.5px;
+    padding: 5px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: sans-serif;
+    white-space: nowrap;
+  }
+
+  .hud-btn:active {
+    background: rgba(60, 60, 72, 0.95);
+  }
+
+  #toast-msg {
+    position: absolute;
+    top: 48px;
+    right: 12px;
+    z-index: 40;
+    background: rgba(20, 83, 45, 0.95);
+    border: 1px solid #4ade80;
+    color: #dcfce7;
+    font-size: 11.5px;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-family: sans-serif;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+
+  #toast-msg.show {
+    opacity: 1;
+  }
+
+  #dialogue-box {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 14px;
+    z-index: 15;
+    min-height: 156px;
+    max-height: 186px;
+    overflow-y: auto;
+    background: var(--panel-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 13px 16px 26px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.92);
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease;
+  }
+
+  #dialogue-box.dark-box {
+    background: rgba(4, 4, 6, 0.98);
+    border-color: rgba(185, 28, 28, 0.5);
+  }
+
+  #dialogue-box.hidden {
+    display: none;
+  }
+
+  #speaker-name {
+    font-size: 13px;
+    font-weight: bold;
+    color: #fca5a5;
+    margin-bottom: 5px;
+    letter-spacing: 0.08em;
+    min-height: 18px;
+  }
+
+  #dialogue-text {
+    font-size: 14px;
+    line-height: 1.65;
+    color: var(--text-main);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  #next-indicator {
+    position: absolute;
+    right: 14px;
+    bottom: 8px;
+    font-size: 11px;
+    color: #9ca3af;
+    animation: blink 1.1s infinite;
+    font-family: sans-serif;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.25; }
+  }
+
+  #fx-overlay {
+    z-index: 25;
+    pointer-events: none;
+    opacity: 0;
+    background: #000;
+    transition: opacity 0.35s ease;
+  }
+
+  #fx-overlay.flash {
+    background: #fff;
+    opacity: 0.95;
+    transition: none;
+  }
+
+  #fx-overlay.fade-black {
+    background: #000;
+    opacity: 1;
+  }
+
+  /* ジャンプスケア画面 */
+  #jumpscare-screen {
+    position: absolute;
+    inset: 0;
+    z-index: 33;
+    background: #000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    overflow: hidden;
+  }
+
+  #jumpscare-screen.active {
+    display: flex;
+  }
+
+  #jumpscare-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: contrast(1.22) brightness(0.95);
+  }
+
+  #jumpscare-screen.active #jumpscare-img {
+    animation: jsLunge 0.28s cubic-bezier(0.16, 1, 0.3, 1), jsTremble 0.14s infinite;
+  }
+
+  @keyframes jsLunge {
+    0% { transform: scale(1.45); filter: contrast(1.8) brightness(1.4); }
+    100% { transform: scale(1.06); filter: contrast(1.22) brightness(0.95); }
+  }
+
+  @keyframes jsTremble {
+    0% { transform: scale(1.06) translate(-3px, 2px); }
+    25% { transform: scale(1.08) translate(3px, -2px); }
+    50% { transform: scale(1.05) translate(-2px, -3px); }
+    75% { transform: scale(1.08) translate(2px, 3px); }
+    100% { transform: scale(1.06) translate(-3px, 2px); }
+  }
+
+  #title-screen, #ending-screen {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 35%, #1c1917 0%, #050507 100%);
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 28px;
+    text-align: center;
+  }
+
+  #title-screen {
+    z-index: 30;
+    display: flex;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+  }
+
+  #title-screen.has-bg::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0.78));
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  #title-screen > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  #title-screen.hidden {
+    display: none;
+  }
+
+  #ending-screen {
+    z-index: 35;
+    background: #000;
+    display: none;
+  }
+
+  #ending-screen.active {
+    display: flex;
+  }
+
+  .title-sub {
+    font-size: 12px;
+    letter-spacing: 0.35em;
+    color: #a1a1aa;
+    margin-bottom: 14px;
+  }
+
+  .title-main {
+    font-size: 40px;
+    font-weight: bold;
+    letter-spacing: 0.22em;
+    color: #f3f4f6;
+    text-shadow: 0 0 22px rgba(220, 38, 38, 0.65);
+    margin-bottom: 12px;
+  }
+
+  .title-catch {
+    font-size: 13px;
+    color: #9ca3af;
+    letter-spacing: 0.12em;
+    margin-bottom: 36px;
+    line-height: 1.8;
+  }
+
+  .title-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    max-width: 260px;
+  }
+
+  .btn-start {
+    background: rgba(153, 27, 27, 0.88);
+    border: 1px solid #ef4444;
+    color: #fff;
+    padding: 13px 20px;
+    font-size: 16px;
+    letter-spacing: 0.18em;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: inherit;
+    box-shadow: 0 4px 20px rgba(185, 28, 28, 0.4);
+  }
+
+  .btn-continue {
+    background: rgba(30, 41, 59, 0.92);
+    border: 1px solid #60a5fa;
+    color: #e0f2fe;
+    padding: 12px 16px;
+    font-size: 14px;
+    letter-spacing: 0.12em;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: sans-serif;
+  }
+
+  .btn-continue:disabled {
+    opacity: 0.4;
+    border-color: rgba(255, 255, 255, 0.18);
+    color: #9ca3af;
+    cursor: not-allowed;
+  }
+
+  .save-info-label {
+    font-size: 11px;
+    color: #93c5fd;
+    font-family: sans-serif;
+    margin-top: -6px;
+  }
+
+  .btn-secondary {
+    background: rgba(24, 24, 27, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #d4d4d8;
+    padding: 11px 16px;
+    font-size: 13px;
+    letter-spacing: 0.12em;
+    border-radius: 6px;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: sans-serif;
+    display: inline-block;
+  }
+
+  .blood-question {
+    font-size: 17px;
+    line-height: 2;
+    letter-spacing: 0.1em;
+    color: #ef4444;
+    text-shadow: 0 0 14px rgba(185, 28, 28, 0.55);
+    margin-bottom: 36px;
+  }
+
+  .shake {
+    animation: shakeAnim 0.35s ease-in-out;
+  }
+
+  @keyframes shakeAnim {
+    0%, 100% { transform: translate(0, 0); }
+    20% { transform: translate(-6px, 3px); }
+    40% { transform: translate(6px, -3px); }
+    60% { transform: translate(-4px, -2px); }
+    80% { transform: translate(4px, 2px); }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="bg-fallback"></div>
+  <div id="bg-layer" class="layer"></div>
+
+  <div id="char-layer" class="layer">
+    <img id="char-img" src="" alt="">
+  </div>
+
+  <div id="still-layer" class="layer">
+    <img id="still-img" src="" alt="">
+  </div>
+
+  <div id="sns-ui-overlay">
+    <div class="phone-card">
+      <div class="phone-header">
+        <span id="phone-header-left">SNS</span>
+        <span class="phone-badge" id="phone-header-right"></span>
+      </div>
+      <div class="phone-body" id="phone-body"></div>
+      <div class="phone-stats" id="phone-stats"></div>
+    </div>
+  </div>
+
+  <div id="explore-layer" class="layer">
+    <div id="explore-guide"><span id="explore-guide-text">気になる場所をタップして調べよう</span>（残り <span id="remain-count">0</span> 箇所）</div>
+    <div id="hotspot-container"></div>
+  </div>
+
+  <div id="hud-top">
+    <div id="chapter-badge">第1章：乾いた日常</div>
+    <div class="hud-actions">
+      <button class="hud-btn" id="btn-save">💾 セーブ</button>
+      <button class="hud-btn" id="btn-menu">タイトル</button>
+    </div>
+  </div>
+
+  <div id="toast-msg">セーブしました</div>
+
+  <div id="dialogue-box">
+    <div id="speaker-name"></div>
+    <div id="dialogue-text"></div>
+    <div id="next-indicator">▼ タップで次へ</div>
+  </div>
+
+  <div id="fx-overlay" class="layer"></div>
+
+  <div id="jumpscare-screen">
+    <img id="jumpscare-img" src="" alt="">
+  </div>
+
+  <div id="title-screen">
+    <div class="title-sub">NOVEL × EXPLORATION</div>
+    <h1 class="title-main">承認欲求</h1>
+    <p class="title-catch">――その「いいね」が、居場所を奪う。</p>
+    <div class="title-menu">
+      <button class="btn-start" id="btn-start">はじめから</button>
+      <button class="btn-continue" id="btn-continue" disabled>つづきから</button>
+      <div class="save-info-label" id="save-info-label">セーブデータなし</div>
+      <a href="index.html" class="btn-secondary">← トップページへ戻る</a>
+    </div>
+  </div>
+
+  <div id="ending-screen">
+    <div class="blood-question">貴方は、それでも承認欲求を満たしたいですか…？</div>
+    <div class="title-menu">
+      <button class="btn-start" id="btn-retry">タイトルへ戻る</button>
+      <a href="index.html" class="btn-secondary">← トップページへ戻る</a>
+    </div>
+  </div>
+</div>
+
+<script>
+const ASSET_DEFINITIONS = [
+  // タイトル画面・ジャンプスケア
+  { key: "1796813693944.jpg", label: "【タイトル画面】背景画像", defaultPath: "images/1796813693944.jpg" },
+  { key: "photo_jumpscare.jpg", label: "【エンディング直前】ジャンプスケア画像", defaultPath: "images/photo_jumpscare.jpg" },
+
+  // 背景（実写風）
+  { key: "bg_living_day.jpg", label: "【背景】朝のリビング／昼の部屋", defaultPath: "images/bg_living_day.jpg" },
+  { key: "bg_park.jpg", label: "【背景】いつもの公園", defaultPath: "images/bg_park.jpg" },
+  { key: "bg_ruin_outside.jpg", label: "【背景】不気味な廃屋敷の前・外観", defaultPath: "images/bg_ruin_outside.jpg" },
+  { key: "bg_ruin_hall.jpg", label: "【背景】廃屋敷の廊下・内部", defaultPath: "images/bg_ruin_hall.jpg" },
+  { key: "bg_living_night.jpg", label: "【背景】夜のリビング・自宅", defaultPath: "images/bg_living_night.jpg" },
+  { key: "bg_entrance_night.jpg", label: "【背景】夜の暗い玄関", defaultPath: "images/bg_entrance_night.jpg" },
+  { key: "1796816907036.jpg", label: "【第5章背景】夜の暗い住宅街の道（逃走・追跡シーン）", defaultPath: "images/1796816907036.jpg" },
+  { key: "1796818858423.jpg", label: "【第6章背景】コーポ古木の外観（夜・鉄骨階段・郵便受け）", defaultPath: "images/1796818858423.jpg" },
+  { key: "1796817135047.jpg", label: "【第6章背景】コーポ古木の廊下", defaultPath: "images/1796817135047.jpg" },
+
+  // SNSスマホ画面画像スロット
+  { key: "sns_ch1_profile.jpg", label: "【第1章SNS】桜の花びらアイコンのプロフィール＆三毛猫投稿スマホ画面", defaultPath: "images/sns_ch1_profile.jpg" },
+  { key: "sns_ch2_rumor.jpg", label: "【第2章SNS】山際の古い洋館風廃屋敷の噂投稿スマホ画面", defaultPath: "images/sns_ch2_rumor.jpg" },
+  { key: "sns_ch4_buzz.jpg", label: "【第4章SNS】廃屋敷の青いシートと黒い影の写真が急拡散してバズるスマホ画面", defaultPath: "images/sns_ch4_buzz.jpg" },
+  { key: "sns_ch4_comments.jpg", label: "【第4章SNS】ドアの反射や奥の男を指摘するコメントが集まるスマホ画面", defaultPath: "images/sns_ch4_comments.jpg" },
+
+  // 玖美 立ち絵（第1章のみ使用・イラスト4種）
+  { key: "kumi_normal.png", label: "【玖美立ち絵・第1章】通常", defaultPath: "images/kumi_normal.png" },
+  { key: "kumi_anxious.png", label: "【玖美立ち絵・第1章】焦り・不安", defaultPath: "images/kumi_anxious.png" },
+  { key: "kumi_fear.png", label: "【玖美立ち絵】恐怖", defaultPath: "images/kumi_fear.png" },
+  { key: "kumi_ecstasy.png", label: "【玖美立ち絵】狂気・恍惚", defaultPath: "images/kumi_ecstasy.png" },
+
+  // 第1〜4章 スチル・写真（実写風）
+  { key: "1796804158769.jpg", label: "【第1章スチル】玖美のSNS猫写真（三毛猫）", defaultPath: "images/1796804158769.jpg" },
+  { key: "1796803804610.jpg", label: "【第1章スチル】他人のバズ廃墟写真", defaultPath: "images/1796803804610.jpg" },
+  { key: "photo_camera_strap.jpg", label: "【第1章画像】気がついたら棚のカメラの紐を握りしめていたシーン", defaultPath: "images/photo_camera_strap.jpg" },
+  { key: "photo_ruin_sign.jpg", label: "【第2章写真】錆びついた「立入禁止」のプレート", defaultPath: "images/photo_ruin_sign.jpg" },
+  { key: "photo_ruin_painting.jpg", label: "【第2章画像】探索パート・肖像画のシーン", defaultPath: "images/photo_ruin_painting.jpg" },
+  { key: "photo_ruin_drag.jpg", label: "【第2章画像】探索パート・床に続く引きずり跡のシーン", defaultPath: "images/photo_ruin_drag.jpg" },
+  { key: "photo_murder_scene.jpg", label: "【第3章・第4章ズーム兼用】解体現場の隠し撮り写真", defaultPath: "images/photo_murder_scene.jpg" },
+  { key: "photo_threat_dm.jpg", label: "【第4章画像】犯人からの脅迫DMが届くシーン", defaultPath: "images/photo_threat_dm.jpg" },
+
+  // 第5章 スチル・探索写真（実写風）
+  { key: "1796818814694.jpg", label: "【第5章スチル】特定騒ぎ", defaultPath: "images/1796818814694.jpg" },
+  { key: "1796907645963.jpg", label: "【第5章探索】玄関の覗き穴（ドアスコープ）", defaultPath: "images/1796907645963.jpg" },
+  { key: "1796907665142.jpg", label: "【第5章探索】玄関先のドアポス（郵便受け）", defaultPath: "images/1796907665142.jpg" },
+  { key: "1796907676061.jpg", label: "【第5章スチル】ポストに印刷されたあの写真（赤マジック塗りつぶし）", defaultPath: "images/1796907676061.jpg" },
+  { key: "1796818848162.jpg", label: "【第5章スチル】旦那と破綻", defaultPath: "images/1796818848162.jpg" },
+
+  // 第6章 スチル・探索写真（実写風）
+  { key: "photo_kurokawa.jpg", label: "【第6章画像】黒川宗佑", defaultPath: "images/photo_kurokawa.jpg" },
+  { key: "1796819953678.jpg", label: "【第6章スチル】鍵を手渡す黒川宗佑", defaultPath: "images/1796819953678.jpg" },
+  { key: "1796904398956.jpg", label: "【第6章スチル】ドアノブガチャ（契約した自分の部屋の扉）", defaultPath: "images/1796904398956.jpg" }
+];
+
+const assets = {};
+ASSET_DEFINITIONS.forEach(item => {
+  assets[item.key] = item.defaultPath;
+});
+
+/* Web Audio 音響エンジン（実写ホラー・環境音・摩擦音寄り調整） */
+const AudioEngine = {
+  ctx: null,
+  reverbNode: null,
+  noiseBuffer: null,
+
+  init() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) {
+        this.ctx = new AudioCtx();
+        this.createNoiseBuffer();
+        this.createReverb();
+      }
+    }
+    if (this.ctx && this.ctx.state === "suspended") {
+      this.ctx.resume();
+    }
+  },
+
+  createNoiseBuffer() {
+    const length = this.ctx.sampleRate * 3;
+    const buffer = this.ctx.createBuffer(1, length, this.ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+    for (let i = 0; i < length; i++) {
+      const white = Math.random() * 2 - 1;
+      b0 = 0.99886 * b0 + white * 0.0555179;
+      b1 = 0.99332 * b1 + white * 0.0750759;
+      b2 = 0.96900 * b2 + white * 0.1538520;
+      b3 = 0.86650 * b3 + white * 0.3104856;
+      b4 = 0.55000 * b4 + white * 0.5329522;
+      b5 = -0.7616 * b5 - white * 0.0168980;
+      data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.04;
+      b6 = white * 0.115926;
+    }
+    this.noiseBuffer = buffer;
+  },
+
+  createReverb() {
+    const rate = this.ctx.sampleRate;
+    const length = rate * 1.4;
+    const impulse = this.ctx.createBuffer(2, length, rate);
+    for (let ch = 0; ch < 2; ch++) {
+      const channelData = impulse.getChannelData(ch);
+      for (let i = 0; i < length; i++) {
+        channelData[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 2.8);
+      }
+    }
+    this.reverbNode = this.ctx.createConvolver();
+    this.reverbNode.buffer = impulse;
+  },
+
+  playNoiseBurst(startTime, duration, filterType, freqStart, freqEnd, q, gainPeak, useReverb = false) {
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const offset = Math.random() * 1.5;
+
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = filterType;
+    filter.frequency.setValueAtTime(freqStart, startTime);
+    if (freqEnd !== freqStart) {
+      filter.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), startTime + duration);
+    }
+    filter.Q.value = q;
+
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, startTime);
+    gain.gain.linearRampToValueAtTime(gainPeak, startTime + Math.min(0.01, duration * 0.25));
+    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.ctx.destination);
+    if (useReverb && this.reverbNode) {
+      const wet = this.ctx.createGain();
+      wet.gain.value = 0.35;
+      gain.connect(wet);
+      wet.connect(this.reverbNode);
+      this.reverbNode.connect(this.ctx.destination);
+    }
+
+    src.start(startTime, offset, duration + 0.02);
+  },
+
+  playImpactTone(startTime, duration, freqStart, freqEnd, gainPeak, type = "sine", useReverb = false) {
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freqStart, startTime);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(18, freqEnd), startTime + duration);
+
+    gain.gain.setValueAtTime(0.0001, startTime);
+    gain.gain.linearRampToValueAtTime(gainPeak, startTime + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    if (useReverb && this.reverbNode) {
+      const wet = this.ctx.createGain();
+      wet.gain.value = 0.3;
+      gain.connect(wet);
+      wet.connect(this.reverbNode);
+      this.reverbNode.connect(this.ctx.destination);
+    }
+
+    osc.start(startTime);
+    osc.stop(startTime + duration + 0.02);
+  },
+
+  play(type) {
+    if (!type) return;
+    this.init();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+
+    if (type === "tap") {
+      // ごく小さな紙や布が擦れるような微弱ノイズ
+      this.playNoiseBurst(now, 0.048, "bandpass", 1450, 720, 0.85, 0.042);
+      this.playNoiseBurst(now + 0.008, 0.032, "lowpass", 950, 480, 0.7, 0.025);
+    } else if (type === "clock") {
+      // 乾いた機械音と重たい空気の微振動
+      this.playNoiseBurst(now, 0.022, "bandpass", 2400, 1250, 2.6, 0.18, true);
+      this.playNoiseBurst(now, 0.09, "lowpass", 130, 55, 1.2, 0.14, true);
+    } else if (type === "phone_tap") {
+      // 短い高域ノイズ＋ごく弱い低音
+      this.playNoiseBurst(now, 0.024, "highpass", 3400, 2100, 1.8, 0.14);
+      this.playImpactTone(now, 0.028, 125, 68, 0.022, "sine");
+    } else if (type === "shutter") {
+      this.playNoiseBurst(now, 0.018, "highpass", 4200, 2100, 2.8, 0.65);
+      this.playNoiseBurst(now + 0.048, 0.034, "bandpass", 3400, 1250, 2.1, 0.75);
+      this.playNoiseBurst(now + 0.052, 0.06, "lowpass", 620, 160, 1.5, 0.32);
+    } else if (type === "park_kids") {
+      this.playNoiseBurst(now, 1.4, "bandpass", 380, 210, 1.5, 0.25, true);
+      this.playNoiseBurst(now + 0.35, 1.1, "lowpass", 520, 180, 1.4, 0.18, true);
+    } else if (type === "distant_car") {
+      this.playNoiseBurst(now, 1.7, "lowpass", 260, 95, 1.5, 0.38, true);
+    } else if (type === "crow") {
+      // 喉や風の擦れを混ぜたかすれ声
+      [0, 0.46].forEach(off => {
+        this.playNoiseBurst(now + off, 0.32, "bandpass", 1280, 540, 3.2, 0.24, true);
+        this.playNoiseBurst(now + off + 0.02, 0.26, "lowpass", 620, 220, 1.8, 0.2, true);
+      });
+    } else if (type === "floor_creak") {
+      // 木部のきしみと重い空気の振動
+      [0, 0.32].forEach((off, idx) => {
+        this.playNoiseBurst(now + off, 0.26, "bandpass", idx === 0 ? 640 : 490, 220, 5.2, 0.38, true);
+        this.playNoiseBurst(now + off, 0.32, "lowpass", 150, 52, 1.5, 0.26, true);
+      });
+    } else if (type === "door") {
+      // 金属の擦れと重たい空気の振動
+      this.playNoiseBurst(now, 0.055, "bandpass", 2700, 1300, 3.4, 0.26, true);
+      this.playNoiseBurst(now + 0.05, 0.28, "lowpass", 290, 62, 1.6, 0.48, true);
+      this.playImpactTone(now + 0.06, 0.24, 92, 34, 0.16, "sine", true);
+    } else if (type === "dull_cut") {
+      this.playNoiseBurst(now, 0.18, "lowpass", 480, 120, 2.0, 0.56, true);
+      this.playNoiseBurst(now + 0.22, 0.22, "bandpass", 360, 150, 2.6, 0.42, true);
+      this.playImpactTone(now, 0.15, 110, 36, 0.2, "sine", true);
+    } else if (type === "notify") {
+      // 着信・通知が来たときの乾いた短い音（ノイズ＋短いクリック）
+      [0, 0.16].forEach((off, idx) => {
+        this.playNoiseBurst(now + off, 0.035, "bandpass", idx === 0 ? 1950 : 2350, 1100, 2.4, 0.24);
+        this.playNoiseBurst(now + off + 0.01, 0.045, "highpass", 2800, 1700, 1.8, 0.14);
+      });
+    } else if (type === "buzz") {
+      // 乾いた短い通知・着信音の連続
+      for (let i = 0; i < 4; i++) {
+        const t = now + i * 0.14;
+        this.playNoiseBurst(t, 0.032, "bandpass", 2150, 1150, 2.5, 0.24);
+        this.playNoiseBurst(t + 0.01, 0.035, "highpass", 3100, 1900, 1.9, 0.13);
+      }
+    } else if (type === "footsteps") {
+      [0, 0.42, 0.84].forEach((off, idx) => {
+        this.playNoiseBurst(now + off, 0.065, "bandpass", 1320 - idx * 50, 360, 2.1, 0.44, true);
+        this.playNoiseBurst(now + off, 0.11, "lowpass", 220, 58, 1.4, 0.34, true);
+      });
+    } else if (type === "footsteps_multi") {
+      [0, 0.15, 0.28, 0.42, 0.55, 0.7, 0.83].forEach((off, idx) => {
+        this.playNoiseBurst(now + off, 0.055, "bandpass", 1100 + (idx % 3) * 210, 340, 2.0, 0.35, true);
+        this.playNoiseBurst(now + off, 0.09, "lowpass", 190, 55, 1.3, 0.26, true);
+      });
+    } else if (type === "fluorescent") {
+      // 蛍光灯の放電ノイズと重たい空気のうなり
+      [0, 0.18, 0.42].forEach((off, idx) => {
+        const dur = idx === 1 ? 0.15 : 0.065;
+        this.playNoiseBurst(now + off, dur, "bandpass", 2900, 2100, 4.2, 0.24, true);
+        this.playNoiseBurst(now + off, dur + 0.04, "lowpass", 160, 68, 1.5, 0.18, true);
+      });
+    } else if (type === "key_turn") {
+      // 金属の擦れと噛み合いノイズ
+      [0, 0.048, 0.096].forEach((off, i) => {
+        this.playNoiseBurst(now + off, 0.032, "bandpass", 3400 + i * 280, 1900, 3.8, 0.28, true);
+      });
+      this.playNoiseBurst(now + 0.19, 0.05, "highpass", 3200, 1500, 2.6, 0.44, true);
+      this.playNoiseBurst(now + 0.21, 0.11, "lowpass", 380, 85, 1.6, 0.42, true);
+    } else if (type === "jumpscare") {
+      this.playImpactTone(now, 0.75, 140, 28, 0.52, "sawtooth", true);
+      this.playNoiseBurst(now, 0.68, "bandpass", 2600, 320, 1.4, 0.88, true);
+      this.playNoiseBurst(now, 0.75, "lowpass", 420, 45, 1.5, 0.75, true);
+    }
+  }
+};
+
+/* 探索ホットスポット定義 */
+const EXPLORE_SETS = {
+  park_shoot: {
+    guide: "気になる場所をタップして撮影しよう",
+    nextId: "after_park_shoot",
+    spots: [
+      {
+        id: "cat",
+        label: "ベンチの下の三毛猫",
+        x: 25, y: 59,
+        still: null,
+        se: "shutter",
+        speaker: "玖美",
+        text: "「……いつもの猫ちゃん。可愛いけれど、これじゃ昨日と変わらないわね」\n「ううん、やっぱり平凡すぎる……。こんなのアップしても誰も見てくれない」"
+      },
+      {
+        id: "pond",
+        label: "夕暮れの池と枯れ木",
+        x: 68, y: 50,
+        still: null,
+        se: "shutter",
+        speaker: "玖美",
+        text: "「少し不気味な影が伸びてるけど……ただの風景写真にしか見えないわね」\n「……だめ。全然足りない」"
+      },
+      {
+        id: "board",
+        label: "公園の隅の古びた掲示板",
+        x: 84, y: 45,
+        still: null,
+        se: "tap",
+        speaker: "",
+        text: "剥がれかけた町内会のポスターと、落書きされた注意書き。\n玖美「……はぁ。結局、今日も何も撮れなかった」"
+      }
+    ]
+  },
+  ruin_outside: {
+    guide: "背景の廃屋敷をタップして調べる",
+    nextId: "after_ruin_outside",
+    spots: [
+      {
+        id: "gate",
+        label: "錆びついた鉄門と看板",
+        x: 22, y: 62,
+        still: "photo_ruin_sign.jpg",
+        se: "shutter",
+        speaker: "玖美",
+        text: "「『立入禁止』……。入っちゃいけない場所。でも、だからこそ価値があるのよね」"
+      },
+      {
+        id: "window",
+        label: "1階の割れた窓ガラス",
+        x: 74, y: 52,
+        still: null,
+        se: "tap",
+        speaker: "",
+        text: "割れたガラスの奥は真っ暗で、中は見えない。けれど、微かに換気扇か何かが回るような低い気配がする……？\n玖美「……気のせいよね？ 廃屋敷なんだから、電気なんて通ってるはずがないもの」"
+      },
+      {
+        id: "door",
+        label: "半開きになった重厚な玄関扉",
+        x: 82, y: 63,
+        still: null,
+        se: "tap",
+        speaker: "",
+        text: "鍵は壊れており、扉は数センチほど内側に開いていた。\n玖美「……開いてる。少しだけ、中を撮ったらすぐに帰ろう」"
+      }
+    ]
+  },
+  ruin_hall: {
+    guide: "背景の気になる場所をタップして調べる",
+    nextId: "after_ruin_hall",
+    spots: [
+      {
+        id: "painting",
+        label: "壁に掛けられた傾いた絵画",
+        x: 24, y: 47,
+        still: "photo_ruin_painting.jpg",
+        se: "shutter",
+        speaker: "",
+        text: "顔の部分だけが黒く塗りつぶされた古い肖像画。\n玖美「うわっ、なにこれ……！ すごく不気味。これも撮っておこう」"
+      },
+      {
+        id: "drag",
+        label: "床に続く引きずり跡",
+        x: 50, y: 71,
+        still: "photo_ruin_drag.jpg",
+        se: "floor_creak",
+        speaker: "",
+        text: "分厚いホコリの上に、何か重いものを引きずったような新しい跡が廊下の奥へと続いている。\n玖美「……え？ ホコリが削れてる……。誰か、最近ここに入ったの？ まさか、肝試しの若者たち？」"
+      },
+      {
+        id: "end_door",
+        label: "廊下の突き当たり、半開きの重厚なドア",
+        x: 52, y: 54,
+        still: null,
+        se: "door",
+        speaker: "",
+        text: "ドアの隙間から、微かにオレンジ色のランタンのような光が漏れている。\nそして――鼻を突くような、鉄錆びと生ゴミが腐ったような異臭が漂ってきた。"
+      }
+    ]
+  },
+  photo_zoom: {
+    guide: "写真の気になる部分をタップして確認しよう",
+    nextId: "after_photo_zoom",
+    baseStill: "photo_murder_scene.jpg",
+    spots: [
+      {
+        id: "gap_reflection",
+        label: "ドアの隙間の脇・金属部分の反射",
+        x: 47, y: 52,
+        still: "photo_murder_scene.jpg",
+        zoomClass: "zoomed-gap",
+        se: null,
+        speaker: "",
+        text: "半開きのドアの金具と暗い隙間のわずかな反射に、カメラを構えて息を潜める私の顔と、着ていた服の柄がハッキリと写り込んでいた。\n玖美「うそ……っ！ 私の顔が、こんなにハッキリ写ってる……！？」"
+      },
+      {
+        id: "man",
+        label: "部屋の奥、黒いカッパの男（画面中央）",
+        x: 57, y: 31,
+        still: "photo_murder_scene.jpg",
+        zoomClass: "zoomed-man",
+        se: null,
+        speaker: "",
+        text: "背中を向けていたはずの男が、首だけを不自然な角度で捻り、暗いフードの奥から真っ直ぐレンズ（玖美）を睨みつけている目が写っていた。\n玖美「ひっ……！！ 見られてた……シャッターを切る前から、気づかれてた……！！」"
+      }
+    ]
+  },
+  entrance_night: {
+    guide: "玄関の気になる場所をタップして調べよう",
+    nextId: "after_entrance_night",
+    spots: [
+      {
+        id: "peephole",
+        label: "玄関ドアの覗き穴（ドアスコープ）",
+        x: 50, y: 38,
+        still: "1796907645963.jpg",
+        se: null,
+        speaker: "",
+        text: "恐る恐る覗き穴に目を近づけるが、レンズの向こう側が何か黒いもので塞がれているのか、真っ暗で何も見えない。\n玖美「……見えない。誰かが、外から指で塞いでるの……！？」"
+      },
+      {
+        id: "lock",
+        label: "玄関のサムターン",
+        x: 34, y: 64,
+        still: null,
+        se: "door",
+        speaker: "",
+        text: "震える手でサムターン（鍵）を確認する。鍵は閉まっているが、ドアノブが「ガチャリ…」と微かに外から回される音がした。\n玖美「いや……開けないで、来ないで……！！」"
+      },
+      {
+        id: "mail",
+        label: "玄関ドアの郵便受け",
+        x: 72, y: 58,
+        still: "1796907665142.jpg",
+        se: "door",
+        speaker: "",
+        text: "金属の蓋が閉じる音とともに、廊下を遠ざかる足音が消えていく。\n床に落ちていたのは、四つ折りにされた一枚のコピー用紙だった。"
+      }
+    ]
+  },
+  furuki_corridor: {
+    guide: "背景の気になる場所をタップして調べる",
+    nextId: "after_furuki_corridor",
+    spots: [
+      {
+        id: "meter",
+        label: "錆びついたメーターボックスと壁のシミ",
+        x: 26, y: 42,
+        still: null,
+        se: "fluorescent",
+        speaker: "",
+        text: "壁の至る所に、何かが染み出したような黒い跡が広がっている。\n玖美「……すごく古い建物。でも、どうしてだろう……なんだか、誰かにずっと見られているような気がする……」"
+      },
+      {
+        id: "vacant",
+        label: "廊下の奥の空き部屋（203号室の隣など）",
+        x: 50, y: 46,
+        still: null,
+        se: "floor_creak",
+        speaker: "",
+        text: "閉ざされたドアの向こうから、空気の重さだけがじっとりと伝わってくる。\n（ここはただのアパートじゃない……まるで、何かと何かを『くっつける』ための、大きな『入れ物』みたい……）"
+      },
+      {
+        id: "my_door",
+        label: "契約した自分の部屋の扉",
+        x: 20, y: 54,
+        still: null,
+        se: "door",
+        speaker: "",
+        text: "目の前の古びた鉄扉が、急に現実の質感を帯びて迫ってくる。\n一度この扉を開けたら、もう二度と元の世界へは戻れない――そんな不吉な予感が背筋を撫でた。"
+      }
+    ]
+  }
+};
+
+const SCENARIO = [
+  // 第1章：乾いた日常
+  {
+    chapter: "第1章：乾いた日常",
+    bg: "bg_living_day.jpg",
+    char: "kumi_normal.png",
+    still: null,
+    phone: null,
+    se: "clock",
+    speaker: "",
+    text: "時計の秒針の音だけが、やけに大きく響く朝のダイニング。"
+  },
+  {
+    bg: "bg_living_day.jpg",
+    char: "kumi_normal.png",
+    speaker: "",
+    text: "テーブルの向かい側では、夫の晶（あきら）が冷めたコーヒーを一口飲み、スマホの画面から一度も目を離さずに指を動かしている。"
+  },
+  { bg: "bg_living_day.jpg", char: "kumi_normal.png", speaker: "玖美", text: "「……ねぇ、晶。今日の晩ご飯なんだけど、何時ごろ帰ってくる？」" },
+  { bg: "bg_living_day.jpg", char: "kumi_normal.png", speaker: "晶", text: "「……いらない。遅くなるから」" },
+  { bg: "bg_living_day.jpg", char: "kumi_normal.png", speaker: "玖美", text: "「そう……。また、仕事？」" },
+  { bg: "bg_living_day.jpg", char: "kumi_normal.png", speaker: "晶", text: "「ああ。先に寝てていいから」" },
+  {
+    bg: "bg_living_day.jpg",
+    char: "kumi_normal.png",
+    se: "door",
+    speaker: "",
+    text: "晶はそれだけ言うと、スマホを伏せて立ち上がり、顔も見ずにリビングを出て行った。"
+  },
+  {
+    bg: "bg_living_day.jpg",
+    char: "kumi_normal.png",
+    speaker: "",
+    text: "……最近、ずっとこう。\n帰りはいつも深夜過ぎ。休日も「付き合いだ」「急な打ち合わせだ」と言って出かけていく。"
+  },
+  {
+    bg: "bg_living_day.jpg",
+    char: "kumi_normal.png",
+    speaker: "",
+    text: "テーブルの上に無造作に置かれたままの、ジャケットからは甘い香水の匂いが漂ってくる。\n結婚して十数年、いつの間にかこの家は、ただ二人がすれ違うだけの冷たい場所になってしまった。"
+  },
+  { bg: "bg_living_day.jpg", char: "kumi_normal.png", speaker: "玖美", text: "「……はぁ。静かすぎる……」" },
+  {
+    bg: "bg_living_day.jpg",
+    char: "kumi_anxious.png",
+    speaker: "",
+    text: "誰とも話さない一日。誰にも必要とされていない感覚。\nパート先のスーパーでも「東坡さん、これお願い」と事務的に呼ばれるだけ。"
+  },
+  {
+    bg: "bg_living_day.jpg",
+    char: "kumi_anxious.png",
+    speaker: "",
+    text: "私という人間がここに生きている意味を、誰かに確かめてほしい――。\nそんな私の、唯一の救いが「SNS」だった。"
+  },
+  {
+    bg: "bg_living_day.jpg",
+    char: null,
+    se: "phone_tap",
+    still: "sns_ch1_profile.jpg",
+    phone: {
+      headerLeft: "SNS プロフィール",
+      headerRight: "桜の花びら",
+      body: "40代主婦／お散歩カメラで日常の風景や可愛い動物を撮っています📷✨",
+      stats: "タイムライン表示中"
+    },
+    speaker: "",
+    text: "テーブルの上のスマホを手に取り、自分のアカウントを開く。\nアイコンは、近所の公園で撮った桜の花びら。"
+  },
+  {
+    bg: "bg_living_day.jpg",
+    char: null,
+    still: null,
+    phone: null,
+    speaker: "",
+    text: "カメラを持って外を歩き、綺麗な夕焼けや野良猫の寝顔をファインダーに収める時間だけは、嫌な現実を忘れられた。"
+  },
+  {
+    bg: "bg_living_day.jpg",
+    char: null,
+    still: null,
+    phone: null,
+    speaker: "",
+    text: "写真を投稿して、「素敵ですね」「癒やされます」とコメントがつくたび、胸の奥がじんわりと温かくなったのに――。"
+  },
+  {
+    bg: "bg_living_day.jpg",
+    char: null,
+    still: "1796804158769.jpg",
+    phone: {
+      headerLeft: "最新の投稿",
+      headerRight: "半日以上経過",
+      body: "『昨日の夕方、川沿いで見つけた三毛猫ちゃん。気持ちよさそうに日向ぼっこしてました🐈☀️ #猫好きさんと繋がりたい #ファインダー越しの私の世界』",
+      stats: "【イイね：7 ／ リポスト：0 ／ 表示数：64】",
+      alert: false
+    },
+    speaker: "",
+    text: "最新の投稿画面には、昨日撮った三毛猫の写真が表示されている。"
+  },
+  {
+    bg: "bg_living_day.jpg",
+    char: null,
+    still: "1796804158769.jpg",
+    phone: {
+      headerLeft: "最新の投稿",
+      headerRight: "更新済み",
+      body: "『昨日の夕方、川沿いで見つけた三毛猫ちゃん。気持ちよさそうに日向ぼっこしてました🐈☀️ #猫好きさんと繋がりたい #ファインダー越しの私の世界』",
+      stats: "【イイね：7 ／ リポスト：0 ／ 表示数：64】",
+      alert: false
+    },
+    speaker: "玖美",
+    text: "「……また、一桁……」"
+  },
+  {
+    bg: "bg_living_day.jpg",
+    char: null,
+    still: null,
+    phone: null,
+    speaker: "",
+    text: "昨日投稿してから、もう半日以上経っているのに、表示数はたったの64。イイねは7つだけ。\n画面を下にスワイプして更新してみるけれど、数字はピクリとも動かない。"
+  },
+  {
+    bg: "bg_living_day.jpg",
+    char: null,
+    still: "1796803804610.jpg",
+    phone: {
+      headerLeft: "おすすめタイムライン",
+      headerRight: "急上昇",
+      body: "『【閲覧注意】深夜の廃病院に一人で潜入した結果ｗｗｗ』\n『駅前の騒動、ヤバすぎて動画撮った』",
+      stats: "12.4万イイね／表示数 380万　・　4.8万イイね／表示数 150万",
+      alert: true
+    },
+    speaker: "",
+    text: "おすすめタイムラインには、刺激的な投稿と桁違いの数字が並んでいた。"
+  },
+  {
+    bg: "bg_living_day.jpg",
+    char: null,
+    still: "1796803804610.jpg",
+    phone: null,
+    speaker: "玖美",
+    text: "「……なんなの、これ。ブレブレの汚い写真ばっかりなのに、何百万回も見られてる……！」"
+  },
+  {
+    bg: "bg_living_day.jpg",
+    char: null,
+    still: null,
+    speaker: "",
+    text: "画面の中の数字が、私を嘲笑っているように見えた。\n綺麗な花も、可愛い猫も、今の時代は誰も立ち止まって見てくれない。"
+  },
+  {
+    bg: "bg_living_day.jpg",
+    char: null,
+    still: null,
+    speaker: "",
+    text: "みんなが求めているのは、もっと刺激的で、衝撃的で、目を背けられなくなるような「何か」――。"
+  },
+  {
+    bg: "bg_living_day.jpg",
+    char: "kumi_anxious.png",
+    charDim: true,
+    speaker: "玖美",
+    text: "「……私だって。私だって、もっとたくさんの人に見てほしいのに……！」"
+  },
+  {
+    bg: "bg_living_day.jpg",
+    char: "kumi_anxious.png",
+    charDim: true,
+    still: "photo_camera_strap.jpg",
+    speaker: "",
+    text: "胸の奥が、じりじりと乾いていく。\n誰かに見られたい。認められたい。「すごいね」って、何千人、何万人もの人に私を見てほしい。私だけをミテほしい。"
+  },
+  {
+    bg: "bg_living_day.jpg",
+    char: "kumi_anxious.png",
+    charDim: true,
+    still: "photo_camera_strap.jpg",
+    speaker: "",
+    text: "私は無意識のうちに、棚の奥にしまっていたデジタルカメラのストラップを強く握りしめていた。"
+  },
+  {
+    bg: "bg_living_day.jpg",
+    char: "kumi_anxious.png",
+    charDim: false,
+    still: null,
+    se: "door",
+    speaker: "玖美",
+    text: "「……出かけてこよう。今日こそ、みんながアッと驚くような一枚を撮らなきゃ」"
+  },
+  {
+    bg: "bg_living_day.jpg",
+    char: "kumi_anxious.png",
+    charDim: false,
+    still: null,
+    speaker: "",
+    text: "カメラを首に下げ、私は午後の街へと歩き出した。\nこの小さな「承認欲求」が、自分の人生を底なしの闇へ引きずり込むことなど、まだ知らずに――。\n\n【第1章：乾いた日常 ―― 完】"
+  },
+
+  // 第2章：噂の廃屋敷へ
+  {
+    chapter: "第2章：噂の廃屋敷へ",
+    bg: "bg_park.jpg",
+    char: null,
+    se: "park_kids",
+    speaker: "",
+    text: "午後4時過ぎ。西日が傾き始めた近所の公園。\nカメラを構えた私は、いつもより険しい目つきで周囲を見回していた。"
+  },
+  {
+    bg: "bg_park.jpg",
+    char: null,
+    speaker: "",
+    text: "いつもの花壇、いつものベンチ、いつもの野良猫……。\nこんなありふれた写真じゃダメ。昨日と同じ、一桁のイイねで終わってしまう！。"
+  },
+  {
+    bg: "bg_park.jpg",
+    char: null,
+    speaker: "",
+    text: "もっとインパクトを。誰もが指を止め、画面を拡大したくなるような何かを撮らなきゃ！。"
+  },
+  { type: "explore", setKey: "park_shoot" },
+  {
+    id: "after_park_shoot",
+    chapter: "第2章：噂の廃屋敷へ",
+    bg: "bg_park.jpg",
+    char: null,
+    still: null,
+    se: "notify",
+    speaker: "",
+    text: "夕闇が迫り、冷たい風が吹き始める。\n諦めて帰ろうと歩き出した私は、ふと足を止め、ポケットからスマホを取り出した。"
+  },
+  {
+    bg: "bg_park.jpg",
+    char: null,
+    speaker: "",
+    text: "このまま手ぶらで帰って、またあの冷たい部屋で一人きりになるの？\n明日の朝も、誰にも見られないアカウントの「表示数 50」という数字を見て惨めになるの……？"
+  },
+  {
+    bg: "bg_park.jpg",
+    char: null,
+    speaker: "",
+    text: "――嫌。絶対に嫌！。\n\n無意識にSNSの検索欄をタップした時、数日前にトレンドで見かけた不気味な投稿が脳裏に蘇った。"
+  },
+  {
+    bg: "bg_park.jpg",
+    char: null,
+    still: "sns_ch2_rumor.jpg",
+    phone: {
+      headerLeft: "過去のSNSトレンド投稿",
+      headerRight: "#心霊スポット #廃墟探索",
+      body: "『【拡散希望】〇〇町の山際にある古い洋館風の廃屋敷、マジでヤバいらしい。夜になると2階の窓で赤い光が揺れるとか、人の気配がするとか……。誰か勇気ある人、写真撮ってきてくれない？ｗ』",
+      stats: "噂の廃屋敷情報",
+      alert: true
+    },
+    speaker: "",
+    text: "スマホ画面に過去のSNS投稿が浮かび上がる。"
+  },
+  {
+    bg: "bg_park.jpg",
+    char: null,
+    still: "sns_ch2_rumor.jpg",
+    phone: {
+      headerLeft: "過去のSNSトレンド投稿",
+      headerRight: "#心霊スポット #廃墟探索",
+      body: "『【拡散希望】〇〇町の山際にある古い洋館風の廃屋敷、マジでヤバいらしい。夜になると2階の窓で赤い光が揺れるとか、人の気配がするとか……。誰か勇気ある人、写真撮ってきてくれない？ｗ』",
+      stats: "噂の廃屋敷情報",
+      alert: true
+    },
+    speaker: "玖美",
+    text: "「……ここ、ここから歩いて20分くらいの場所じゃない……？」"
+  },
+  {
+    bg: "bg_park.jpg",
+    char: null,
+    still: null,
+    phone: null,
+    speaker: "",
+    text: "心霊スポットの廃屋敷。\nもし、そこで何か不気味な写真が撮れたら――。\n「一人で廃屋敷に潜入した主婦」「ガチの心霊写真が撮れた」って話題になれば、表示数は何万、何十万と跳ね上がるかもしれない！"
+  },
+  {
+    bg: "bg_park.jpg",
+    char: null,
+    speaker: "玖美",
+    text: "「……行こう。ちょっと外観や中を撮るだけなら、大丈夫よね……？」"
+  },
+  {
+    bg: "bg_park.jpg",
+    char: null,
+    speaker: "",
+    text: "震える指でスマホを握りしめ、私は自宅とは逆方向――薄暗い山際の道へと足を踏み出した。"
+  },
+  {
+    bg: "bg_ruin_outside.jpg",
+    char: null,
+    se: "crow",
+    speaker: "",
+    text: "街灯も途絶えた細い坂道を登りきると、木々の奥にそれは建っていた。\nツタが壁一面に絡みつき、黒ずんだ屋根が不気味にそびえ立つ古い洋館風の廃屋敷。"
+  },
+  {
+    bg: "bg_ruin_outside.jpg",
+    char: null,
+    speaker: "",
+    text: "辺りは真っ暗で、虫の声すら聞こえない異様な静けさに包まれている。"
+  },
+  { bg: "bg_ruin_outside.jpg", char: null, speaker: "玖美", text: "「……うっ、すごい空気……。本当に出てきそう……」" },
+  {
+    bg: "bg_ruin_outside.jpg",
+    char: null,
+    speaker: "",
+    text: "怖い。足がすくむ。今すぐ引き返した方がいいに決まってる。\n――なのに、心のどこかがゾクゾクと沸き立っていた。\n『この写真を撮ったら、みんなが私を見る』。その衝動が、恐怖を押し潰していく。"
+  },
+  { type: "explore", setKey: "ruin_outside" },
+  {
+    id: "after_ruin_outside",
+    chapter: "第2章：噂の廃屋敷へ",
+    bg: "bg_ruin_outside.jpg",
+    char: null,
+    still: null,
+    se: "door",
+    speaker: "",
+    text: "スマホのライトとカメラの液晶だけを頼りに、私は暗い屋敷の中へと足を踏み入れた。\n\n【第2章：噂の廃屋敷へ ―― 完】"
+  },
+
+  // 第3章：撮ってはいけない写真
+  {
+    chapter: "第3章：撮ってはいけない写真",
+    bg: "bg_ruin_hall.jpg",
+    char: null,
+    se: "floor_creak",
+    speaker: "",
+    text: "玄関を抜けると、カビと湿気を含んだ冷気が肺に流れ込む。スマホの光が照らすのは、壁紙の剥がれた長い廊下と、並ぶ古びた扉。"
+  },
+  {
+    bg: "bg_ruin_hall.jpg",
+    char: null,
+    speaker: "玖美",
+    text: "「……うっ、すごいホコリ……。やっぱり誰も住んでない廃墟よね」"
+  },
+  {
+    bg: "bg_ruin_hall.jpg",
+    char: null,
+    speaker: "",
+    text: "心臓がバクバクと耳元で鳴っている。\nでも、カメラの液晶画面を通して見る荒れ果てた廊下は、息を呑むほど不気味で迫力があった。\n『これなら絶対に伸びる……！』。恐怖よりも、バズへの期待が指先を動かしていく。"
+  },
+  { type: "explore", setKey: "ruin_hall" },
+  {
+    id: "after_ruin_hall",
+    chapter: "第3章：撮ってはいけない写真",
+    bg: "bg_ruin_hall.jpg",
+    char: null,
+    still: null,
+    se: "dull_cut",
+    speaker: "玖美",
+    text: "「……なに、この匂い……？ それに、この音……」"
+  },
+  {
+    bg: "bg_ruin_hall.jpg",
+    char: null,
+    se: "door",
+    speaker: "",
+    text: "幽霊じゃない。部屋の奥から、硬い物を無理やり断ち切るような生々しい音が聞こえる。\n足がすくんで動けない。息を殺し、震える手で壁に手をつきながら、私は半開きのドアの隙間をそっと覗き込んだ――。"
+  },
+  {
+    bg: "bg_ruin_hall.jpg",
+    char: null,
+    darkBox: true,
+    speaker: "玖美",
+    text: "「――っ……！！」"
+  },
+  {
+    bg: "bg_ruin_hall.jpg",
+    char: null,
+    darkBox: false,
+    speaker: "",
+    text: "声が出なかった。喉の奥が凍りついた。\n部屋の床に広げられた青いビニールシート。薄暗いランタンの明かりの下で、黒いレインコートのようなものを着た大柄な男が、しゃがみ込んで何かを振り下ろしていた。"
+  },
+  {
+    bg: "bg_ruin_hall.jpg",
+    char: null,
+    darkBox: false,
+    speaker: "",
+    text: "シートの上に転がっているのは――白い腕、そして、力なく横を向いた人間の頭……。\n\n（殺、人……！？ 遺体を、解体してる……！？）"
+  },
+  {
+    bg: "bg_ruin_hall.jpg",
+    char: null,
+    shake: true,
+    speaker: "",
+    text: "逃げなきゃ。今すぐ音を立てずに戻って、警察に通報しなきゃ。\n頭では分かっているのに、足が動かない。"
+  },
+  {
+    bg: "bg_ruin_hall.jpg",
+    char: null,
+    shake: true,
+    speaker: "",
+    text: "――それどころか、凍りついた脳裏の奥で、別の声が生々しく囁き始めた。\n\n『――撮れ！』\n『これを撮ったら、どうなる？』\n「心霊写真じゃない、本物の殺人現場だ。SNSに載せれば日本中が注目し、何千万回も表示されるぞ――！」"
+  },
+  {
+    bg: "bg_ruin_hall.jpg",
+    char: null,
+    speaker: "玖美",
+    text: "「あ……あぁ……っ……」"
+  },
+  {
+    bg: "bg_ruin_hall.jpg",
+    char: null,
+    speaker: "",
+    text: "ダメなのに。いけないのに。\n私の指は勝手にカメラの電源を入れ、ドアの隙間からレンズを突き出していた。\n画面の枠内に収まる、ビニールシートと、包丁のような刃物を握る男の背中。"
+  },
+  {
+    bg: "bg_ruin_hall.jpg",
+    char: null,
+    still: "photo_murder_scene.jpg",
+    se: "shutter",
+    flash: true,
+    speaker: "玖美",
+    text: "「（……撮らなきゃ……！）」"
+  },
+  { bg: "bg_ruin_hall.jpg", char: null, still: null, speaker: "玖美", text: "「――ッ！！」" },
+  {
+    bg: "bg_ruin_hall.jpg",
+    char: null,
+    speaker: "",
+    text: "しまった。マナーモードにするのを忘れてた。\n静まり返った廃屋敷に、シャッター音が残酷なほど大きく響き渡った。"
+  },
+  {
+    bg: "bg_ruin_hall.jpg",
+    char: null,
+    speaker: "",
+    text: "ドアの向こうで、男の手がピタリと止まる。\nビニールシートが擦れる音。男がゆっくりと、こちらに向かって首を捻る気配――。"
+  },
+  { bg: "bg_ruin_hall.jpg", char: null, speaker: "男", text: "「…………誰だ」" },
+  {
+    bg: "bg_ruin_hall.jpg",
+    char: null,
+    se: "door",
+    shake: true,
+    speaker: "玖美",
+    text: "「ひっ――！！」"
+  },
+  {
+    bg: "bg_ruin_hall.jpg",
+    char: null,
+    se: "door",
+    shake: true,
+    speaker: "",
+    text: "私はカメラを胸に抱え込むと、悲鳴を噛み殺して暗い廊下を全力で駆け出した。\n背後のドアが勢いよく開く音と、重い足音が追ってくる気配に怯えながら、転がるように廃屋敷を飛び出し、夜の闇の中を必死で逃げ帰った――。\n\n【第3章：撮ってはいけない写真 ―― 完】"
+  },
+
+  // 第4章：狂気のバズと違和感
+  {
+    chapter: "第4章：狂気のバズと違和感",
+    bg: "bg_living_night.jpg",
+    char: null,
+    se: "distant_car",
+    speaker: "",
+    text: "玄関に駆け込み、チェーンロックまで厳重に閉めて、暗いリビングの床にへたり込んだ。\n心臓が肋骨を突き破りそうなほど激しく打ち鳴らす。"
+  },
+  {
+    bg: "bg_living_night.jpg",
+    char: null,
+    speaker: "玖美",
+    text: "「はぁっ……はぁっ……！ 追って、きてないよね……？」"
+  },
+  {
+    bg: "bg_living_night.jpg",
+    char: null,
+    speaker: "",
+    text: "テーブルの上に置いたデジタルカメラとスマホを見つめる。\n恐ろしいものを見た。今すぐ110番へ通報しなければ。"
+  },
+  {
+    bg: "bg_living_night.jpg",
+    char: null,
+    speaker: "",
+    text: "そう頭では分かっているのに、指先は通話アプリではなく、カメラからスマホへ転送された「あの写真」を開いていた。"
+  },
+  {
+    bg: "bg_living_night.jpg",
+    char: null,
+    speaker: "",
+    text: "……すごい……。本当に、撮れてしまった……\n\n画面に映る、薄暗い廃屋敷のドアの隙間。青いビニールシートと、黒いカッパの男。\nこれ以上ない、圧倒的で生々しい「本物」の衝撃。"
+  },
+  {
+    bg: "bg_living_night.jpg",
+    char: null,
+    speaker: "",
+    text: "これを載せたら……一体どれだけの人が、私を見るんだろう……？\n\n理性の最後の糸が、音もなくぷつりと切れた。"
+  },
+  {
+    bg: "bg_living_night.jpg",
+    char: null,
+    speaker: "",
+    text: "私は震える指でSNSの投稿画面を開き、震えながら短い文面を打ち込んだ。\n\n『【閲覧注意】噂の廃屋敷に行ったら、とんでもない現場に遭遇してしまいました……手が震えてます #心霊スポット #拡散希望』\n\nそして――迷うことなく「投稿」ボタンを押した。"
+  },
+  {
+    bg: "bg_living_night.jpg",
+    char: null,
+    se: "buzz",
+    still: "sns_ch4_buzz.jpg",
+    phone: {
+      headerLeft: "SNS 通知・リアルタイム",
+      headerRight: "拡散中",
+      body: "『え、これガチの事件じゃないの！？』『警察に通報した方がいいって！』『ヤバすぎる、震えた』『投稿者さん無事でよかったね…！』",
+      stats: "【イイね：150 → 4,800 → 32,000 → 148,000】\n【表示数：2,400 → 85,000 → 920,000 → 3,400,000】",
+      alert: true
+    },
+    speaker: "",
+    text: "通知が鳴り止まず、画面の数字が狂ったように跳ね上がっていく。"
+  },
+  { bg: "bg_living_night.jpg", char: null, still: "sns_ch4_buzz.jpg", phone: null, speaker: "玖美", text: "「あ……あはっ……！ すごい、止まらない……！！」" },
+  {
+    bg: "bg_living_night.jpg",
+    char: null,
+    still: null,
+    speaker: "玖美",
+    text: "「見てる……みんなが、私をミテる！ 300万人以上の人が、私の撮った写真に釘付けになってる……！」"
+  },
+  {
+    bg: "bg_living_night.jpg",
+    char: null,
+    speaker: "",
+    text: "もう、透明人間なんかじゃない。晶に無視されても、誰とも話さなくても、私にはこれだけの人がいる……！\n\n頬を上気させ、喉の奥から漏れるような笑い声を上げる。\n恐怖など、とっくに麻痺していた。"
+  },
+  {
+    bg: "bg_living_night.jpg",
+    char: null,
+    se: "notify",
+    still: "sns_ch4_comments.jpg",
+    phone: {
+      headerLeft: "コメント欄",
+      headerRight: "急上昇",
+      body: "『ちょっと待って、これ拡大して見てみろ』\n『ドアの隙間の反射……これ投稿者の顔じゃないか？』\n『いや、それより奥の男。こっち見てないか？？』",
+      stats: "拡大調査へ",
+      alert: true
+    },
+    speaker: "",
+    text: "コメント欄の不穏な書き込みが次々と目に飛び込んでくる。"
+  },
+  {
+    bg: "bg_living_night.jpg",
+    char: null,
+    still: "sns_ch4_comments.jpg",
+    phone: null,
+    speaker: "玖美",
+    text: "「……え？ 反射……？ こっちを、見てる……？」"
+  },
+  {
+    bg: "bg_living_night.jpg",
+    char: null,
+    still: "sns_ch4_comments.jpg",
+    phone: null,
+    speaker: "",
+    text: "背筋に冷たい氷を押し当てられたような感覚が走った。\n震える手で、自分が投稿した写真を画面いっぱいに拡大した。"
+  },
+  { type: "explore", setKey: "photo_zoom" },
+  {
+    id: "after_photo_zoom",
+    chapter: "第4章：狂気のバズと違和感",
+    bg: "bg_living_night.jpg",
+    char: null,
+    still: "photo_threat_dm.jpg",
+    se: "notify",
+    shake: true,
+    speaker: "",
+    text: "スマホを落としそうになりながら、真っ青な顔で後ずさる。\nその時、画面の上部に一通のダイレクトメッセージ（DM）の通知が浮かび上がった。\nアイコンも名前もない、作られたばかりの初期アカウントからのメッセージ。"
+  },
+  {
+    bg: "bg_living_night.jpg",
+    char: null,
+    still: "photo_threat_dm.jpg",
+    phone: {
+      headerLeft: "ダイレクトメッセージ",
+      headerRight: "差出人不明",
+      body: "『見つけたよ。すごく綺麗に撮れてるね』\n『顔もよく見えた。次は、君を獲りにいくから』",
+      stats: "未読メッセージ",
+      alert: true
+    },
+    speaker: "",
+    text: "画面越しに冷たい視線が突き刺さった。\n\n【第4章：狂気のバズと違和感 ―― 完】"
+  },
+
+  // 第5章：忍び寄る足音と崩壊
+  {
+    chapter: "第5章：忍び寄る足音と崩壊",
+    bg: "bg_living_night.jpg",
+    char: null,
+    still: null,
+    phone: null,
+    se: "clock",
+    speaker: "",
+    text: "あれから二日。\nテレビのニュースやネットのまとめサイトでは、「〇〇町の廃屋敷から身元不明の遺体の一部が発見された」と大々的に報じられていた。"
+  },
+  {
+    bg: "bg_living_night.jpg",
+    char: null,
+    still: null,
+    phone: null,
+    speaker: "",
+    text: "警察の捜査は始まったものの、犯人の男は現場から完全に姿を消し、いまだに捕まっていない。"
+  },
+  {
+    bg: "bg_living_night.jpg",
+    char: null,
+    still: "1796818814694.jpg",
+    se: "footsteps_multi",
+    phone: {
+      headerLeft: "通知・特定騒ぎ",
+      headerRight: "鳴り止まない着信・通知",
+      body: "『撮影者のアカウント特定したぞｗｗｗ』\n『住所この辺じゃない？』『警察に事情聴取されたの？』",
+      stats: "視線が刃物のように突き刺さる",
+      alert: true
+    },
+    speaker: "",
+    text: "鳴り止まない通知と特定騒ぎの書き込みが、画面を埋め尽くしていく。"
+  },
+  {
+    bg: "bg_living_night.jpg",
+    char: null,
+    still: null,
+    phone: null,
+    speaker: "玖美",
+    text: "「やめて……もう見ないで、見ないでよ……！」"
+  },
+  {
+    bg: "bg_living_night.jpg",
+    char: null,
+    speaker: "",
+    text: "あれほど欲しかったはずの視線が、今は全部、私を追い詰める刃物みたい……！\n\n部屋のカーテンをすべて閉め切り、明かりも消して息を潜める。"
+  },
+  {
+    bg: "bg_living_night.jpg",
+    char: null,
+    se: "footsteps",
+    speaker: "",
+    text: "その時――玄関のドアの向こうから、ゆっくりと廊下を歩く重い足音が聞こえてきた。\n足音が、東坡家の玄関の前で止まる。"
+  },
+  { bg: "bg_living_night.jpg", char: null, speaker: "玖美", text: "「ひっ……！ 誰……！？」" },
+  { type: "explore", setKey: "entrance_night" },
+  {
+    id: "after_entrance_night",
+    chapter: "第5章：忍び寄る足音と崩壊",
+    bg: "bg_entrance_night.jpg",
+    char: null,
+    still: "1796907676061.jpg",
+    shake: true,
+    speaker: "",
+    text: "震える指で紙を広げた瞬間、喉の奥から悲鳴が漏れた。\nそこに印刷されていたのは――あの日、自分がSNSにアップした廃屋敷の写真。"
+  },
+  {
+    bg: "bg_entrance_night.jpg",
+    char: null,
+    still: "1796907676061.jpg",
+    shake: true,
+    speaker: "",
+    text: "しかも、ガラスに映った私の顔だけが、赤いマジックで何度も塗りつぶされていた。。"
+  },
+  {
+    bg: "bg_entrance_night.jpg",
+    char: null,
+    still: null,
+    speaker: "玖美",
+    text: "「あ、あぁぁぁっ……！！ 家まで、突き止められた……！！」"
+  },
+  {
+    bg: "bg_entrance_night.jpg",
+    char: null,
+    still: null,
+    speaker: "",
+    text: "警察に通報すべきか……でも、廃屋への不法侵入や無断撮影、SNSへの晒し行為が露見すれば、世間から激しく非難される……！"
+  },
+  {
+    bg: "bg_entrance_night.jpg",
+    char: null,
+    still: null,
+    speaker: "",
+    text: "恐怖とパニックで判断力を失い、助けも呼べず、暗闇で震えるしかなかった。"
+  },
+  {
+    bg: "bg_living_day.jpg",
+    char: null,
+    still: "1796818848162.jpg",
+    se: "door",
+    shake: true,
+    speaker: "",
+    text: "翌朝。数日ぶりに帰宅した夫の晶は、スマホの画面を握りしめ、血相を変えてリビングに怒鳴り込んできた。"
+  },
+  { bg: "bg_living_day.jpg", char: null, still: "1796818848162.jpg", speaker: "晶", text: "「おい、玖美！！ お前、一体どういうつもりだ！！」" },
+  { bg: "bg_living_day.jpg", char: null, still: "1796818848162.jpg", speaker: "玖美", text: "「あ、晶……っ！ 違うの、あれは、ただ……」" },
+  { bg: "bg_living_day.jpg", char: null, still: "1796818848162.jpg", speaker: "晶", text: "「会社にまで『お前の奥さんが殺人現場を撮ってバズってるヤバい奴だ』って噂が回ってるんだぞ！ 恥ずかしくて顔向けできない！ 頭がおかしくなったのか！？」" },
+  { bg: "bg_living_day.jpg", char: null, still: "1796818848162.jpg", speaker: "玖美", text: "「ごめんなさい、ごめんなさい……！ でも、誰かが家の前に来て、私、狙われてるの……助けて、晶……！」" },
+  { bg: "bg_living_day.jpg", char: null, still: "1796818848162.jpg", speaker: "晶", text: "「知るか！ 自分で撒いた種だろうが！ もうお前とは一緒にいられない。離婚届はあとで送るから、この家からもさっさと出ていけ！」" },
+  {
+    bg: "bg_living_day.jpg",
+    char: null,
+    still: null,
+    se: "door",
+    speaker: "玖美",
+    text: "「……あ……あぁ……」"
+  },
+  {
+    bg: "1796816907036.jpg",
+    char: null,
+    se: "footsteps",
+    speaker: "",
+    text: "夫に見捨てられ、ネットに住所を晒され、何より未逮捕の殺人鬼がいつでもこの家のドアを開けて「獲り」に来るかもしれない。"
+  },
+  {
+    bg: "1796816907036.jpg",
+    char: null,
+    se: "footsteps",
+    speaker: "",
+    text: "（ここには、もういられない……どこかに隠れなきゃ。誰にも見つからない、どこかの部屋に……）"
+  },
+  {
+    bg: "1796816907036.jpg",
+    char: null,
+    se: "footsteps",
+    speaker: "",
+    text: "虚ろな目で、わずかな荷物と手放せないスマホをボストンバッグに詰め、逃げるように家を飛び出した。\n壊れた心の奥底で、消えぬ承認欲求が不気味な熱を帯びてくすぶり続けていた。\n\n【第5章：忍び寄る足音と崩壊 ―― 完】"
+  },
+
+  // 最終章（第6章）：入れ物への入居
+  {
+    chapter: "最終章（第6章）：入れ物への入居",
+    bg: "1796818858423.jpg",
+    char: null,
+    se: "crow",
+    speaker: "",
+    text: "あの綺麗なマンションを飛び出してから、数日。\n保証人不要、即日入居可能、誰にも干渉されない古い物件を探し続けた私は、ボストンバッグ一つを抱えて寂れた路地裏に立っていた。"
+  },
+  {
+    bg: "1796818858423.jpg",
+    char: null,
+    speaker: "",
+    text: "目の前にそびえているのは、ツタと錆に覆われた古びた木造二階建てアパート。\n入り口の剥がれかけたプレートには、かすれた文字でこう書かれていた。\n\n『コーポ古木』"
+  },
+  {
+    bg: "1796818858423.jpg",
+    char: null,
+    speaker: "玖美",
+    text: "「……ここなら、誰にも見つからないよね……？ ネットの連中にも、あの男にも……」"
+  },
+  {
+    bg: "1796818858423.jpg",
+    char: null,
+    speaker: "",
+    text: "（それに……部屋に閉じこもって、また新しい写真を撮ればいい。ここならきっと、誰も見たことがないような「すごい写真」が撮れるはず……）\n\n恐怖に怯えつつも、口元だけ歪ませて笑う危うい表情。\n承認欲求という名の毒に完全に侵された私の目は、もうまともな光を失っていた。"
+  },
+  {
+    bg: "1796817135047.jpg",
+    char: null,
+    se: "fluorescent",
+    speaker: "",
+    text: "薄暗い外階段を上がり、二階の廊下へと足を踏み入れる。\n昼間だというのに、建物全体がひんやりとした湿気と、言葉にできない異様な圧迫感に包まれている。"
+  },
+  { type: "explore", setKey: "furuki_corridor" },
+  {
+    id: "after_furuki_corridor",
+    chapter: "最終章（第6章）：入れ物への入居",
+    bg: "1796817135047.jpg",
+    char: null,
+    still: null,
+    se: "footsteps",
+    speaker: "",
+    text: "扉の前で立ち尽くす私の背後から、音もなく誰かが近づいてくる気配がした。"
+  },
+  { bg: "1796817135047.jpg", char: null, speaker: "？？？", text: "「……お待ちしておりましたよ。東坡玖美さん」" },
+  {
+    bg: "1796817135047.jpg",
+    char: null,
+    still: "photo_kurokawa.jpg",
+    speaker: "玖美",
+    text: "「っ――！ だ、誰……！？」"
+  },
+  {
+    bg: "1796817135047.jpg",
+    char: null,
+    still: "photo_kurokawa.jpg",
+    speaker: "",
+    text: "振り返った先に立っていたのは、薄暗い廊下に溶け込むような落ち着いた佇まいの男だった。"
+  },
+  { bg: "1796817135047.jpg", char: null, still: "photo_kurokawa.jpg", speaker: "黒川宗佑", text: "「申し遅れました。この『コーポ古木』の管理をしております、黒川宗佑と申します」" },
+  { bg: "1796817135047.jpg", char: null, still: "photo_kurokawa.jpg", speaker: "玖美", text: "「あ……大家さん、ですか……？ 驚かせないでください……」" },
+  { bg: "1796817135047.jpg", char: null, still: "photo_kurokawa.jpg", speaker: "黒川宗佑", text: "「ええ。……随分お疲れですね。誰かに認められたいと願うあまり、見てはいけないものまで覗いてしまったのですね。」" },
+  { bg: "1796817135047.jpg", char: null, still: "photo_kurokawa.jpg", speaker: "玖美", text: "「え……っ！？ どうして、それを……！？」" },
+  {
+    bg: "1796817135047.jpg",
+    char: null,
+    still: "photo_kurokawa.jpg",
+    speaker: "",
+    text: "黒川は質問に答えず、承認欲求に狂い闇を纏った私の顔を、冷ややかで全てを見透かすような瞳で見つめた。"
+  },
+  { bg: "1796817135047.jpg", char: null, still: "photo_kurokawa.jpg", speaker: "黒川宗佑", text: "「ご安心を。ここは行き場を失ったものと、棲みつく『何か』が溶け合う大切な入れ物ですから。……さあ、どうぞ」" },
+  {
+    bg: "1796817135047.jpg",
+    char: null,
+    still: "1796819953678.jpg",
+    se: "key_turn",
+    speaker: "",
+    text: "差し出された古びた鍵を、私は吸い寄せられるように受け取った。\n指先に触れた鉄の鍵は、氷のように冷たかった。"
+  },
+  { bg: "1796817135047.jpg", char: null, still: "1796819953678.jpg", speaker: "黒川宗佑", text: "「どうか、末永くお過ごしください。――ここでは、いつまでも『誰か』が貴方をミテいますよ」" },
+  { bg: "1796817135047.jpg", char: null, still: "1796819953678.jpg", speaker: "玖美", text: "「……あ……あは、は……。ミテる……ずっと、私を……私だけを…ミテる…」" },
+  {
+    bg: "1796817135047.jpg",
+    char: null,
+    still: "1796904398956.jpg",
+    se: "key_turn",
+    speaker: "",
+    text: "鍵を受け取り、契約した部屋のドアノブに手をかけた。\n私の影が、暗い部屋の奥へとゆっくり吸い込まれた。"
+  },
+  {
+    bg: "1796817135047.jpg",
+    char: null,
+    still: "1796904398956.jpg",
+    nextJumpscareDelay: 400,
+    speaker: "",
+    text: "【最終章（第6章）：入れ物への入居 ―― 完】"
+  },
+  { type: "jumpscare" },
+  { type: "ending" }
+];
+
+const SAVE_KEY = "shonin_yokkyu_save_v1";
+
+let currentIndex = 0;
+let isExploring = false;
+let isReadingExploreResult = false;
+let isJumpScareActive = false;
+let activeExploreSetKey = null;
+let pendingJumpscareTimer = null;
+const checkedSpots = new Set();
+
+const elBgLayer = document.getElementById("bg-layer");
+const elBgFallback = document.getElementById("bg-fallback");
+const elCharImg = document.getElementById("char-img");
+const elStillLayer = document.getElementById("still-layer");
+const elStillImg = document.getElementById("still-img");
+const elSnsOverlay = document.getElementById("sns-ui-overlay");
+const elPhoneHeaderLeft = document.getElementById("phone-header-left");
+const elPhoneHeaderRight = document.getElementById("phone-header-right");
+const elPhoneBody = document.getElementById("phone-body");
+const elPhoneStats = document.getElementById("phone-stats");
+const elExploreLayer = document.getElementById("explore-layer");
+const elExploreGuideText = document.getElementById("explore-guide-text");
+const elHotspotContainer = document.getElementById("hotspot-container");
+const elRemainCount = document.getElementById("remain-count");
+const elChapterBadge = document.getElementById("chapter-badge");
+const elDialogueBox = document.getElementById("dialogue-box");
+const elSpeakerName = document.getElementById("speaker-name");
+const elDialogueText = document.getElementById("dialogue-text");
+const elNextIndicator = document.getElementById("next-indicator");
+const elFxOverlay = document.getElementById("fx-overlay");
+const elJumpScareScreen = document.getElementById("jumpscare-screen");
+const elJumpScareImg = document.getElementById("jumpscare-img");
+const elTitleScreen = document.getElementById("title-screen");
+const elEndingScreen = document.getElementById("ending-screen");
+const elApp = document.getElementById("app");
+const elToastMsg = document.getElementById("toast-msg");
+const elBtnContinue = document.getElementById("btn-continue");
+const elSaveInfoLabel = document.getElementById("save-info-label");
+
+function clearPendingJumpscareTimer() {
+  if (pendingJumpscareTimer !== null) {
+    clearTimeout(pendingJumpscareTimer);
+    pendingJumpscareTimer = null;
+  }
+}
+
+function applyTitleBackground() {
+  const titleBgUrl = assets["1796813693944.jpg"];
+  if (titleBgUrl) {
+    elTitleScreen.style.backgroundImage = `url('${titleBgUrl}')`;
+    elTitleScreen.classList.add("has-bg");
+  } else {
+    elTitleScreen.style.backgroundImage = "";
+    elTitleScreen.classList.remove("has-bg");
+  }
+}
+
+function showToast(msg) {
+  elToastMsg.textContent = msg;
+  elToastMsg.classList.add("show");
+  setTimeout(() => elToastMsg.classList.remove("show"), 1800);
+}
+
+function updateSaveUI() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) {
+      elBtnContinue.disabled = true;
+      elSaveInfoLabel.textContent = "セーブデータなし";
+      return;
+    }
+    const data = JSON.parse(raw);
+    if (typeof data.index === "number" && SCENARIO[data.index]) {
+      elBtnContinue.disabled = false;
+      elSaveInfoLabel.textContent = `${data.chapter || "保存済み"}（${data.time || ""}）`;
+    } else {
+      elBtnContinue.disabled = true;
+      elSaveInfoLabel.textContent = "セーブデータなし";
+    }
+  } catch (e) {
+    elBtnContinue.disabled = true;
+  }
+}
+
+function saveProgress() {
+  try {
+    const now = new Date();
+    const timeStr = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    const payload = {
+      index: currentIndex,
+      chapter: elChapterBadge.textContent,
+      time: timeStr
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+    updateSaveUI();
+    showToast("💾 セーブしました");
+  } catch (e) {
+    showToast("セーブに失敗しました");
+  }
+}
+
+function setBackground(key) {
+  if (!key) return;
+  elBgFallback.textContent = `[背景: ${key}]`;
+  elBgLayer.style.backgroundImage = `url('${assets[key]}')`;
+}
+
+function setCharacter(key, dimmed = false) {
+  if (!key) {
+    elCharImg.classList.remove("visible", "dimmed");
+    elCharImg.src = "";
+    return;
+  }
+  elCharImg.classList.toggle("dimmed", Boolean(dimmed));
+  elCharImg.src = assets[key];
+  elCharImg.onload = () => elCharImg.classList.add("visible");
+  elCharImg.onerror = () => elCharImg.classList.remove("visible");
+}
+
+function updateMediaLayout(hasStill, hasPhone) {
+  elStillLayer.classList.toggle("with-sns", Boolean(hasStill && hasPhone));
+  elSnsOverlay.classList.toggle("with-still", Boolean(hasStill && hasPhone));
+}
+
+function setStill(key, zoomClass = "") {
+  elStillImg.classList.remove("zoomed-gap", "zoomed-man");
+  if (!key) {
+    elStillLayer.classList.remove("active");
+    elStillImg.src = "";
+    updateMediaLayout(false, elSnsOverlay.classList.contains("active"));
+    return;
+  }
+  if (zoomClass) elStillImg.classList.add(zoomClass);
+  elStillImg.src = assets[key];
+  elStillLayer.classList.add("active");
+  updateMediaLayout(true, elSnsOverlay.classList.contains("active"));
+}
+
+function setPhoneUI(phoneObj) {
+  if (!phoneObj) {
+    elSnsOverlay.classList.remove("active");
+    updateMediaLayout(elStillLayer.classList.contains("active"), false);
+    return;
+  }
+  elPhoneHeaderLeft.textContent = phoneObj.headerLeft || "";
+  elPhoneHeaderRight.textContent = phoneObj.headerRight || "";
+  elPhoneBody.textContent = phoneObj.body || "";
+  elPhoneStats.textContent = phoneObj.stats || "";
+  elPhoneStats.classList.toggle("alert", Boolean(phoneObj.alert));
+  elSnsOverlay.classList.add("active");
+  updateMediaLayout(elStillLayer.classList.contains("active"), true);
+}
+
+function triggerEffects(step) {
+  if (step.se) AudioEngine.play(step.se);
+  if (step.flash) {
+    elFxOverlay.classList.remove("fade-black");
+    elFxOverlay.classList.add("flash");
+    setTimeout(() => elFxOverlay.classList.remove("flash"), 150);
+  }
+  if (step.shake) {
+    elApp.classList.remove("shake");
+    void elApp.offsetWidth;
+    elApp.classList.add("shake");
+  }
+  if (step.fadeBlack) {
+    elFxOverlay.classList.remove("flash");
+    elFxOverlay.classList.add("fade-black");
+  } else {
+    elFxOverlay.classList.remove("fade-black");
+  }
+}
+
+function renderStep(index) {
+  clearPendingJumpscareTimer();
+
+  if (index >= SCENARIO.length) {
+    showEnding();
+    return;
+  }
+  currentIndex = index;
+  const step = SCENARIO[index];
+
+  if (step.chapter) elChapterBadge.textContent = step.chapter;
+  if (step.type === "explore") {
+    startExploreMode(step.setKey);
+    return;
+  }
+  if (step.type === "jumpscare") {
+    showJumpScare();
+    return;
+  }
+  if (step.type === "ending") {
+    showEnding();
+    return;
+  }
+
+  isExploring = false;
+  isReadingExploreResult = false;
+  isJumpScareActive = false;
+  elJumpScareScreen.classList.remove("active");
+  elExploreLayer.classList.remove("active");
+  elDialogueBox.classList.remove("hidden");
+  elDialogueBox.classList.toggle("dark-box", Boolean(step.darkBox));
+  elNextIndicator.textContent = "▼ タップで次へ";
+  elNextIndicator.style.display = "block";
+
+  if (step.bg) setBackground(step.bg);
+  if ("char" in step) setCharacter(step.char, step.charDim);
+  if ("still" in step) setStill(step.still);
+  if ("phone" in step) setPhoneUI(step.phone);
+
+  const speakerVal = (step.speaker || "").includes("モノローグ") ? "" : (step.speaker || "");
+  elSpeakerName.textContent = speakerVal;
+  elSpeakerName.style.display = speakerVal ? "block" : "none";
+  elDialogueText.textContent = step.text || "";
+  elDialogueBox.scrollTop = 0;
+  triggerEffects(step);
+}
+
+function advanceFromCurrentStep() {
+  const currentStep = SCENARIO[currentIndex];
+  if (currentStep && typeof currentStep.nextJumpscareDelay === "number") {
+    elDialogueBox.classList.add("hidden");
+    elFxOverlay.classList.remove("flash");
+    elFxOverlay.classList.add("fade-black");
+    pendingJumpscareTimer = setTimeout(() => {
+      pendingJumpscareTimer = null;
+      renderStep(currentIndex + 1);
+    }, currentStep.nextJumpscareDelay);
+    return;
+  }
+  renderStep(currentIndex + 1);
+}
+
+function showJumpScare() {
+  clearPendingJumpscareTimer();
+  isExploring = false;
+  isReadingExploreResult = false;
+  isJumpScareActive = true;
+  elExploreLayer.classList.remove("active");
+  setPhoneUI(null);
+  setStill(null);
+  setCharacter(null);
+  elDialogueBox.classList.add("hidden");
+  elFxOverlay.classList.remove("fade-black", "flash");
+
+  elJumpScareImg.src = assets["photo_jumpscare.jpg"] || "";
+  elJumpScareScreen.classList.remove("active");
+  void elJumpScareScreen.offsetWidth;
+  elJumpScareScreen.classList.add("active");
+
+  elApp.classList.remove("shake");
+  void elApp.offsetWidth;
+  elApp.classList.add("shake");
+
+  AudioEngine.play("jumpscare");
+}
+
+function dismissJumpScare() {
+  if (!isJumpScareActive) return;
+  isJumpScareActive = false;
+  elJumpScareScreen.classList.remove("active");
+  showEnding();
+}
+
+function startExploreMode(setKey) {
+  const setObj = EXPLORE_SETS[setKey];
+  if (!setObj) {
+    renderStep(currentIndex + 1);
+    return;
+  }
+  activeExploreSetKey = setKey;
+  isExploring = true;
+  isReadingExploreResult = false;
+  checkedSpots.clear();
+
+  elExploreGuideText.textContent = setObj.guide;
+  setPhoneUI(null);
+  setCharacter(null);
+
+  if (setKey === "entrance_night") {
+    setBackground("bg_entrance_night.jpg");
+  } else if (setKey === "ruin_outside") {
+    setBackground("bg_ruin_outside.jpg");
+  } else if (setKey === "ruin_hall") {
+    setBackground("bg_ruin_hall.jpg");
+  } else if (setKey === "furuki_corridor") {
+    setBackground("1796817135047.jpg");
+  } else if (setKey === "park_shoot") {
+    setBackground("bg_park.jpg");
+  }
+
+  setStill(setObj.baseStill || null);
+  elDialogueBox.classList.add("hidden");
+  elExploreLayer.classList.add("active");
+
+  renderHotspots();
+}
+
+function renderHotspots() {
+  const setObj = EXPLORE_SETS[activeExploreSetKey];
+  elHotspotContainer.innerHTML = "";
+  elRemainCount.textContent = Math.max(0, setObj.spots.length - checkedSpots.size);
+
+  setObj.spots.forEach(spot => {
+    const isDone = checkedSpots.has(spot.id);
+    const btn = document.createElement("button");
+    btn.className = "hotspot" + (isDone ? " checked" : "");
+    btn.style.left = spot.x + "%";
+    btn.style.top = spot.y + "%";
+    btn.textContent = (isDone ? "✓ " : "🔍 ") + spot.label;
+
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      if (isReadingExploreResult) return;
+
+      checkedSpots.add(spot.id);
+      isReadingExploreResult = true;
+
+      elExploreLayer.classList.remove("active");
+      setCharacter(null);
+      setStill(spot.still || null, spot.zoomClass || "");
+      if (spot.se) AudioEngine.play(spot.se);
+
+      const spotSpeaker = (spot.speaker || "").includes("モノローグ") ? "" : (spot.speaker || "");
+      elSpeakerName.textContent = spotSpeaker;
+      elSpeakerName.style.display = spotSpeaker ? "block" : "none";
+      elDialogueText.textContent = spot.text;
+      elDialogueBox.scrollTop = 0;
+      elNextIndicator.textContent = "▼ タップで閉じる";
+      elNextIndicator.style.display = "block";
+      elDialogueBox.classList.remove("hidden");
+    };
+
+    elHotspotContainer.appendChild(btn);
+  });
+}
+
+function closeExploreResult() {
+  const setObj = EXPLORE_SETS[activeExploreSetKey];
+  isReadingExploreResult = false;
+  setCharacter(null);
+  setStill(setObj.baseStill || null);
+  elDialogueBox.classList.add("hidden");
+  elNextIndicator.textContent = "▼ タップで次へ";
+
+  if (checkedSpots.size >= setObj.spots.length) {
+    isExploring = false;
+    elExploreLayer.classList.remove("active");
+    setStill(null);
+    const nextIdx = SCENARIO.findIndex(s => s.id === setObj.nextId);
+    renderStep(nextIdx !== -1 ? nextIdx : currentIndex + 1);
+  } else {
+    elExploreLayer.classList.add("active");
+    renderHotspots();
+  }
+}
+
+function showEnding() {
+  clearPendingJumpscareTimer();
+  isExploring = false;
+  isReadingExploreResult = false;
+  isJumpScareActive = false;
+  elJumpScareScreen.classList.remove("active");
+  elExploreLayer.classList.remove("active");
+  setPhoneUI(null);
+  setStill(null);
+  setCharacter(null);
+  elDialogueBox.classList.add("hidden");
+  elEndingScreen.classList.add("active");
+}
+
+function returnToTitle() {
+  clearPendingJumpscareTimer();
+  AudioEngine.play("tap");
+  isJumpScareActive = false;
+  elJumpScareScreen.classList.remove("active");
+  elFxOverlay.classList.remove("fade-black");
+  elEndingScreen.classList.remove("active");
+  applyTitleBackground();
+  elTitleScreen.classList.remove("hidden");
+  updateSaveUI();
+}
+
+elJumpScareScreen.addEventListener("click", (e) => {
+  e.stopPropagation();
+  dismissJumpScare();
+});
+
+elDialogueBox.addEventListener("click", (e) => {
+  e.stopPropagation();
+  if (pendingJumpscareTimer !== null) return;
+  if (isExploring && isReadingExploreResult) {
+    AudioEngine.play("tap");
+    closeExploreResult();
+    return;
+  }
+  if (!isExploring) {
+    AudioEngine.play("tap");
+    advanceFromCurrentStep();
+  }
+});
+
+document.getElementById("btn-start").addEventListener("click", () => {
+  AudioEngine.play("door");
+  elFxOverlay.classList.remove("fade-black");
+  elTitleScreen.classList.add("hidden");
+  elEndingScreen.classList.remove("active");
+  renderStep(0);
+});
+
+elBtnContinue.addEventListener("click", () => {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    if (typeof data.index === "number" && SCENARIO[data.index]) {
+      AudioEngine.play("door");
+      elFxOverlay.classList.remove("fade-black");
+      elTitleScreen.classList.add("hidden");
+      elEndingScreen.classList.remove("active");
+
+      for (let i = data.index; i >= 0; i--) {
+        if (SCENARIO[i].chapter) {
+          elChapterBadge.textContent = SCENARIO[i].chapter;
+          break;
+        }
+      }
+      for (let i = data.index; i >= 0; i--) {
+        if (SCENARIO[i].bg) {
+          setBackground(SCENARIO[i].bg);
+          break;
+        }
+      }
+      renderStep(data.index);
+    }
+  } catch (e) {}
+});
+
+document.getElementById("btn-save").addEventListener("click", (e) => {
+  e.stopPropagation();
+  AudioEngine.play("phone_tap");
+  saveProgress();
+});
+
+document.getElementById("btn-menu").addEventListener("click", (e) => {
+  e.stopPropagation();
+  returnToTitle();
+});
+
+document.getElementById("btn-retry").addEventListener("click", () => {
+  returnToTitle();
+});
+
+applyTitleBackground();
+updateSaveUI();
+</script>
+</body>
+</html>
