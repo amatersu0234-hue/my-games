@@ -79,6 +79,22 @@
         inset 0 0 24px rgba(232, 121, 249, 0.18);
     }
 
+    .game-card-shonin16 {
+      background: rgba(18, 8, 14, 0.92);
+      border: 1.5px solid rgba(239, 68, 68, 0.88);
+      box-shadow:
+        0 14px 44px rgba(0, 0, 0, 0.88),
+        0 0 34px rgba(220, 38, 38, 0.42),
+        inset 0 0 28px rgba(153, 27, 27, 0.32);
+    }
+    .game-card-shonin16:hover {
+      border-color: rgba(252, 165, 165, 0.98);
+      box-shadow:
+        0 18px 50px rgba(0, 0, 0, 0.94),
+        0 0 42px rgba(239, 68, 68, 0.62),
+        inset 0 0 32px rgba(220, 38, 38, 0.38);
+    }
+
     .game-card-snow15 {
       background: rgba(15, 20, 44, 0.92);
       border: 1.5px solid rgba(125, 211, 252, 0.92);
@@ -286,6 +302,7 @@
       transition: transform 0.35s ease, filter 0.35s ease;
     }
 
+    .game-card-shonin16:hover .thumb-wrap img,
     .game-card-snow15:hover .thumb-wrap img,
     .game-card-tower14:hover .thumb-wrap img,
     .game-card-marmot13:hover .thumb-wrap img,
@@ -317,6 +334,20 @@
       box-shadow: 0 6px 22px rgba(232, 121, 249, 0.45);
     }
     .play-btn:active {
+      transform: scale(0.97);
+    }
+
+    .shonin16-btn {
+      background: linear-gradient(135deg, #7f1d1d 0%, #dc2626 52%, #18181b 100%);
+      border: 1px solid rgba(252, 165, 165, 0.75);
+      box-shadow: 0 4px 22px rgba(220, 38, 38, 0.52);
+      transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
+    }
+    .shonin16-btn:hover {
+      filter: brightness(1.15);
+      box-shadow: 0 6px 28px rgba(239, 68, 68, 0.72);
+    }
+    .shonin16-btn:active {
       transform: scale(0.97);
     }
 
@@ -603,16 +634,16 @@
     <main class="space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-400/25 pb-3">
         <span class="font-pixel text-sm sm:text-base text-cyan-200">SELECT STAGE / NEW FIRST</span>
-        <span id="visibleCountLabel" class="font-pixel text-xs text-slate-400">15 GAMES READY</span>
+        <span id="visibleCountLabel" class="font-pixel text-xs text-slate-400">16 GAMES READY</span>
       </div>
 
       <!-- ジャンル別タブ切り替え -->
       <div id="genreTabs" class="flex flex-wrap items-center gap-2" role="tablist" aria-label="ジャンル切り替え">
         <button type="button" data-genre="all" class="tab-btn is-active px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="true">
-          ✨ すべて (15)
+          ✨ すべて (16)
         </button>
         <button type="button" data-genre="horror" class="tab-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="false">
-          👻 ホラー・ノベル (3)
+          👻 ホラー・ノベル (4)
         </button>
         <button type="button" data-genre="puzzle" class="tab-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="false">
           🧩 パズル・3D (6)
@@ -624,12 +655,48 @@
 
       <div id="gamesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
 
+        <!-- ゲーム16（承認欲求） -->
+        <article data-genre="horror" class="game-card game-card-shonin16 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-red-600/35 border border-red-400/85 text-red-200">
+                ★ NEW / SNS HORROR NOVEL
+              </span>
+              <span class="text-2xl" aria-hidden="true">📱👁️</span>
+            </div>
+
+            <div class="thumb-wrap" style="background: radial-gradient(circle at center, #3f0d12 0%, #060714 100%); border-color: rgba(239, 68, 68, 0.75);">
+              <img
+                src="./game16/poster_1797225935699~2.jpg"
+                alt="承認欲求"
+                style="object-position: center center;"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+              />
+              <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-red-200/90 text-xs">
+                <span class="font-pixel text-sm mb-1">APPROVAL CRAVING</span>
+                <span class="text-[11px] text-slate-300">./game16/poster_1797225935699~2.jpg を配置すると表示されます</span>
+              </div>
+              <div class="thumb-vignette"></div>
+            </div>
+
+            <h2 class="text-lg sm:text-xl font-black text-red-100 leading-snug">
+              承認欲求
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              その「いいね」が、居場所を奪う――。バズを求めた主婦が覗いてしまった禁忌の現場と、忍び寄る視線を描くSNS探索ホラーノベル。
+            </p>
+          </div>
+          <a href="./game16/index.html" class="play-btn shonin16-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
+            ▶ あそぶ
+          </a>
+        </article>
+
         <!-- ゲーム15（キラキラ✨3Dスノードーム✨） -->
         <article data-genre="puzzle" class="game-card game-card-snow15 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div class="space-y-3">
             <div class="flex items-center justify-between">
               <span class="px-3 py-1 rounded-full text-[11px] font-black bg-sky-500/30 border border-amber-300/85 text-amber-200">
-                ★ NEW / 3D SNOW GLOBE
+                STAGE 15 / 3D SNOW GLOBE
               </span>
               <span class="text-2xl" aria-hidden="true">🔮✨</span>
             </div>
