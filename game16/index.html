@@ -720,10 +720,7 @@ const ASSET_DEFINITIONS = [
   { key: "1797028733261.jpg", label: "【第4章SNS】ドアの反射や奥の男を指摘するコメントが集まるスマホ画面", defaultPath: "images/1797028733261.jpg" },
 
   // 玖美 立ち絵（第1章のみ使用・イラスト4種）
-  { key: "1796944401909.png", label: "【玖美立ち絵・第1章】通常", defaultPath: "images/1796944401909.png" },
-  { key: "1796944401909.png", label: "【玖美立ち絵・第1章】焦り・不安", defaultPath: "images/1796944401909.png" },
-  { key: "kumi_fear.png", label: "【玖美立ち絵】恐怖", defaultPath: "images/kumi_fear.png" },
-  { key: "kumi_ecstasy.png", label: "【玖美立ち絵】狂気・恍惚", defaultPath: "images/kumi_ecstasy.png" },
+  { key: "1796944401909.png", label: "【玖美立ち絵・第1章】通常／焦り・不安", defaultPath: "images/1796944401909.png" },
 
   // 第1〜4章 スチル・写真（実写風）
   { key: "1796804158769.jpg", label: "【第1章スチル】玖美のSNS猫写真（三毛猫）", defaultPath: "images/1796804158769.jpg" },
@@ -749,9 +746,23 @@ const ASSET_DEFINITIONS = [
 ];
 
 const assets = {};
-ASSET_DEFINITIONS.forEach(item => {
-  assets[item.key] = item.defaultPath;
-});
+const preloadedImages = [];
+
+function preloadAllAssets() {
+  const seenUrls = new Set();
+  ASSET_DEFINITIONS.forEach(item => {
+    assets[item.key] = item.defaultPath;
+    if (item.defaultPath && !seenUrls.has(item.defaultPath)) {
+      seenUrls.add(item.defaultPath);
+      const img = new Image();
+      img.decoding = "async";
+      img.src = item.defaultPath;
+      preloadedImages.push(img);
+    }
+  });
+}
+
+preloadAllAssets();
 
 /* Web Audio 音響エンジン（実写ホラー・環境音・摩擦音寄り調整） */
 const AudioEngine = {
@@ -870,15 +881,12 @@ const AudioEngine = {
     const now = this.ctx.currentTime;
 
     if (type === "tap") {
-      // ごく小さな紙や布が擦れるような微弱ノイズ
       this.playNoiseBurst(now, 0.048, "bandpass", 1450, 720, 0.85, 0.042);
       this.playNoiseBurst(now + 0.008, 0.032, "lowpass", 950, 480, 0.7, 0.025);
     } else if (type === "clock") {
-      // 乾いた機械音と重たい空気の微振動
       this.playNoiseBurst(now, 0.022, "bandpass", 2400, 1250, 2.6, 0.18, true);
       this.playNoiseBurst(now, 0.09, "lowpass", 130, 55, 1.2, 0.14, true);
     } else if (type === "phone_tap") {
-      // 短い高域ノイズ＋ごく弱い低音
       this.playNoiseBurst(now, 0.024, "highpass", 3400, 2100, 1.8, 0.14);
       this.playImpactTone(now, 0.028, 125, 68, 0.022, "sine");
     } else if (type === "shutter") {
@@ -891,19 +899,16 @@ const AudioEngine = {
     } else if (type === "distant_car") {
       this.playNoiseBurst(now, 1.7, "lowpass", 260, 95, 1.5, 0.38, true);
     } else if (type === "crow") {
-      // 喉や風の擦れを混ぜたかすれ声
       [0, 0.46].forEach(off => {
         this.playNoiseBurst(now + off, 0.32, "bandpass", 1280, 540, 3.2, 0.24, true);
         this.playNoiseBurst(now + off + 0.02, 0.26, "lowpass", 620, 220, 1.8, 0.2, true);
       });
     } else if (type === "floor_creak") {
-      // 木部のきしみと重い空気の振動
       [0, 0.32].forEach((off, idx) => {
         this.playNoiseBurst(now + off, 0.26, "bandpass", idx === 0 ? 640 : 490, 220, 5.2, 0.38, true);
         this.playNoiseBurst(now + off, 0.32, "lowpass", 150, 52, 1.5, 0.26, true);
       });
     } else if (type === "door") {
-      // 金属の擦れと重たい空気の振動
       this.playNoiseBurst(now, 0.055, "bandpass", 2700, 1300, 3.4, 0.26, true);
       this.playNoiseBurst(now + 0.05, 0.28, "lowpass", 290, 62, 1.6, 0.48, true);
       this.playImpactTone(now + 0.06, 0.24, 92, 34, 0.16, "sine", true);
@@ -912,13 +917,11 @@ const AudioEngine = {
       this.playNoiseBurst(now + 0.22, 0.22, "bandpass", 360, 150, 2.6, 0.42, true);
       this.playImpactTone(now, 0.15, 110, 36, 0.2, "sine", true);
     } else if (type === "notify") {
-      // 着信・通知が来たときの乾いた短い音（ノイズ＋短いクリック）
       [0, 0.16].forEach((off, idx) => {
         this.playNoiseBurst(now + off, 0.035, "bandpass", idx === 0 ? 1950 : 2350, 1100, 2.4, 0.24);
         this.playNoiseBurst(now + off + 0.01, 0.045, "highpass", 2800, 1700, 1.8, 0.14);
       });
     } else if (type === "buzz") {
-      // 乾いた短い通知・着信音の連続
       for (let i = 0; i < 4; i++) {
         const t = now + i * 0.14;
         this.playNoiseBurst(t, 0.032, "bandpass", 2150, 1150, 2.5, 0.24);
@@ -935,14 +938,12 @@ const AudioEngine = {
         this.playNoiseBurst(now + off, 0.09, "lowpass", 190, 55, 1.3, 0.26, true);
       });
     } else if (type === "fluorescent") {
-      // 蛍光灯の放電ノイズと重たい空気のうなり
       [0, 0.18, 0.42].forEach((off, idx) => {
         const dur = idx === 1 ? 0.15 : 0.065;
         this.playNoiseBurst(now + off, dur, "bandpass", 2900, 2100, 4.2, 0.24, true);
         this.playNoiseBurst(now + off, dur + 0.04, "lowpass", 160, 68, 1.5, 0.18, true);
       });
     } else if (type === "key_turn") {
-      // 金属の擦れと噛み合いノイズ
       [0, 0.048, 0.096].forEach((off, i) => {
         this.playNoiseBurst(now + off, 0.032, "bandpass", 3400 + i * 280, 1900, 3.8, 0.28, true);
       });
@@ -999,7 +1000,7 @@ const EXPLORE_SETS = {
         id: "gate",
         label: "錆びついた鉄門と看板",
         x: 22, y: 62,
-        still: "photo_ruin_sign.jpg",
+        still: "1796810004661.jpg",
         se: "shutter",
         speaker: "玖美",
         text: "「『立入禁止』……。入っちゃいけない場所。でも、だからこそ価値があるのよね」"
@@ -1032,7 +1033,7 @@ const EXPLORE_SETS = {
         id: "painting",
         label: "壁に掛けられた傾いた絵画",
         x: 24, y: 47,
-        still: "photo_ruin_painting.jpg",
+        still: "1796810328829.jpg",
         se: "shutter",
         speaker: "",
         text: "顔の部分だけが黒く塗りつぶされた古い肖像画。\n玖美「うわっ、なにこれ……！ すごく不気味。これも撮っておこう」"
@@ -1041,7 +1042,7 @@ const EXPLORE_SETS = {
         id: "drag",
         label: "床に続く引きずり跡",
         x: 50, y: 71,
-        still: "photo_ruin_drag.jpg",
+        still: "1796810407965.jpg",
         se: "floor_creak",
         speaker: "",
         text: "分厚いホコリの上に、何か重いものを引きずったような新しい跡が廊下の奥へと続いている。\n玖美「……え？ ホコリが削れてる……。誰か、最近ここに入ったの？ まさか、肝試しの若者たち？」"
@@ -1060,13 +1061,13 @@ const EXPLORE_SETS = {
   photo_zoom: {
     guide: "写真の気になる部分をタップして確認しよう",
     nextId: "after_photo_zoom",
-    baseStill: "photo_murder_scene.jpg",
+    baseStill: "1796810746328.jpg",
     spots: [
       {
         id: "gap_reflection",
         label: "ドアの隙間の脇・金属部分の反射",
         x: 47, y: 52,
-        still: "photo_murder_scene.jpg",
+        still: "1796810746328.jpg",
         zoomClass: "zoomed-gap",
         se: null,
         speaker: "",
@@ -1076,7 +1077,7 @@ const EXPLORE_SETS = {
         id: "man",
         label: "部屋の奥、黒いカッパの男（画面中央）",
         x: 57, y: 31,
-        still: "photo_murder_scene.jpg",
+        still: "1796810746328.jpg",
         zoomClass: "zoomed-man",
         se: null,
         speaker: "",
@@ -1092,7 +1093,7 @@ const EXPLORE_SETS = {
         id: "peephole",
         label: "玄関ドアの覗き穴（ドアスコープ）",
         x: 50, y: 38,
-        still: "1796907645963.jpg",
+        still: "1797163353301.jpg",
         se: null,
         speaker: "",
         text: "恐る恐る覗き穴に目を近づけるが、レンズの向こう側が何か黒いもので塞がれているのか、真っ暗で何も見えない。\n玖美「……見えない。誰かが、外から指で塞いでるの……！？」"
@@ -1110,7 +1111,7 @@ const EXPLORE_SETS = {
         id: "mail",
         label: "玄関ドアの郵便受け",
         x: 72, y: 58,
-        still: "1796907665142.jpg",
+        still: "1796907676061.jpg",
         se: "door",
         speaker: "",
         text: "金属の蓋が閉じる音とともに、廊下を遠ざかる足音が消えていく。\n床に落ちていたのは、四つ折りにされた一枚のコピー用紙だった。"
@@ -1156,8 +1157,8 @@ const SCENARIO = [
   // 第1章：乾いた日常
   {
     chapter: "第1章：乾いた日常",
-    bg: "bg_living_day.jpg",
-    char: "kumi_normal.png",
+    bg: "1796803945474.jpg",
+    char: "1796944401909.png",
     still: null,
     phone: null,
     se: "clock",
@@ -1165,52 +1166,52 @@ const SCENARIO = [
     text: "時計の秒針の音だけが、やけに大きく響く朝のダイニング。"
   },
   {
-    bg: "bg_living_day.jpg",
-    char: "kumi_normal.png",
+    bg: "1796803945474.jpg",
+    char: "1796944401909.png",
     speaker: "",
     text: "テーブルの向かい側では、夫の晶（あきら）が冷めたコーヒーを一口飲み、スマホの画面から一度も目を離さずに指を動かしている。"
   },
-  { bg: "bg_living_day.jpg", char: "kumi_normal.png", speaker: "玖美", text: "「……ねぇ、晶。今日の晩ご飯なんだけど、何時ごろ帰ってくる？」" },
-  { bg: "bg_living_day.jpg", char: "kumi_normal.png", speaker: "晶", text: "「……いらない。遅くなるから」" },
-  { bg: "bg_living_day.jpg", char: "kumi_normal.png", speaker: "玖美", text: "「そう……。また、仕事？」" },
-  { bg: "bg_living_day.jpg", char: "kumi_normal.png", speaker: "晶", text: "「ああ。先に寝てていいから」" },
+  { bg: "1796803945474.jpg", char: "1796944401909.png", speaker: "玖美", text: "「……ねぇ、晶。今日の晩ご飯なんだけど、何時ごろ帰ってくる？」" },
+  { bg: "1796803945474.jpg", char: "1796944401909.png", speaker: "晶", text: "「……いらない。遅くなるから」" },
+  { bg: "1796803945474.jpg", char: "1796944401909.png", speaker: "玖美", text: "「そう……。また、仕事？」" },
+  { bg: "1796803945474.jpg", char: "1796944401909.png", speaker: "晶", text: "「ああ。先に寝てていいから」" },
   {
-    bg: "bg_living_day.jpg",
-    char: "kumi_normal.png",
+    bg: "1796803945474.jpg",
+    char: "1796944401909.png",
     se: "door",
     speaker: "",
     text: "晶はそれだけ言うと、スマホを伏せて立ち上がり、顔も見ずにリビングを出て行った。"
   },
   {
-    bg: "bg_living_day.jpg",
-    char: "kumi_normal.png",
+    bg: "1796803945474.jpg",
+    char: "1796944401909.png",
     speaker: "",
     text: "……最近、ずっとこう。\n帰りはいつも深夜過ぎ。休日も「付き合いだ」「急な打ち合わせだ」と言って出かけていく。"
   },
   {
-    bg: "bg_living_day.jpg",
-    char: "kumi_normal.png",
+    bg: "1796803945474.jpg",
+    char: "1796944401909.png",
     speaker: "",
     text: "テーブルの上に無造作に置かれたままの、ジャケットからは甘い香水の匂いが漂ってくる。\n結婚して十数年、いつの間にかこの家は、ただ二人がすれ違うだけの冷たい場所になってしまった。"
   },
-  { bg: "bg_living_day.jpg", char: "kumi_normal.png", speaker: "玖美", text: "「……はぁ。静かすぎる……」" },
+  { bg: "1796803945474.jpg", char: "1796944401909.png", speaker: "玖美", text: "「……はぁ。静かすぎる……」" },
   {
-    bg: "bg_living_day.jpg",
-    char: "kumi_anxious.png",
+    bg: "1796803945474.jpg",
+    char: "1796944401909.png",
     speaker: "",
     text: "誰とも話さない一日。誰にも必要とされていない感覚。\nパート先のスーパーでも「東坡さん、これお願い」と事務的に呼ばれるだけ。"
   },
   {
-    bg: "bg_living_day.jpg",
-    char: "kumi_anxious.png",
+    bg: "1796803945474.jpg",
+    char: "1796944401909.png",
     speaker: "",
     text: "私という人間がここに生きている意味を、誰かに確かめてほしい――。\nそんな私の、唯一の救いが「SNS」だった。"
   },
   {
-    bg: "bg_living_day.jpg",
+    bg: "1796803945474.jpg",
     char: null,
     se: "phone_tap",
-    still: "sns_ch1_profile.jpg",
+    still: "1797026944445.jpg",
     phone: {
       headerLeft: "SNS プロフィール",
       headerRight: "桜の花びら",
@@ -1221,7 +1222,7 @@ const SCENARIO = [
     text: "テーブルの上のスマホを手に取り、自分のアカウントを開く。\nアイコンは、近所の公園で撮った桜の花びら。"
   },
   {
-    bg: "bg_living_day.jpg",
+    bg: "1796803945474.jpg",
     char: null,
     still: null,
     phone: null,
@@ -1229,7 +1230,7 @@ const SCENARIO = [
     text: "カメラを持って外を歩き、綺麗な夕焼けや野良猫の寝顔をファインダーに収める時間だけは、嫌な現実を忘れられた。"
   },
   {
-    bg: "bg_living_day.jpg",
+    bg: "1796803945474.jpg",
     char: null,
     still: null,
     phone: null,
@@ -1237,7 +1238,7 @@ const SCENARIO = [
     text: "写真を投稿して、「素敵ですね」「癒やされます」とコメントがつくたび、胸の奥がじんわりと温かくなったのに――。"
   },
   {
-    bg: "bg_living_day.jpg",
+    bg: "1796803945474.jpg",
     char: null,
     still: "1796804158769.jpg",
     phone: {
@@ -1251,7 +1252,7 @@ const SCENARIO = [
     text: "最新の投稿画面には、昨日撮った三毛猫の写真が表示されている。"
   },
   {
-    bg: "bg_living_day.jpg",
+    bg: "1796803945474.jpg",
     char: null,
     still: "1796804158769.jpg",
     phone: {
@@ -1265,7 +1266,7 @@ const SCENARIO = [
     text: "「……また、一桁……」"
   },
   {
-    bg: "bg_living_day.jpg",
+    bg: "1796803945474.jpg",
     char: null,
     still: null,
     phone: null,
@@ -1273,7 +1274,7 @@ const SCENARIO = [
     text: "昨日投稿してから、もう半日以上経っているのに、表示数はたったの64。イイねは7つだけ。\n画面を下にスワイプして更新してみるけれど、数字はピクリとも動かない。"
   },
   {
-    bg: "bg_living_day.jpg",
+    bg: "1796803945474.jpg",
     char: null,
     still: "1796803804610.jpg",
     phone: {
@@ -1287,7 +1288,7 @@ const SCENARIO = [
     text: "おすすめタイムラインには、刺激的な投稿と桁違いの数字が並んでいた。"
   },
   {
-    bg: "bg_living_day.jpg",
+    bg: "1796803945474.jpg",
     char: null,
     still: "1796803804610.jpg",
     phone: null,
@@ -1295,45 +1296,45 @@ const SCENARIO = [
     text: "「……なんなの、これ。ブレブレの汚い写真ばっかりなのに、何百万回も見られてる……！」"
   },
   {
-    bg: "bg_living_day.jpg",
+    bg: "1796803945474.jpg",
     char: null,
     still: null,
     speaker: "",
     text: "画面の中の数字が、私を嘲笑っているように見えた。\n綺麗な花も、可愛い猫も、今の時代は誰も立ち止まって見てくれない。"
   },
   {
-    bg: "bg_living_day.jpg",
+    bg: "1796803945474.jpg",
     char: null,
     still: null,
     speaker: "",
     text: "みんなが求めているのは、もっと刺激的で、衝撃的で、目を背けられなくなるような「何か」――。"
   },
   {
-    bg: "bg_living_day.jpg",
-    char: "kumi_anxious.png",
+    bg: "1796803945474.jpg",
+    char: "1796944401909.png",
     charDim: true,
     speaker: "玖美",
     text: "「……私だって。私だって、もっとたくさんの人に見てほしいのに……！」"
   },
   {
-    bg: "bg_living_day.jpg",
-    char: "kumi_anxious.png",
+    bg: "1796803945474.jpg",
+    char: "1796944401909.png",
     charDim: true,
-    still: "photo_camera_strap.jpg",
+    still: "1796905299808.jpg",
     speaker: "",
     text: "胸の奥が、じりじりと乾いていく。\n誰かに見られたい。認められたい。「すごいね」って、何千人、何万人もの人に私を見てほしい。私だけをミテほしい。"
   },
   {
-    bg: "bg_living_day.jpg",
-    char: "kumi_anxious.png",
+    bg: "1796803945474.jpg",
+    char: "1796944401909.png",
     charDim: true,
-    still: "photo_camera_strap.jpg",
+    still: "1796905299808.jpg",
     speaker: "",
     text: "私は無意識のうちに、棚の奥にしまっていたデジタルカメラのストラップを強く握りしめていた。"
   },
   {
-    bg: "bg_living_day.jpg",
-    char: "kumi_anxious.png",
+    bg: "1796803945474.jpg",
+    char: "1796944401909.png",
     charDim: false,
     still: null,
     se: "door",
@@ -1341,8 +1342,8 @@ const SCENARIO = [
     text: "「……出かけてこよう。今日こそ、みんながアッと驚くような一枚を撮らなきゃ」"
   },
   {
-    bg: "bg_living_day.jpg",
-    char: "kumi_anxious.png",
+    bg: "1796803945474.jpg",
+    char: "1796944401909.png",
     charDim: false,
     still: null,
     speaker: "",
@@ -1352,20 +1353,20 @@ const SCENARIO = [
   // 第2章：噂の廃屋敷へ
   {
     chapter: "第2章：噂の廃屋敷へ",
-    bg: "bg_park.jpg",
+    bg: "1796803907689.jpg",
     char: null,
     se: "park_kids",
     speaker: "",
     text: "午後4時過ぎ。西日が傾き始めた近所の公園。\nカメラを構えた私は、いつもより険しい目つきで周囲を見回していた。"
   },
   {
-    bg: "bg_park.jpg",
+    bg: "1796803907689.jpg",
     char: null,
     speaker: "",
     text: "いつもの花壇、いつものベンチ、いつもの野良猫……。\nこんなありふれた写真じゃダメ。昨日と同じ、一桁のイイねで終わってしまう！。"
   },
   {
-    bg: "bg_park.jpg",
+    bg: "1796803907689.jpg",
     char: null,
     speaker: "",
     text: "もっとインパクトを。誰もが指を止め、画面を拡大したくなるような何かを撮らなきゃ！。"
@@ -1374,7 +1375,7 @@ const SCENARIO = [
   {
     id: "after_park_shoot",
     chapter: "第2章：噂の廃屋敷へ",
-    bg: "bg_park.jpg",
+    bg: "1796803907689.jpg",
     char: null,
     still: null,
     se: "notify",
@@ -1382,21 +1383,21 @@ const SCENARIO = [
     text: "夕闇が迫り、冷たい風が吹き始める。\n諦めて帰ろうと歩き出した私は、ふと足を止め、ポケットからスマホを取り出した。"
   },
   {
-    bg: "bg_park.jpg",
+    bg: "1796803907689.jpg",
     char: null,
     speaker: "",
     text: "このまま手ぶらで帰って、またあの冷たい部屋で一人きりになるの？\n明日の朝も、誰にも見られないアカウントの「表示数 50」という数字を見て惨めになるの……？"
   },
   {
-    bg: "bg_park.jpg",
+    bg: "1796803907689.jpg",
     char: null,
     speaker: "",
     text: "――嫌。絶対に嫌！。\n\n無意識にSNSの検索欄をタップした時、数日前にトレンドで見かけた不気味な投稿が脳裏に蘇った。"
   },
   {
-    bg: "bg_park.jpg",
+    bg: "1796803907689.jpg",
     char: null,
-    still: "sns_ch2_rumor.jpg",
+    still: "1797026954272.jpg",
     phone: {
       headerLeft: "過去のSNSトレンド投稿",
       headerRight: "#心霊スポット #廃墟探索",
@@ -1408,9 +1409,9 @@ const SCENARIO = [
     text: "スマホ画面に過去のSNS投稿が浮かび上がる。"
   },
   {
-    bg: "bg_park.jpg",
+    bg: "1796803907689.jpg",
     char: null,
-    still: "sns_ch2_rumor.jpg",
+    still: "1797026954272.jpg",
     phone: {
       headerLeft: "過去のSNSトレンド投稿",
       headerRight: "#心霊スポット #廃墟探索",
@@ -1422,7 +1423,7 @@ const SCENARIO = [
     text: "「……ここ、ここから歩いて20分くらいの場所じゃない……？」"
   },
   {
-    bg: "bg_park.jpg",
+    bg: "1796803907689.jpg",
     char: null,
     still: null,
     phone: null,
@@ -1430,33 +1431,33 @@ const SCENARIO = [
     text: "心霊スポットの廃屋敷。\nもし、そこで何か不気味な写真が撮れたら――。\n「一人で廃屋敷に潜入した主婦」「ガチの心霊写真が撮れた」って話題になれば、表示数は何万、何十万と跳ね上がるかもしれない！"
   },
   {
-    bg: "bg_park.jpg",
+    bg: "1796803907689.jpg",
     char: null,
     speaker: "玖美",
     text: "「……行こう。ちょっと外観や中を撮るだけなら、大丈夫よね……？」"
   },
   {
-    bg: "bg_park.jpg",
+    bg: "1796803907689.jpg",
     char: null,
     speaker: "",
     text: "震える指でスマホを握りしめ、私は自宅とは逆方向――薄暗い山際の道へと足を踏み出した。"
   },
   {
-    bg: "bg_ruin_outside.jpg",
+    bg: "1796809697560.jpg",
     char: null,
     se: "crow",
     speaker: "",
     text: "街灯も途絶えた細い坂道を登りきると、木々の奥にそれは建っていた。\nツタが壁一面に絡みつき、黒ずんだ屋根が不気味にそびえ立つ古い洋館風の廃屋敷。"
   },
   {
-    bg: "bg_ruin_outside.jpg",
+    bg: "1796809697560.jpg",
     char: null,
     speaker: "",
     text: "辺りは真っ暗で、虫の声すら聞こえない異様な静けさに包まれている。"
   },
-  { bg: "bg_ruin_outside.jpg", char: null, speaker: "玖美", text: "「……うっ、すごい空気……。本当に出てきそう……」" },
+  { bg: "1796809697560.jpg", char: null, speaker: "玖美", text: "「……うっ、すごい空気……。本当に出てきそう……」" },
   {
-    bg: "bg_ruin_outside.jpg",
+    bg: "1796809697560.jpg",
     char: null,
     speaker: "",
     text: "怖い。足がすくむ。今すぐ引き返した方がいいに決まってる。\n――なのに、心のどこかがゾクゾクと沸き立っていた。\n『この写真を撮ったら、みんなが私を見る』。その衝動が、恐怖を押し潰していく。"
@@ -1465,7 +1466,7 @@ const SCENARIO = [
   {
     id: "after_ruin_outside",
     chapter: "第2章：噂の廃屋敷へ",
-    bg: "bg_ruin_outside.jpg",
+    bg: "1796809697560.jpg",
     char: null,
     still: null,
     se: "door",
@@ -1476,20 +1477,20 @@ const SCENARIO = [
   // 第3章：撮ってはいけない写真
   {
     chapter: "第3章：撮ってはいけない写真",
-    bg: "bg_ruin_hall.jpg",
+    bg: "1796810548442.jpg",
     char: null,
     se: "floor_creak",
     speaker: "",
     text: "玄関を抜けると、カビと湿気を含んだ冷気が肺に流れ込む。スマホの光が照らすのは、壁紙の剥がれた長い廊下と、並ぶ古びた扉。"
   },
   {
-    bg: "bg_ruin_hall.jpg",
+    bg: "1796810548442.jpg",
     char: null,
     speaker: "玖美",
     text: "「……うっ、すごいホコリ……。やっぱり誰も住んでない廃墟よね」"
   },
   {
-    bg: "bg_ruin_hall.jpg",
+    bg: "1796810548442.jpg",
     char: null,
     speaker: "",
     text: "心臓がバクバクと耳元で鳴っている。\nでも、カメラの液晶画面を通して見る荒れ果てた廊下は、息を呑むほど不気味で迫力があった。\n『これなら絶対に伸びる……！』。恐怖よりも、バズへの期待が指先を動かしていく。"
@@ -1498,7 +1499,7 @@ const SCENARIO = [
   {
     id: "after_ruin_hall",
     chapter: "第3章：撮ってはいけない写真",
-    bg: "bg_ruin_hall.jpg",
+    bg: "1796810548442.jpg",
     char: null,
     still: null,
     se: "dull_cut",
@@ -1506,84 +1507,84 @@ const SCENARIO = [
     text: "「……なに、この匂い……？ それに、この音……」"
   },
   {
-    bg: "bg_ruin_hall.jpg",
+    bg: "1796810548442.jpg",
     char: null,
     se: "door",
     speaker: "",
     text: "幽霊じゃない。部屋の奥から、硬い物を無理やり断ち切るような生々しい音が聞こえる。\n足がすくんで動けない。息を殺し、震える手で壁に手をつきながら、私は半開きのドアの隙間をそっと覗き込んだ――。"
   },
   {
-    bg: "bg_ruin_hall.jpg",
+    bg: "1796810548442.jpg",
     char: null,
     darkBox: true,
     speaker: "玖美",
     text: "「――っ……！！」"
   },
   {
-    bg: "bg_ruin_hall.jpg",
+    bg: "1796810548442.jpg",
     char: null,
     darkBox: false,
     speaker: "",
     text: "声が出なかった。喉の奥が凍りついた。\n部屋の床に広げられた青いビニールシート。薄暗いランタンの明かりの下で、黒いレインコートのようなものを着た大柄な男が、しゃがみ込んで何かを振り下ろしていた。"
   },
   {
-    bg: "bg_ruin_hall.jpg",
+    bg: "1796810548442.jpg",
     char: null,
     darkBox: false,
     speaker: "",
     text: "シートの上に転がっているのは――白い腕、そして、力なく横を向いた人間の頭……。\n\n（殺、人……！？ 遺体を、解体してる……！？）"
   },
   {
-    bg: "bg_ruin_hall.jpg",
+    bg: "1796810548442.jpg",
     char: null,
     shake: true,
     speaker: "",
     text: "逃げなきゃ。今すぐ音を立てずに戻って、警察に通報しなきゃ。\n頭では分かっているのに、足が動かない。"
   },
   {
-    bg: "bg_ruin_hall.jpg",
+    bg: "1796810548442.jpg",
     char: null,
     shake: true,
     speaker: "",
     text: "――それどころか、凍りついた脳裏の奥で、別の声が生々しく囁き始めた。\n\n『――撮れ！』\n『これを撮ったら、どうなる？』\n「心霊写真じゃない、本物の殺人現場だ。SNSに載せれば日本中が注目し、何千万回も表示されるぞ――！」"
   },
   {
-    bg: "bg_ruin_hall.jpg",
+    bg: "1796810548442.jpg",
     char: null,
     speaker: "玖美",
     text: "「あ……あぁ……っ……」"
   },
   {
-    bg: "bg_ruin_hall.jpg",
+    bg: "1796810548442.jpg",
     char: null,
     speaker: "",
     text: "ダメなのに。いけないのに。\n私の指は勝手にカメラの電源を入れ、ドアの隙間からレンズを突き出していた。\n画面の枠内に収まる、ビニールシートと、包丁のような刃物を握る男の背中。"
   },
   {
-    bg: "bg_ruin_hall.jpg",
+    bg: "1796810548442.jpg",
     char: null,
-    still: "photo_murder_scene.jpg",
+    still: "1796810746328.jpg",
     se: "shutter",
     flash: true,
     speaker: "玖美",
     text: "「（……撮らなきゃ……！）」"
   },
-  { bg: "bg_ruin_hall.jpg", char: null, still: null, speaker: "玖美", text: "「――ッ！！」" },
+  { bg: "1796810548442.jpg", char: null, still: null, speaker: "玖美", text: "「――ッ！！」" },
   {
-    bg: "bg_ruin_hall.jpg",
+    bg: "1796810548442.jpg",
     char: null,
     speaker: "",
     text: "しまった。マナーモードにするのを忘れてた。\n静まり返った廃屋敷に、シャッター音が残酷なほど大きく響き渡った。"
   },
   {
-    bg: "bg_ruin_hall.jpg",
+    bg: "1796810548442.jpg",
     char: null,
     speaker: "",
     text: "ドアの向こうで、男の手がピタリと止まる。\nビニールシートが擦れる音。男がゆっくりと、こちらに向かって首を捻る気配――。"
   },
-  { bg: "bg_ruin_hall.jpg", char: null, speaker: "男", text: "「…………誰だ」" },
+  { bg: "1796810548442.jpg", char: null, speaker: "男", text: "「…………誰だ」" },
   {
-    bg: "bg_ruin_hall.jpg",
+    bg: "1796810548442.jpg",
     char: null,
     se: "door",
     shake: true,
@@ -1591,7 +1592,7 @@ const SCENARIO = [
     text: "「ひっ――！！」"
   },
   {
-    bg: "bg_ruin_hall.jpg",
+    bg: "1796810548442.jpg",
     char: null,
     se: "door",
     shake: true,
@@ -1602,53 +1603,53 @@ const SCENARIO = [
   // 第4章：狂気のバズと違和感
   {
     chapter: "第4章：狂気のバズと違和感",
-    bg: "bg_living_night.jpg",
+    bg: "1796803968305.jpg",
     char: null,
     se: "distant_car",
     speaker: "",
     text: "玄関に駆け込み、チェーンロックまで厳重に閉めて、暗いリビングの床にへたり込んだ。\n心臓が肋骨を突き破りそうなほど激しく打ち鳴らす。"
   },
   {
-    bg: "bg_living_night.jpg",
+    bg: "1796803968305.jpg",
     char: null,
     speaker: "玖美",
     text: "「はぁっ……はぁっ……！ 追って、きてないよね……？」"
   },
   {
-    bg: "bg_living_night.jpg",
+    bg: "1796803968305.jpg",
     char: null,
     speaker: "",
     text: "テーブルの上に置いたデジタルカメラとスマホを見つめる。\n恐ろしいものを見た。今すぐ110番へ通報しなければ。"
   },
   {
-    bg: "bg_living_night.jpg",
+    bg: "1796803968305.jpg",
     char: null,
     speaker: "",
     text: "そう頭では分かっているのに、指先は通話アプリではなく、カメラからスマホへ転送された「あの写真」を開いていた。"
   },
   {
-    bg: "bg_living_night.jpg",
+    bg: "1796803968305.jpg",
     char: null,
     speaker: "",
     text: "……すごい……。本当に、撮れてしまった……\n\n画面に映る、薄暗い廃屋敷のドアの隙間。青いビニールシートと、黒いカッパの男。\nこれ以上ない、圧倒的で生々しい「本物」の衝撃。"
   },
   {
-    bg: "bg_living_night.jpg",
+    bg: "1796803968305.jpg",
     char: null,
     speaker: "",
     text: "これを載せたら……一体どれだけの人が、私を見るんだろう……？\n\n理性の最後の糸が、音もなくぷつりと切れた。"
   },
   {
-    bg: "bg_living_night.jpg",
+    bg: "1796803968305.jpg",
     char: null,
     speaker: "",
     text: "私は震える指でSNSの投稿画面を開き、震えながら短い文面を打ち込んだ。\n\n『【閲覧注意】噂の廃屋敷に行ったら、とんでもない現場に遭遇してしまいました……手が震えてます #心霊スポット #拡散希望』\n\nそして――迷うことなく「投稿」ボタンを押した。"
   },
   {
-    bg: "bg_living_night.jpg",
+    bg: "1796803968305.jpg",
     char: null,
     se: "buzz",
-    still: "sns_ch4_buzz.jpg",
+    still: "1797028721060.jpg",
     phone: {
       headerLeft: "SNS 通知・リアルタイム",
       headerRight: "拡散中",
@@ -1659,25 +1660,25 @@ const SCENARIO = [
     speaker: "",
     text: "通知が鳴り止まず、画面の数字が狂ったように跳ね上がっていく。"
   },
-  { bg: "bg_living_night.jpg", char: null, still: "sns_ch4_buzz.jpg", phone: null, speaker: "玖美", text: "「あ……あはっ……！ すごい、止まらない……！！」" },
+  { bg: "1796803968305.jpg", char: null, still: "1797028721060.jpg", phone: null, speaker: "玖美", text: "「あ……あはっ……！ すごい、止まらない……！！」" },
   {
-    bg: "bg_living_night.jpg",
+    bg: "1796803968305.jpg",
     char: null,
     still: null,
     speaker: "玖美",
     text: "「見てる……みんなが、私をミテる！ 300万人以上の人が、私の撮った写真に釘付けになってる……！」"
   },
   {
-    bg: "bg_living_night.jpg",
+    bg: "1796803968305.jpg",
     char: null,
     speaker: "",
     text: "もう、透明人間なんかじゃない。晶に無視されても、誰とも話さなくても、私にはこれだけの人がいる……！\n\n頬を上気させ、喉の奥から漏れるような笑い声を上げる。\n恐怖など、とっくに麻痺していた。"
   },
   {
-    bg: "bg_living_night.jpg",
+    bg: "1796803968305.jpg",
     char: null,
     se: "notify",
-    still: "sns_ch4_comments.jpg",
+    still: "1797028733261.jpg",
     phone: {
       headerLeft: "コメント欄",
       headerRight: "急上昇",
@@ -1689,17 +1690,17 @@ const SCENARIO = [
     text: "コメント欄の不穏な書き込みが次々と目に飛び込んでくる。"
   },
   {
-    bg: "bg_living_night.jpg",
+    bg: "1796803968305.jpg",
     char: null,
-    still: "sns_ch4_comments.jpg",
+    still: "1797028733261.jpg",
     phone: null,
     speaker: "玖美",
     text: "「……え？ 反射……？ こっちを、見てる……？」"
   },
   {
-    bg: "bg_living_night.jpg",
+    bg: "1796803968305.jpg",
     char: null,
-    still: "sns_ch4_comments.jpg",
+    still: "1797028733261.jpg",
     phone: null,
     speaker: "",
     text: "背筋に冷たい氷を押し当てられたような感覚が走った。\n震える手で、自分が投稿した写真を画面いっぱいに拡大した。"
@@ -1708,18 +1709,18 @@ const SCENARIO = [
   {
     id: "after_photo_zoom",
     chapter: "第4章：狂気のバズと違和感",
-    bg: "bg_living_night.jpg",
+    bg: "1796803968305.jpg",
     char: null,
-    still: "photo_threat_dm.jpg",
+    still: "1796817844942.jpg",
     se: "notify",
     shake: true,
     speaker: "",
     text: "スマホを落としそうになりながら、真っ青な顔で後ずさる。\nその時、画面の上部に一通のダイレクトメッセージ（DM）の通知が浮かび上がった。\nアイコンも名前もない、作られたばかりの初期アカウントからのメッセージ。"
   },
   {
-    bg: "bg_living_night.jpg",
+    bg: "1796803968305.jpg",
     char: null,
-    still: "photo_threat_dm.jpg",
+    still: "1796817844942.jpg",
     phone: {
       headerLeft: "ダイレクトメッセージ",
       headerRight: "差出人不明",
@@ -1734,7 +1735,7 @@ const SCENARIO = [
   // 第5章：忍び寄る足音と崩壊
   {
     chapter: "第5章：忍び寄る足音と崩壊",
-    bg: "bg_living_night.jpg",
+    bg: "1796803968305.jpg",
     char: null,
     still: null,
     phone: null,
@@ -1743,7 +1744,7 @@ const SCENARIO = [
     text: "あれから二日。\nテレビのニュースやネットのまとめサイトでは、「〇〇町の廃屋敷から身元不明の遺体の一部が発見された」と大々的に報じられていた。"
   },
   {
-    bg: "bg_living_night.jpg",
+    bg: "1796803968305.jpg",
     char: null,
     still: null,
     phone: null,
@@ -1751,7 +1752,7 @@ const SCENARIO = [
     text: "警察の捜査は始まったものの、犯人の男は現場から完全に姿を消し、いまだに捕まっていない。"
   },
   {
-    bg: "bg_living_night.jpg",
+    bg: "1796803968305.jpg",
     char: null,
     still: "1796818814694.jpg",
     se: "footsteps_multi",
@@ -1766,7 +1767,7 @@ const SCENARIO = [
     text: "鳴り止まない通知と特定騒ぎの書き込みが、画面を埋め尽くしていく。"
   },
   {
-    bg: "bg_living_night.jpg",
+    bg: "1796803968305.jpg",
     char: null,
     still: null,
     phone: null,
@@ -1774,61 +1775,61 @@ const SCENARIO = [
     text: "「やめて……もう見ないで、見ないでよ……！」"
   },
   {
-    bg: "bg_living_night.jpg",
+    bg: "1796803968305.jpg",
     char: null,
     speaker: "",
     text: "あれほど欲しかったはずの視線が、今は全部、私を追い詰める刃物みたい……！\n\n部屋のカーテンをすべて閉め切り、明かりも消して息を潜める。"
   },
   {
-    bg: "bg_living_night.jpg",
+    bg: "1796803968305.jpg",
     char: null,
     se: "footsteps",
     speaker: "",
     text: "その時――玄関のドアの向こうから、ゆっくりと廊下を歩く重い足音が聞こえてきた。\n足音が、東坡家の玄関の前で止まる。"
   },
-  { bg: "bg_living_night.jpg", char: null, speaker: "玖美", text: "「ひっ……！ 誰……！？」" },
+  { bg: "1796803968305.jpg", char: null, speaker: "玖美", text: "「ひっ……！ 誰……！？」" },
   { type: "explore", setKey: "entrance_night" },
   {
     id: "after_entrance_night",
     chapter: "第5章：忍び寄る足音と崩壊",
-    bg: "bg_entrance_night.jpg",
+    bg: "1796952411954.jpg",
     char: null,
-    still: "1796907676061.jpg",
+    still: "1797163366942.jpg",
     shake: true,
     speaker: "",
     text: "震える指で紙を広げた瞬間、喉の奥から悲鳴が漏れた。\nそこに印刷されていたのは――あの日、自分がSNSにアップした廃屋敷の写真。"
   },
   {
-    bg: "bg_entrance_night.jpg",
+    bg: "1796952411954.jpg",
     char: null,
-    still: "1796907676061.jpg",
+    still: "1797163366942.jpg",
     shake: true,
     speaker: "",
     text: "しかも、ガラスに映った私の顔だけが、赤いマジックで何度も塗りつぶされていた。。"
   },
   {
-    bg: "bg_entrance_night.jpg",
+    bg: "1796952411954.jpg",
     char: null,
     still: null,
     speaker: "玖美",
     text: "「あ、あぁぁぁっ……！！ 家まで、突き止められた……！！」"
   },
   {
-    bg: "bg_entrance_night.jpg",
+    bg: "1796952411954.jpg",
     char: null,
     still: null,
     speaker: "",
     text: "警察に通報すべきか……でも、廃屋への不法侵入や無断撮影、SNSへの晒し行為が露見すれば、世間から激しく非難される……！"
   },
   {
-    bg: "bg_entrance_night.jpg",
+    bg: "1796952411954.jpg",
     char: null,
     still: null,
     speaker: "",
     text: "恐怖とパニックで判断力を失い、助けも呼べず、暗闇で震えるしかなかった。"
   },
   {
-    bg: "bg_living_day.jpg",
+    bg: "1796803945474.jpg",
     char: null,
     still: "1796818848162.jpg",
     se: "door",
@@ -1836,13 +1837,13 @@ const SCENARIO = [
     speaker: "",
     text: "翌朝。数日ぶりに帰宅した夫の晶は、スマホの画面を握りしめ、血相を変えてリビングに怒鳴り込んできた。"
   },
-  { bg: "bg_living_day.jpg", char: null, still: "1796818848162.jpg", speaker: "晶", text: "「おい、玖美！！ お前、一体どういうつもりだ！！」" },
-  { bg: "bg_living_day.jpg", char: null, still: "1796818848162.jpg", speaker: "玖美", text: "「あ、晶……っ！ 違うの、あれは、ただ……」" },
-  { bg: "bg_living_day.jpg", char: null, still: "1796818848162.jpg", speaker: "晶", text: "「会社にまで『お前の奥さんが殺人現場を撮ってバズってるヤバい奴だ』って噂が回ってるんだぞ！ 恥ずかしくて顔向けできない！ 頭がおかしくなったのか！？」" },
-  { bg: "bg_living_day.jpg", char: null, still: "1796818848162.jpg", speaker: "玖美", text: "「ごめんなさい、ごめんなさい……！ でも、誰かが家の前に来て、私、狙われてるの……助けて、晶……！」" },
-  { bg: "bg_living_day.jpg", char: null, still: "1796818848162.jpg", speaker: "晶", text: "「知るか！ 自分で撒いた種だろうが！ もうお前とは一緒にいられない。離婚届はあとで送るから、この家からもさっさと出ていけ！」" },
+  { bg: "1796803945474.jpg", char: null, still: "1796818848162.jpg", speaker: "晶", text: "「おい、玖美！！ お前、一体どういうつもりだ！！」" },
+  { bg: "1796803945474.jpg", char: null, still: "1796818848162.jpg", speaker: "玖美", text: "「あ、晶……っ！ 違うの、あれは、ただ……」" },
+  { bg: "1796803945474.jpg", char: null, still: "1796818848162.jpg", speaker: "晶", text: "「会社にまで『お前の奥さんが殺人現場を撮ってバズってるヤバい奴だ』って噂が回ってるんだぞ！ 恥ずかしくて顔向けできない！ 頭がおかしくなったのか！？」" },
+  { bg: "1796803945474.jpg", char: null, still: "1796818848162.jpg", speaker: "玖美", text: "「ごめんなさい、ごめんなさい……！ でも、誰かが家の前に来て、私、狙われてるの……助けて、晶……！」" },
+  { bg: "1796803945474.jpg", char: null, still: "1796818848162.jpg", speaker: "晶", text: "「知るか！ 自分で撒いた種だろうが！ もうお前とは一緒にいられない。離婚届はあとで送るから、この家からもさっさと出ていけ！」" },
   {
-    bg: "bg_living_day.jpg",
+    bg: "1796803945474.jpg",
     char: null,
     still: null,
     se: "door",
@@ -1899,7 +1900,7 @@ const SCENARIO = [
     text: "（それに……部屋に閉じこもって、また新しい写真を撮ればいい。ここならきっと、誰も見たことがないような「すごい写真」が撮れるはず……）\n\n恐怖に怯えつつも、口元だけ歪ませて笑う危うい表情。\n承認欲求という名の毒に完全に侵された私の目は、もうまともな光を失っていた。"
   },
   {
-    bg: "1796817135047.jpg",
+    bg: "1796817135047~2.jpg",
     char: null,
     se: "fluorescent",
     speaker: "",
@@ -1909,52 +1910,52 @@ const SCENARIO = [
   {
     id: "after_furuki_corridor",
     chapter: "最終章（第6章）：入れ物への入居",
-    bg: "1796817135047.jpg",
+    bg: "1796817135047~2.jpg",
     char: null,
     still: null,
     se: "footsteps",
     speaker: "",
     text: "扉の前で立ち尽くす私の背後から、音もなく誰かが近づいてくる気配がした。"
   },
-  { bg: "1796817135047.jpg", char: null, speaker: "？？？", text: "「……お待ちしておりましたよ。東坡玖美さん」" },
+  { bg: "1796817135047~2.jpg", char: null, speaker: "？？？", text: "「……お待ちしておりましたよ。東坡玖美さん」" },
   {
-    bg: "1796817135047.jpg",
+    bg: "1796817135047~2.jpg",
     char: null,
-    still: "photo_kurokawa.jpg",
+    still: "1796946193537.jpg",
     speaker: "玖美",
     text: "「っ――！ だ、誰……！？」"
   },
   {
-    bg: "1796817135047.jpg",
+    bg: "1796817135047~2.jpg",
     char: null,
-    still: "photo_kurokawa.jpg",
+    still: "1796946193537.jpg",
     speaker: "",
     text: "振り返った先に立っていたのは、薄暗い廊下に溶け込むような落ち着いた佇まいの男だった。"
   },
-  { bg: "1796817135047.jpg", char: null, still: "photo_kurokawa.jpg", speaker: "黒川宗佑", text: "「申し遅れました。この『コーポ古木』の管理をしております、黒川宗佑と申します」" },
-  { bg: "1796817135047.jpg", char: null, still: "photo_kurokawa.jpg", speaker: "玖美", text: "「あ……大家さん、ですか……？ 驚かせないでください……」" },
-  { bg: "1796817135047.jpg", char: null, still: "photo_kurokawa.jpg", speaker: "黒川宗佑", text: "「ええ。……随分お疲れですね。誰かに認められたいと願うあまり、見てはいけないものまで覗いてしまったのですね。」" },
-  { bg: "1796817135047.jpg", char: null, still: "photo_kurokawa.jpg", speaker: "玖美", text: "「え……っ！？ どうして、それを……！？」" },
+  { bg: "1796817135047~2.jpg", char: null, still: "1796946193537.jpg", speaker: "黒川宗佑", text: "「申し遅れました。この『コーポ古木』の管理をしております、黒川宗佑と申します」" },
+  { bg: "1796817135047~2.jpg", char: null, still: "1796946193537.jpg", speaker: "玖美", text: "「あ……大家さん、ですか……？ 驚かせないでください……」" },
+  { bg: "1796817135047~2.jpg", char: null, still: "1796946193537.jpg", speaker: "黒川宗佑", text: "「ええ。……随分お疲れですね。誰かに認められたいと願うあまり、見てはいけないものまで覗いてしまったのですね。」" },
+  { bg: "1796817135047~2.jpg", char: null, still: "1796946193537.jpg", speaker: "玖美", text: "「え……っ！？ どうして、それを……！？」" },
   {
-    bg: "1796817135047.jpg",
+    bg: "1796817135047~2.jpg",
     char: null,
-    still: "photo_kurokawa.jpg",
+    still: "1796946193537.jpg",
     speaker: "",
     text: "黒川は質問に答えず、承認欲求に狂い闇を纏った私の顔を、冷ややかで全てを見透かすような瞳で見つめた。"
   },
-  { bg: "1796817135047.jpg", char: null, still: "photo_kurokawa.jpg", speaker: "黒川宗佑", text: "「ご安心を。ここは行き場を失ったものと、棲みつく『何か』が溶け合う大切な入れ物ですから。……さあ、どうぞ」" },
+  { bg: "1796817135047~2.jpg", char: null, still: "1796946193537.jpg", speaker: "黒川宗佑", text: "「ご安心を。ここは行き場を失ったものと、棲みつく『何か』が溶け合う大切な入れ物ですから。……さあ、どうぞ」" },
   {
-    bg: "1796817135047.jpg",
+    bg: "1796817135047~2.jpg",
     char: null,
     still: "1796819953678.jpg",
     se: "key_turn",
     speaker: "",
     text: "差し出された古びた鍵を、私は吸い寄せられるように受け取った。\n指先に触れた鉄の鍵は、氷のように冷たかった。"
   },
-  { bg: "1796817135047.jpg", char: null, still: "1796819953678.jpg", speaker: "黒川宗佑", text: "「どうか、末永くお過ごしください。――ここでは、いつまでも『誰か』が貴方をミテいますよ」" },
-  { bg: "1796817135047.jpg", char: null, still: "1796819953678.jpg", speaker: "玖美", text: "「……あ……あは、は……。ミテる……ずっと、私を……私だけを…ミテる…」" },
+  { bg: "1796817135047~2.jpg", char: null, still: "1796819953678.jpg", speaker: "黒川宗佑", text: "「どうか、末永くお過ごしください。――ここでは、いつまでも『誰か』が貴方をミテいますよ」" },
+  { bg: "1796817135047~2.jpg", char: null, still: "1796819953678.jpg", speaker: "玖美", text: "「……あ……あは、は……。ミテる……ずっと、私を……私だけを…ミテる…」" },
   {
-    bg: "1796817135047.jpg",
+    bg: "1796817135047~2.jpg",
     char: null,
     still: "1796904398956.jpg",
     se: "key_turn",
@@ -1962,7 +1963,7 @@ const SCENARIO = [
     text: "鍵を受け取り、契約した部屋のドアノブに手をかけた。\n私の影が、暗い部屋の奥へとゆっくり吸い込まれた。"
   },
   {
-    bg: "1796817135047.jpg",
+    bg: "1796817135047~2.jpg",
     char: null,
     still: "1796904398956.jpg",
     nextJumpscareDelay: 400,
@@ -2077,7 +2078,7 @@ function saveProgress() {
 function setBackground(key) {
   if (!key) return;
   elBgFallback.textContent = `[背景: ${key}]`;
-  elBgLayer.style.backgroundImage = `url('${assets[key]}')`;
+  elBgLayer.style.backgroundImage = `url('${assets[key] || `images/${key}`}')`;
 }
 
 function setCharacter(key, dimmed = false) {
@@ -2087,7 +2088,7 @@ function setCharacter(key, dimmed = false) {
     return;
   }
   elCharImg.classList.toggle("dimmed", Boolean(dimmed));
-  elCharImg.src = assets[key];
+  elCharImg.src = assets[key] || `images/${key}`;
   elCharImg.onload = () => elCharImg.classList.add("visible");
   elCharImg.onerror = () => elCharImg.classList.remove("visible");
 }
@@ -2106,7 +2107,7 @@ function setStill(key, zoomClass = "") {
     return;
   }
   if (zoomClass) elStillImg.classList.add(zoomClass);
-  elStillImg.src = assets[key];
+  elStillImg.src = assets[key] || `images/${key}`;
   elStillLayer.classList.add("active");
   updateMediaLayout(true, elSnsOverlay.classList.contains("active"));
 }
@@ -2220,7 +2221,7 @@ function showJumpScare() {
   elDialogueBox.classList.add("hidden");
   elFxOverlay.classList.remove("fade-black", "flash");
 
-  elJumpScareImg.src = assets["photo_jumpscare.jpg"] || "";
+  elJumpScareImg.src = assets["1797126909862.jpg"] || "images/1797126909862.jpg";
   elJumpScareScreen.classList.remove("active");
   void elJumpScareScreen.offsetWidth;
   elJumpScareScreen.classList.add("active");
@@ -2255,15 +2256,15 @@ function startExploreMode(setKey) {
   setCharacter(null);
 
   if (setKey === "entrance_night") {
-    setBackground("bg_entrance_night.jpg");
+    setBackground("1796952411954.jpg");
   } else if (setKey === "ruin_outside") {
-    setBackground("bg_ruin_outside.jpg");
+    setBackground("1796809697560.jpg");
   } else if (setKey === "ruin_hall") {
-    setBackground("bg_ruin_hall.jpg");
+    setBackground("1796810548442.jpg");
   } else if (setKey === "furuki_corridor") {
-    setBackground("1796817135047.jpg");
+    setBackground("1796817135047~2.jpg");
   } else if (setKey === "park_shoot") {
-    setBackground("bg_park.jpg");
+    setBackground("1796803907689.jpg");
   }
 
   setStill(setObj.baseStill || null);
