@@ -423,7 +423,7 @@
     <h1 class="game-title">丑の刻参り<br>〜怨嗟の参道〜</h1>
     <p class="title-desc">
       逃げ場のない嫁ぎ先で、狗地 穂乃果（25歳）は決意する。<br>
-      毎晩、丑の刻に家を抜け出し、古い山神社の御神木へ通うこと。<br>
+      毎晩、丑の刻に家を抜け出し、古い山神社の御神木へ通う。<br>
       夫・毅と、義母・悦子を呪い殺すために——。
     </p>
     <button class="start-btn" id="start-btn">物語を始める</button>
@@ -918,7 +918,7 @@ const SCENARIO_DAYS = {
 };
 
 /* =========================================================
-   4. ゲーム状態管理（4〜7日目は怪異イラストがじわっと浮上）
+   4. ゲーム状態管理（怪異イラストは参道で迫る場面のみ表示）
    ========================================================= */
 const state = {
   day: 1,
@@ -1174,7 +1174,7 @@ function returnToTitle() {
 }
 
 /* =========================================================
-   5. 最恐怪異＆呪い侵食エフェクト描画（Canvas）
+   5. 参道怪異＆呪い侵食エフェクト描画（Canvas）
    ========================================================= */
 function drawFullFitImage(img, w, h, zoom = 1, panX = 0) {
   const iw = img.naturalWidth || img.width;
@@ -1187,31 +1187,6 @@ function drawFullFitImage(img, w, h, zoom = 1, panX = 0) {
   const nx = (w - nw) * 0.5 + panX;
   const ny = (h - nh) * 0.5;
   ctx.drawImage(img, nx, ny, nw, nh);
-}
-
-// 4〜7日目のノベルや儀式でも奥・中央から怪異イラストがじわっと浮かび上がる
-function drawCreepingApparition(w, h, t, baseStrength = 0.45) {
-  if (state.day < 4 || !loadedImages.apparition) return;
-  const img = loadedImages.apparition;
-  const iw = img.naturalWidth || img.width;
-  const ih = img.naturalHeight || img.height;
-  if (!iw || !ih) return;
-
-  const swell = 0.5 + 0.5 * Math.sin(t * 1.35);
-  const alpha = Math.min(0.72, baseStrength * (0.55 + swell * 0.45));
-  const scale = (0.42 + swell * 0.16) * (w / iw);
-  const drawW = iw * scale;
-  const drawH = ih * scale;
-  const centerX = w * 0.5 + Math.sin(t * 0.9) * (w * 0.04);
-  const centerY = h * 0.46;
-
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  ctx.beginPath();
-  ctx.ellipse(centerX, centerY, drawW * 0.4, drawH * 0.45, 0, 0, Math.PI * 2);
-  ctx.clip();
-  ctx.drawImage(img, centerX - drawW * 0.5, centerY - drawH * 0.5, drawW, drawH);
-  ctx.restore();
 }
 
 function drawProgressiveCurseAtmosphere(w, h, t) {
@@ -1240,21 +1215,23 @@ function drawProgressiveCurseAtmosphere(w, h, t) {
   ctx.restore();
 }
 
-// 参道で怪異が迫るときの浮上・接近演出
+// 参道で怪異が迫るときの浮上・接近演出（参道モードの怪異出現時のみ）
 function drawApparitionImageEmergence(w, h, t) {
+  if (state.mode !== 'path' || !state.dangerActive) return;
+
   const urgency = Math.max(0, Math.min(1, 1 - state.dangerTimer / state.dangerDuration));
   const pulse = 0.5 + 0.5 * Math.sin(t * 12);
 
   ctx.fillStyle = `rgba(135, 8, 20, ${0.18 + urgency * 0.34 + pulse * 0.1})`;
   ctx.fillRect(0, 0, w, h);
 
-  if (state.day >= 4 && loadedImages.apparition) {
+  if (loadedImages.apparition) {
     const img = loadedImages.apparition;
     const iw = img.naturalWidth || img.width;
     const ih = img.naturalHeight || img.height;
     if (iw && ih) {
       const fadeIn = Math.min(1, urgency * 1.45);
-      const dayBoost = 0.75 + (state.day - 4) * 0.12;
+      const dayBoost = state.day >= 4 ? (0.75 + (state.day - 4) * 0.12) : 0.65;
       const alpha = Math.min(0.95, fadeIn * dayBoost);
 
       const emergeScale = (0.36 + urgency * 0.62) * (w / iw);
@@ -1347,9 +1324,6 @@ function renderLoop() {
       drawFullFitImage(loadedImages.shrinePath, w, h, 1 + ratio * 0.14, -state.laneOffset * 24);
     }
 
-    if (state.day >= 4 && !state.dangerActive) {
-      drawCreepingApparition(w, h, state.animTime, 0.25 + (state.day - 4) * 0.08);
-    }
     drawProgressiveCurseAtmosphere(w, h, state.animTime);
 
     const barW = w * 0.64;
@@ -1367,9 +1341,6 @@ function renderLoop() {
     if (loadedImages.shinboku) {
       drawFullFitImage(loadedImages.shinboku, w, h, 1, 0);
     }
-    if (state.day >= 4) {
-      drawCreepingApparition(w, h, state.animTime, 0.32 + (state.day - 4) * 0.1);
-    }
     drawProgressiveCurseAtmosphere(w, h, state.animTime);
     if (state.totalNails > 0) {
       const pulse = (0.06 + state.totalNails * 0.025) + 0.03 * Math.sin(state.animTime * 4);
@@ -1382,9 +1353,6 @@ function renderLoop() {
     const artKey = line?.art || 'house';
     if (loadedImages[artKey]) {
       drawFullFitImage(loadedImages[artKey], w, h, 1, 0);
-    }
-    if (state.day >= 4 && line?.creepGhost) {
-      drawCreepingApparition(w, h, state.animTime, line.creepStrength || 0.45);
     }
     drawProgressiveCurseAtmosphere(w, h, state.animTime);
   }
