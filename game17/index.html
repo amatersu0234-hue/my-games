@@ -255,6 +255,19 @@
     align-items: center;
   }
 
+  .sub-action-btn {
+    background: rgba(34, 27, 44, 0.95);
+    color: #e7dfd2;
+    border: 1px solid var(--border-gold);
+    border-radius: 7px;
+    padding: 6px 10px;
+    font-family: inherit;
+    font-size: 11.5px;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+  }
+
   .primary-action-btn {
     background: linear-gradient(135deg, #6e121a, #3a0910);
     color: #fff4f4;
@@ -266,7 +279,7 @@
     cursor: pointer;
   }
 
-  /* エンディングオーバーレイ */
+  /* タイトル＆エンディングオーバーレイ */
   .overlay-screen {
     position: fixed;
     inset: 0;
@@ -281,6 +294,17 @@
     overflow-y: auto;
   }
 
+  #title-bg-img {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 39;
+    pointer-events: none;
+  }
+
+  #title-bg-img.hidden,
   .overlay-screen.hidden {
     display: none;
   }
@@ -321,6 +345,22 @@
     letter-spacing: 0.12em;
     cursor: pointer;
     box-shadow: 0 6px 24px rgba(140, 15, 28, 0.5);
+  }
+
+  .title-extra-row {
+    margin-top: 12px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .note-small {
+    margin-top: 12px;
+    font-size: 11px;
+    color: #b4aaa0;
+    line-height: 1.6;
+    max-width: 430px;
   }
 
   #end-art-preview {
@@ -376,13 +416,32 @@
     </div>
   </section>
 
+  <!-- タイトル画面 -->
+  <img id="title-bg-img" src="1797306850073.jpg" alt="タイトル背景">
+  <div class="overlay-screen" id="title-screen">
+    <div class="title-sub">丑の刻・深夜二時・呪いの記録</div>
+    <h1 class="game-title">丑の刻参り<br>〜怨嗟の参道〜</h1>
+    <p class="title-desc">
+      逃げ場のない嫁ぎ先で、狗地 穂乃果（25歳）は決意する。<br>
+      毎晩、丑の刻に家を抜け出し、古い山神社の御神木へ通うこと。<br>
+      夫・毅と、義母・悦子を呪い殺すために——。
+    </p>
+    <button class="start-btn" id="start-btn">物語を始める</button>
+    <div class="title-extra-row">
+      <a class="sub-action-btn" href="https://amatersu0234-hue.github.io/my-games/">トップページに戻る</a>
+    </div>
+    <div class="note-small">
+      ※1日1本ずつ五寸釘を打ち、7日目の満願で7本目が刺さり切ります。
+    </div>
+  </div>
+
   <!-- エンディング画面 -->
   <div class="overlay-screen hidden" id="end-screen" style="justify-content:center; background:rgba(7,6,9,0.95);">
     <div class="title-sub" id="end-sub">七日目・丑の刻・満願の夜</div>
     <h1 class="game-title" id="end-title">呪殺と代償の果て</h1>
     <img id="end-art-preview" alt="結末イラスト">
     <p class="title-desc" id="end-summary"></p>
-    <button class="start-btn" id="back-to-title-btn">最初に戻る</button>
+    <button class="start-btn" id="back-to-title-btn">タイトルに戻る</button>
   </div>
 </div>
 
@@ -402,6 +461,7 @@ class RealisticHorrorSound {
   }
 
   init() {
+    if (!this.enabled) return;
     if (this.ready) {
       if (this.ctx && this.ctx.state === 'suspended') {
         this.ctx.resume();
@@ -415,7 +475,7 @@ class RealisticHorrorSound {
     this.ready = true;
 
     this.masterGain = this.ctx.createGain();
-    this.masterGain.gain.value = this.enabled ? 0.85 : 0;
+    this.masterGain.gain.value = 0.85;
     this.masterGain.connect(this.ctx.destination);
 
     this.delayNode = this.ctx.createDelay(1.5);
@@ -430,7 +490,7 @@ class RealisticHorrorSound {
 
     this.delayNode.connect(reverbFilter);
     reverbFilter.connect(this.delayFeedback);
-    reverbFilter.connect(this.delayNode);
+    this.delayFeedback.connect(this.delayNode);
     reverbFilter.connect(this.masterGain);
 
     this.startLayeredWindAndDrone();
@@ -439,11 +499,23 @@ class RealisticHorrorSound {
 
   setEnabled(val) {
     this.enabled = val;
-    if (this.ctx && this.masterGain) {
-      if (this.enabled && this.ctx.state === 'suspended') {
+    if (!this.ctx || !this.masterGain) return;
+    if (this.enabled) {
+      if (this.ctx.state === 'suspended') {
         this.ctx.resume();
       }
-      this.masterGain.gain.setTargetAtTime(this.enabled ? 0.85 : 0, this.ctx.currentTime, 0.12);
+      this.masterGain.gain.setTargetAtTime(0.85, this.ctx.currentTime, 0.08);
+    } else {
+      this.masterGain.gain.setValueAtTime(0, this.ctx.currentTime);
+      if (this.ctx.state === 'running') {
+        this.ctx.suspend();
+      }
+    }
+  }
+
+  pauseAll() {
+    if (this.ctx && this.ctx.state === 'running') {
+      this.ctx.suspend();
     }
   }
 
@@ -524,7 +596,7 @@ class RealisticHorrorSound {
   }
 
   playWoodCreak() {
-    if (!this.enabled || !this.ctx) return;
+    if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
     const now = this.ctx.currentTime;
     const dur = 0.55;
 
@@ -552,7 +624,7 @@ class RealisticHorrorSound {
   }
 
   playStep() {
-    if (!this.enabled || !this.ctx) return;
+    if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
     const now = this.ctx.currentTime;
     const dur = 0.14;
 
@@ -584,7 +656,7 @@ class RealisticHorrorSound {
   }
 
   playNailHit(nailIndex = 1) {
-    if (!this.enabled || !this.ctx) return;
+    if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
     const now = this.ctx.currentTime;
 
     const clickNoise = this.ctx.createBufferSource();
@@ -625,7 +697,7 @@ class RealisticHorrorSound {
   }
 
   playShadowMove() {
-    if (!this.enabled || !this.ctx) return;
+    if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
     const now = this.ctx.currentTime;
     const dur = 0.22;
 
@@ -652,7 +724,7 @@ class RealisticHorrorSound {
   }
 
   playGhostAppear() {
-    if (!this.enabled || !this.ctx) return;
+    if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
     const now = this.ctx.currentTime;
 
     const whisper = this.ctx.createBufferSource();
@@ -689,7 +761,7 @@ class RealisticHorrorSound {
   }
 
   playCurseImpact() {
-    if (!this.enabled || !this.ctx) return;
+    if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
     const now = this.ctx.currentTime;
 
     const rumble = this.ctx.createBufferSource();
@@ -734,9 +806,10 @@ class RealisticHorrorSound {
 const sound = new RealisticHorrorSound();
 
 /* =========================================================
-   2. GitHub用 画像管理
+   2. GitHub用 全13枚の画像管理
    ========================================================= */
 const DEFAULT_IMAGES = {
+  title: '1797306850073.jpg',
   sneakOut: '1797306584699.jpg',
   apparition: '1797307636102.jpg',
   shrinePath: '1797291297780.jpg',
@@ -753,16 +826,13 @@ const DEFAULT_IMAGES = {
 
 const loadedImages = {};
 
-function loadAllImages() {
-  Object.entries(DEFAULT_IMAGES).forEach(([key, file]) => {
-    const img = new Image();
-    img.onload = () => {
-      loadedImages[key] = img;
-    };
-    img.src = file;
-  });
-}
-loadAllImages();
+Object.entries(DEFAULT_IMAGES).forEach(([key, file]) => {
+  const img = new Image();
+  img.onload = () => {
+    loadedImages[key] = img;
+  };
+  img.src = file;
+});
 
 /* =========================================================
    3. シナリオ（4〜7日目の怪異浮上・7日目に死亡シーン）
@@ -852,7 +922,7 @@ const SCENARIO_DAYS = {
    ========================================================= */
 const state = {
   day: 1,
-  mode: 'novel',
+  mode: 'title',
   novelIndex: 0,
   pathProgress: 0,
   laneOffset: 0,
@@ -1089,15 +1159,18 @@ function showEnding() {
     '人を呪わば穴二つ。望みを手に入れた代償は、穂乃果自身をも蝕み尽くしていた。';
 }
 
-function restartFromBeginning() {
+function returnToTitle() {
+  state.mode = 'title';
   state.totalNails = 0;
   state.nailStruckToday = false;
   state.pathProgress = 0;
   state.dangerActive = false;
+  sound.pauseAll();
   document.getElementById('danger-banner').style.display = 'none';
   document.getElementById('end-screen').classList.add('hidden');
+  document.getElementById('title-screen').classList.remove('hidden');
+  document.getElementById('title-bg-img').classList.remove('hidden');
   updateCurseOverlay();
-  startDay(1);
 }
 
 /* =========================================================
@@ -1423,25 +1496,37 @@ document.getElementById('skip-phase-btn').addEventListener('click', (e) => {
 });
 
 document.getElementById('sound-toggle').addEventListener('click', () => {
-  sound.init();
   const next = !sound.enabled;
+  if (next) {
+    sound.enabled = true;
+    sound.init();
+  }
   sound.setEnabled(next);
   const btn = document.getElementById('sound-toggle');
   btn.textContent = next ? '音：ON' : '音：OFF';
   btn.classList.toggle('active', next);
 });
 
-document.getElementById('back-to-title-btn').addEventListener('click', () => {
+function startNewGame() {
+  state.totalNails = 0;
+  document.getElementById('end-screen').classList.add('hidden');
+  document.getElementById('title-screen').classList.add('hidden');
+  document.getElementById('title-bg-img').classList.add('hidden');
+  startDay(1);
+}
+
+document.getElementById('start-btn').addEventListener('click', () => {
   sound.init();
-  restartFromBeginning();
+  startNewGame();
+});
+
+document.getElementById('back-to-title-btn').addEventListener('click', () => {
+  returnToTitle();
 });
 
 document.getElementById('reset-btn').addEventListener('click', () => {
-  sound.init();
-  restartFromBeginning();
+  returnToTitle();
 });
-
-startDay(1);
 </script>
 </body>
 </html>
