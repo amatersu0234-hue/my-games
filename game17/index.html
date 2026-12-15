@@ -1,0 +1,1447 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>丑の刻参り〜怨嗟の参道〜</title>
+<style>
+  :root {
+    --bg-void: #070609;
+    --panel-bg: rgba(14, 11, 18, 0.94);
+    --border-gold: rgba(185, 148, 92, 0.35);
+    --text-main: #ede7dc;
+    --text-dim: #9f9689;
+    --accent-crimson: #9e1b24;
+    --accent-amber: #c8964e;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--bg-void);
+    color: var(--text-main);
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+    overflow: hidden;
+    touch-action: none;
+  }
+
+  #app {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: #070609;
+  }
+
+  /* 日数進行による呪い侵食フィルター */
+  #curse-overlay {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 20;
+    opacity: 0;
+    background:
+      radial-gradient(circle at center, transparent 32%, rgba(8, 3, 6, 0.65) 85%, rgba(95, 6, 14, 0.65) 100%);
+    transition: opacity 0.8s ease;
+  }
+
+  /* ヘッダー */
+  header {
+    position: relative;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    background: linear-gradient(to bottom, rgba(7, 6, 9, 0.96), rgba(7, 6, 9, 0.72));
+    border-bottom: 1px solid var(--border-gold);
+    font-size: 12.5px;
+    letter-spacing: 0.06em;
+  }
+
+  .status-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .day-badge {
+    color: var(--accent-amber);
+    font-weight: bold;
+  }
+
+  .time-badge {
+    color: #d97b82;
+    font-size: 11.5px;
+  }
+
+  .top-btns {
+    display: flex;
+    gap: 6px;
+  }
+
+  .mini-btn {
+    background: rgba(30, 22, 36, 0.92);
+    color: var(--text-main);
+    border: 1px solid var(--border-gold);
+    border-radius: 6px;
+    padding: 5px 9px;
+    font-family: inherit;
+    font-size: 11.5px;
+    cursor: pointer;
+  }
+
+  .mini-btn.active {
+    border-color: #e05a67;
+    color: #ff9aa3;
+  }
+
+  /* メイン描画エリア */
+  #stage-wrap {
+    position: relative;
+    flex: 1 1 auto;
+    width: 100%;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #070609;
+  }
+
+  canvas#scene-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  #hud-hint {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 15;
+    background: rgba(10, 8, 13, 0.82);
+    border: 1px solid rgba(200, 150, 78, 0.28);
+    padding: 5px 14px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    color: #e6dccb;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  #danger-banner {
+    position: absolute;
+    top: 44px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 18;
+    background: rgba(130, 10, 22, 0.94);
+    border: 1px solid rgba(255, 130, 140, 0.8);
+    color: #fff2f4;
+    padding: 6px 16px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: bold;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+    box-shadow: 0 0 18px rgba(180, 15, 30, 0.75);
+    display: none;
+    animation: pulseWarn 0.75s infinite alternate;
+  }
+
+  @keyframes pulseWarn {
+    from { transform: translateX(-50%) scale(0.97); }
+    to   { transform: translateX(-50%) scale(1.04); }
+  }
+
+  #swipe-controls {
+    position: absolute;
+    bottom: 10px;
+    left: 12px;
+    right: 12px;
+    z-index: 16;
+    display: none;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+
+  #swipe-controls.show {
+    display: flex;
+  }
+
+  .dodge-btn {
+    pointer-events: auto;
+    background: rgba(18, 14, 24, 0.88);
+    border: 1px solid var(--border-gold);
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: 12px;
+    padding: 8px 12px;
+    border-radius: 8px;
+  }
+
+  /* ノベルテキストボックス */
+  #novel-panel {
+    position: relative;
+    z-index: 25;
+    min-height: 175px;
+    max-height: 45%;
+    background: var(--panel-bg);
+    border-top: 2px solid var(--border-gold);
+    padding: 12px 15px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.85);
+  }
+
+  #speaker-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    gap: 8px;
+  }
+
+  #speaker-name {
+    font-size: 14px;
+    font-weight: bold;
+    color: var(--accent-amber);
+    letter-spacing: 0.1em;
+  }
+
+  #scene-tag {
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+
+  #dialogue-text {
+    font-size: 14.5px;
+    line-height: 1.72;
+    color: var(--text-main);
+    letter-spacing: 0.04em;
+    flex: 1;
+    overflow-y: auto;
+  }
+
+  #action-footer {
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  #tap-prompt {
+    font-size: 11.5px;
+    color: var(--accent-amber);
+  }
+
+  .btn-group-inline {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .primary-action-btn {
+    background: linear-gradient(135deg, #6e121a, #3a0910);
+    color: #fff4f4;
+    border: 1px solid rgba(225, 110, 120, 0.5);
+    border-radius: 7px;
+    padding: 7px 12px;
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  /* エンディングオーバーレイ */
+  .overlay-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: linear-gradient(to bottom, rgba(7, 6, 9, 0.42), rgba(7, 6, 9, 0.92));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 24px 20px 34px;
+    text-align: center;
+    overflow-y: auto;
+  }
+
+  .overlay-screen.hidden {
+    display: none;
+  }
+
+  .title-sub {
+    font-size: 12px;
+    color: #d69ca2;
+    letter-spacing: 0.22em;
+    margin-bottom: 8px;
+  }
+
+  h1.game-title {
+    margin: 0 0 12px;
+    font-size: 25px;
+    line-height: 1.38;
+    letter-spacing: 0.12em;
+    color: #f3ece1;
+    text-shadow: 0 2px 18px rgba(0, 0, 0, 0.95);
+  }
+
+  .title-desc {
+    max-width: 440px;
+    font-size: 13px;
+    line-height: 1.75;
+    color: #dfd7cb;
+    margin-bottom: 18px;
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.95);
+  }
+
+  .start-btn {
+    background: linear-gradient(180deg, #8b1822, #480b12);
+    color: #fff6f6;
+    border: 1px solid rgba(228, 154, 102, 0.65);
+    border-radius: 10px;
+    padding: 12px 26px;
+    font-family: inherit;
+    font-size: 15px;
+    letter-spacing: 0.12em;
+    cursor: pointer;
+    box-shadow: 0 6px 24px rgba(140, 15, 28, 0.5);
+  }
+
+  #end-art-preview {
+    width: 100%;
+    max-width: 340px;
+    max-height: 240px;
+    object-fit: cover;
+    border-radius: 10px;
+    border: 1px solid var(--border-gold);
+    margin-bottom: 12px;
+    display: none;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="curse-overlay"></div>
+
+  <header>
+    <div class="status-group">
+      <span class="day-badge" id="day-label">一日目</span>
+      <span class="time-badge" id="phase-label">昼・狗地家</span>
+      <span id="nail-label" style="font-size:12px; color:#b8aea0;">釘：0/7</span>
+    </div>
+    <div class="top-btns">
+      <button class="mini-btn active" id="sound-toggle">音：ON</button>
+      <button class="mini-btn" id="reset-btn">最初へ</button>
+    </div>
+  </header>
+
+  <div id="stage-wrap">
+    <canvas id="scene-canvas"></canvas>
+    <div id="hud-hint">タップで進める</div>
+    <div id="danger-banner">！誰かの気配… 左右スワイプで隠れろ！</div>
+
+    <div id="swipe-controls">
+      <button class="dodge-btn" id="dodge-left">◀ 左の影へ</button>
+      <button class="dodge-btn" id="dodge-right">右の影へ ▶</button>
+    </div>
+  </div>
+
+  <section id="novel-panel">
+    <div id="speaker-row">
+      <span id="speaker-name">穂乃果</span>
+      <span id="scene-tag">日常</span>
+    </div>
+    <div id="dialogue-text">……</div>
+    <div id="action-footer">
+      <span id="tap-prompt">画面をタップして進む</span>
+      <div class="btn-group-inline">
+        <button class="primary-action-btn" id="skip-phase-btn" style="display:none;">参道へ向かう</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- エンディング画面 -->
+  <div class="overlay-screen hidden" id="end-screen" style="justify-content:center; background:rgba(7,6,9,0.95);">
+    <div class="title-sub" id="end-sub">七日目・丑の刻・満願の夜</div>
+    <h1 class="game-title" id="end-title">呪殺と代償の果て</h1>
+    <img id="end-art-preview" alt="結末イラスト">
+    <p class="title-desc" id="end-summary"></p>
+    <button class="start-btn" id="back-to-title-btn">最初に戻る</button>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   1. コード内で組み合わせるリアル音響（Web Audio API）
+   ========================================================= */
+class RealisticHorrorSound {
+  constructor() {
+    this.ctx = null;
+    this.enabled = true;
+    this.masterGain = null;
+    this.delayNode = null;
+    this.delayFeedback = null;
+    this.ambienceTimer = null;
+    this.ready = false;
+  }
+
+  init() {
+    if (this.ready) {
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume();
+      }
+      return;
+    }
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+
+    this.ctx = new AudioCtx();
+    this.ready = true;
+
+    this.masterGain = this.ctx.createGain();
+    this.masterGain.gain.value = this.enabled ? 0.85 : 0;
+    this.masterGain.connect(this.ctx.destination);
+
+    this.delayNode = this.ctx.createDelay(1.5);
+    this.delayNode.delayTime.value = 0.24;
+
+    this.delayFeedback = this.ctx.createGain();
+    this.delayFeedback.gain.value = 0.28;
+
+    const reverbFilter = this.ctx.createBiquadFilter();
+    reverbFilter.type = 'lowpass';
+    reverbFilter.frequency.value = 1400;
+
+    this.delayNode.connect(reverbFilter);
+    reverbFilter.connect(this.delayFeedback);
+    reverbFilter.connect(this.delayNode);
+    reverbFilter.connect(this.masterGain);
+
+    this.startLayeredWindAndDrone();
+    this.startNightAmbience();
+  }
+
+  setEnabled(val) {
+    this.enabled = val;
+    if (this.ctx && this.masterGain) {
+      if (this.enabled && this.ctx.state === 'suspended') {
+        this.ctx.resume();
+      }
+      this.masterGain.gain.setTargetAtTime(this.enabled ? 0.85 : 0, this.ctx.currentTime, 0.12);
+    }
+  }
+
+  createNoiseBuffer(seconds) {
+    const len = Math.max(1, Math.floor(this.ctx.sampleRate * seconds));
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    let b0 = 0, b1 = 0, b2 = 0;
+    for (let i = 0; i < len; i++) {
+      const white = Math.random() * 2 - 1;
+      b0 = 0.99765 * b0 + white * 0.099046;
+      b1 = 0.96300 * b1 + white * 0.2965164;
+      b2 = 0.57000 * b2 + white * 1.0526913;
+      data[i] = (b0 + b1 + b2 + white * 0.1848) * 0.14;
+    }
+    return buf;
+  }
+
+  startLayeredWindAndDrone() {
+    const windSrc = this.ctx.createBufferSource();
+    windSrc.buffer = this.createNoiseBuffer(4.0);
+    windSrc.loop = true;
+
+    const windFilter = this.ctx.createBiquadFilter();
+    windFilter.type = 'bandpass';
+    windFilter.frequency.value = 420;
+    windFilter.Q.value = 3.2;
+
+    const lfo = this.ctx.createOscillator();
+    lfo.type = 'sine';
+    lfo.frequency.value = 0.16;
+    const lfoGain = this.ctx.createGain();
+    lfoGain.gain.value = 210;
+    lfo.connect(lfoGain);
+    lfoGain.connect(windFilter.frequency);
+
+    const windGain = this.ctx.createGain();
+    windGain.gain.value = 0.08;
+
+    windSrc.connect(windFilter);
+    windFilter.connect(windGain);
+    windGain.connect(this.masterGain);
+
+    windSrc.start();
+    lfo.start();
+
+    const low1 = this.ctx.createOscillator();
+    const low2 = this.ctx.createOscillator();
+    low1.type = 'sawtooth';
+    low2.type = 'triangle';
+    low1.frequency.value = 49;
+    low2.frequency.value = 50.6;
+
+    const lowFilter = this.ctx.createBiquadFilter();
+    lowFilter.type = 'lowpass';
+    lowFilter.frequency.value = 105;
+
+    const lowGain = this.ctx.createGain();
+    lowGain.gain.value = 0.045;
+
+    low1.connect(lowFilter);
+    low2.connect(lowFilter);
+    lowFilter.connect(lowGain);
+    lowGain.connect(this.masterGain);
+
+    low1.start();
+    low2.start();
+  }
+
+  startNightAmbience() {
+    if (this.ambienceTimer) clearInterval(this.ambienceTimer);
+    this.ambienceTimer = setInterval(() => {
+      if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+      if (Math.random() < 0.35) {
+        this.playWoodCreak();
+      }
+    }, 2800);
+  }
+
+  playWoodCreak() {
+    if (!this.enabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const dur = 0.55;
+
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = this.createNoiseBuffer(dur);
+
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.Q.value = 12;
+    bp.frequency.setValueAtTime(240 + Math.random() * 80, now);
+    bp.frequency.exponentialRampToValueAtTime(125, now + dur);
+
+    const env = this.ctx.createGain();
+    env.gain.setValueAtTime(0.0001, now);
+    env.gain.linearRampToValueAtTime(0.09, now + 0.08);
+    env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+    noise.connect(bp);
+    bp.connect(env);
+    env.connect(this.masterGain);
+    env.connect(this.delayNode);
+
+    noise.start(now);
+    noise.stop(now + dur + 0.02);
+  }
+
+  playStep() {
+    if (!this.enabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const dur = 0.14;
+
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = this.createNoiseBuffer(dur);
+
+    const hp = this.ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 950;
+
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 2300 + Math.random() * 700;
+    bp.Q.value = 1.8;
+
+    const env = this.ctx.createGain();
+    env.gain.setValueAtTime(0.001, now);
+    env.gain.linearRampToValueAtTime(0.26, now + 0.012);
+    env.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+
+    noise.connect(hp);
+    hp.connect(bp);
+    bp.connect(env);
+    env.connect(this.masterGain);
+    env.connect(this.delayNode);
+
+    noise.start(now);
+    noise.stop(now + dur + 0.02);
+  }
+
+  playNailHit(nailIndex = 1) {
+    if (!this.enabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+
+    const clickNoise = this.ctx.createBufferSource();
+    clickNoise.buffer = this.createNoiseBuffer(0.05);
+    const clickFilter = this.ctx.createBiquadFilter();
+    clickFilter.type = 'bandpass';
+    clickFilter.frequency.value = 3200;
+    clickFilter.Q.value = 2.5;
+    const clickGain = this.ctx.createGain();
+    clickGain.gain.setValueAtTime(0.35, now);
+    clickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+    clickNoise.connect(clickFilter);
+    clickFilter.connect(clickGain);
+    clickGain.connect(this.masterGain);
+    clickNoise.start(now);
+    clickNoise.stop(now + 0.05);
+
+    const pitchShift = 1 + (nailIndex - 1) * 0.03;
+    const partials = [920, 1485, 2290, 3410];
+    partials.forEach((f, i) => {
+      const osc = this.ctx.createOscillator();
+      osc.type = i % 2 === 0 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(f * pitchShift, now);
+      osc.frequency.exponentialRampToValueAtTime(f * pitchShift * 0.985, now + 0.75);
+
+      const g = this.ctx.createGain();
+      const peak = 0.14 / (i + 1);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(peak, now + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.78);
+
+      osc.connect(g);
+      g.connect(this.masterGain);
+      g.connect(this.delayNode);
+      osc.start(now);
+      osc.stop(now + 0.8);
+    });
+  }
+
+  playShadowMove() {
+    if (!this.enabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const dur = 0.22;
+
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = this.createNoiseBuffer(dur);
+
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(750, now);
+    bp.frequency.linearRampToValueAtTime(1350, now + dur);
+    bp.Q.value = 2.2;
+
+    const env = this.ctx.createGain();
+    env.gain.setValueAtTime(0.001, now);
+    env.gain.linearRampToValueAtTime(0.14, now + 0.04);
+    env.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+
+    noise.connect(bp);
+    bp.connect(env);
+    env.connect(this.masterGain);
+
+    noise.start(now);
+    noise.stop(now + dur + 0.02);
+  }
+
+  playGhostAppear() {
+    if (!this.enabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+
+    const whisper = this.ctx.createBufferSource();
+    whisper.buffer = this.createNoiseBuffer(0.35);
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(480, now);
+    bp.frequency.exponentialRampToValueAtTime(210, now + 0.32);
+    bp.Q.value = 6;
+
+    const wGain = this.ctx.createGain();
+    wGain.gain.setValueAtTime(0.001, now);
+    wGain.gain.linearRampToValueAtTime(0.16, now + 0.05);
+    wGain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+
+    whisper.connect(bp);
+    bp.connect(wGain);
+    wGain.connect(this.masterGain);
+    whisper.start(now);
+    whisper.stop(now + 0.36);
+
+    const eerie = this.ctx.createOscillator();
+    eerie.type = 'sine';
+    eerie.frequency.setValueAtTime(580, now);
+    eerie.frequency.linearRampToValueAtTime(540, now + 0.3);
+    const eGain = this.ctx.createGain();
+    eGain.gain.setValueAtTime(0.001, now);
+    eGain.gain.linearRampToValueAtTime(0.045, now + 0.04);
+    eGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
+    eerie.connect(eGain);
+    eGain.connect(this.masterGain);
+    eerie.start(now);
+    eerie.stop(now + 0.34);
+  }
+
+  playCurseImpact() {
+    if (!this.enabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+
+    const rumble = this.ctx.createBufferSource();
+    rumble.buffer = this.createNoiseBuffer(1.1);
+    const lp = this.ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(520, now);
+    lp.frequency.exponentialRampToValueAtTime(95, now + 1.05);
+
+    const rGain = this.ctx.createGain();
+    rGain.gain.setValueAtTime(0.32, now);
+    rGain.gain.exponentialRampToValueAtTime(0.001, now + 1.1);
+
+    rumble.connect(lp);
+    lp.connect(rGain);
+    rGain.connect(this.masterGain);
+    rGain.connect(this.delayNode);
+    rumble.start(now);
+    rumble.stop(now + 1.12);
+
+    const sub = this.ctx.createOscillator();
+    sub.type = 'sawtooth';
+    sub.frequency.setValueAtTime(82, now);
+    sub.frequency.exponentialRampToValueAtTime(34, now + 1.0);
+
+    const subFilter = this.ctx.createBiquadFilter();
+    subFilter.type = 'lowpass';
+    subFilter.frequency.value = 180;
+
+    const subGain = this.ctx.createGain();
+    subGain.gain.setValueAtTime(0.16, now);
+    subGain.gain.exponentialRampToValueAtTime(0.001, now + 1.05);
+
+    sub.connect(subFilter);
+    subFilter.connect(subGain);
+    subGain.connect(this.masterGain);
+    sub.start(now);
+    sub.stop(now + 1.08);
+  }
+}
+
+const sound = new RealisticHorrorSound();
+
+/* =========================================================
+   2. GitHub用 画像管理
+   ========================================================= */
+const DEFAULT_IMAGES = {
+  sneakOut: '1797306584699.jpg',
+  apparition: '1797307636102.jpg',
+  shrinePath: '1797291297780.jpg',
+  shinboku: '1797291314618.jpg',
+  house: '1797291398273.jpg',
+  family: '1797291467544.jpg',
+  honoka: '1797291587681.jpg',
+  etsukoAltar: '1797301752418.jpg',
+  takeruBedroom: '1797301766820.jpg',
+  endEtsuko: '1797291695380.jpg',
+  endTakeru: '1797291783663.jpg',
+  endHonoka: '1797291849546.jpg'
+};
+
+const loadedImages = {};
+
+function loadAllImages() {
+  Object.entries(DEFAULT_IMAGES).forEach(([key, file]) => {
+    const img = new Image();
+    img.onload = () => {
+      loadedImages[key] = img;
+    };
+    img.src = file;
+  });
+}
+loadAllImages();
+
+/* =========================================================
+   3. シナリオ（4〜7日目の怪異浮上・7日目に死亡シーン）
+   ========================================================= */
+function buildDayNovel(dayNum, baseLines) {
+  return [
+    ...baseLines,
+    {
+      speaker: '穂乃果',
+      tag: '丑の刻・午前二時',
+      art: 'sneakOut',
+      creepGhost: dayNum >= 4,
+      creepStrength: dayNum >= 4 ? (0.28 + (dayNum - 4) * 0.14) : 0,
+      text: `（${dayNum}日目の丑の刻……誰にも気づかれないよう、玄関からそっと夜の闇へ抜け出す）`
+    }
+  ];
+}
+
+const SCENARIO_DAYS = {
+  1: {
+    dayTitle: '一日目',
+    novel: buildDayNovel(1, [
+      { speaker: '狗地 悦子', tag: '狗地家・夕食', art: 'family', text: '「あら、穂乃果さん。今日も残り物みたいな煮物でごめんなさいね。毅のためにも、もう少し気をつかいなさいよ」' },
+      { speaker: '狗地 毅', tag: '狗地家・夕食', art: 'family', text: '「はは、母さんの言う通りだよ。俺が稼いでやってるんだからさ。……あ、俺ちょっと外回りで遅くなるから」' },
+      { speaker: '穂乃果', tag: '狗地家・夕食', art: 'honoka', text: '（……また、あの女のところへ行くんだ。私の貯金から引き出したお金で、甘い言葉を囁きに行っているのね）' }
+    ]),
+    stepsRequired: 5
+  },
+  2: {
+    dayTitle: '二日目',
+    novel: buildDayNovel(2, [
+      { speaker: '狗地 悦子', tag: '狗地家・昼間', art: 'family', text: '「まだ孫の気配がないの？ せっかくいい家柄の毅と結ばれたのに、肝心の跡継ぎができないんじゃ困るわねぇ」' },
+      { speaker: '狗地 毅', tag: '狗地家・夜', art: 'family', text: '「うるさいな、いちいち突っかかるなよ。お前といると息が詰まるんだよ。母さんに謝れよ」' },
+      { speaker: '穂乃果', tag: '狗地家・深夜', art: 'honoka', text: '外では「優しい夫」「上品でいいお姑さん」と噂されている二人。けれど、この檻の中で私を削り取る刃は、毎日確実に深くなる。' }
+    ]),
+    stepsRequired: 5
+  },
+  3: {
+    dayTitle: '三日目',
+    novel: buildDayNovel(3, [
+      { speaker: '狗地 悦子', tag: '狗地家・居間', art: 'family', text: '「あら、これ捨てちゃったわ。古い紙切れみたいなものだったし、部屋が片付いてよかったでしょ？ オホホ」' },
+      { speaker: '穂乃果', tag: '狗地家・居間', art: 'honoka', text: '（……母の形見の写真まで。笑いながら、平気で踏み潰すんだ）' },
+      { speaker: '狗地 毅', tag: '狗地家・廊下', art: 'family', text: '「おい穂乃果、俺のシャツどこやった？ ……チッ、使えない女だな」' }
+    ]),
+    stepsRequired: 6
+  },
+  4: {
+    dayTitle: '四日目',
+    novel: buildDayNovel(4, [
+      { speaker: '狗地 悦子', tag: '狗地家・朝', art: 'family', creepGhost: true, creepStrength: 0.24, text: '「……なんだか昨晩から、天井のあたりで足音がする気がするのよね。……穂乃果さん、あんた何か変なものでも持ち込んだんじゃないでしょうね？」' },
+      { speaker: '狗地 毅', tag: '狗地家・夜', art: 'family', creepGhost: true, creepStrength: 0.30, text: '「クソ……最近、妙に体が重いな。あの女と会っていても、急に後ろから冷たい視線を感じるんだよ……」' },
+      { speaker: '穂乃果', tag: '狗地家・深夜', art: 'honoka', creepGhost: true, creepStrength: 0.36, text: '二人の顔色が少しずつ濁り始めている。背後の闇から、異形の気配がじわっと滲み出してきた。' }
+    ]),
+    stepsRequired: 6
+  },
+  5: {
+    dayTitle: '五日目',
+    novel: buildDayNovel(5, [
+      { speaker: '狗地 悦子', tag: '狗地家・仏間', art: 'etsukoAltar', creepGhost: true, creepStrength: 0.42, text: '「お父さん……どうしてそんな怖い顔で見るのよ。私は間違ってないわ、全部この子のせいよ……！」' },
+      { speaker: '狗地 毅', tag: '狗地家・寝室', art: 'takeruBedroom', creepGhost: true, creepStrength: 0.48, text: '「離せよ……！ 誰だ、首を絞めるのは……！ 穂乃果、お前だろ、何かやったのか！？」' },
+      { speaker: '穂乃果', tag: '狗地家・深夜', art: 'honoka', creepGhost: true, creepStrength: 0.54, text: '仏間にも寝室にも、乱れた黒髪と歪んだ顔が重なるように見え隠れする。呪いは確実に二人を捉え始めている。' }
+    ]),
+    stepsRequired: 7
+  },
+  6: {
+    dayTitle: '六日目',
+    novel: buildDayNovel(6, [
+      { speaker: '狗地 悦子', tag: '狗地家・仏間', art: 'etsukoAltar', creepGhost: true, creepStrength: 0.58, text: '「ひっ……！ そこ、そこに黒い影が……！ お父さん、助けて……！」' },
+      { speaker: '狗地 毅', tag: '狗地家・寝室', art: 'takeruBedroom', creepGhost: true, creepStrength: 0.64, text: '「もう嫌だ……女も、家も、全部どうでもよくなった……誰か助けてくれ……！」' },
+      { speaker: '穂乃果', tag: '丑の刻・出発前', art: 'honoka', creepGhost: true, creepStrength: 0.70, text: '残りはあと七本目の満願だけ。今夜は六本目。闇の奥から伸びる黒い手が、もうすぐ二人を呑み込もうとしている。' }
+    ]),
+    stepsRequired: 7
+  },
+  7: {
+    dayTitle: '七日目・満願',
+    novel: buildDayNovel(7, [
+      { speaker: '狗地 悦子', tag: '狗地家・仏間', art: 'endEtsuko', creepGhost: true, creepStrength: 0.76, text: '「苦しい……息が……何かが喉の奥から……！ うっ、ぐっ……！」' },
+      { speaker: '狗地 毅', tag: '不倫相手の部屋', art: 'endTakeru', creepGhost: true, creepStrength: 0.82, text: '「うああああっ……！！ 離せ、首が……！ 助けて……っ」' },
+      { speaker: '穂乃果', tag: '深夜・丑の刻', art: 'honoka', creepGhost: true, creepStrength: 0.88, text: '七日目の夜。二人が断末魔を上げる刻に、最後の七本目の五寸釘を打ち込む。' }
+    ]),
+    stepsRequired: 8
+  }
+};
+
+/* =========================================================
+   4. ゲーム状態管理（4〜7日目は怪異イラストがじわっと浮上）
+   ========================================================= */
+const state = {
+  day: 1,
+  mode: 'novel',
+  novelIndex: 0,
+  pathProgress: 0,
+  laneOffset: 0,
+  dangerActive: false,
+  dangerTimer: 0,
+  dangerDuration: 4.0,
+  dangerSide: 0,
+  nailStruckToday: false,
+  totalNails: 0,
+  animTime: 0,
+  shake: 0,
+  flash: 0
+};
+
+const canvas = document.getElementById('scene-canvas');
+const ctx = canvas.getContext('2d');
+
+function resizeCanvas() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+  canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+function updateCurseOverlay() {
+  const overlay = document.getElementById('curse-overlay');
+  let intensity = state.totalNails / 8.5;
+  if (state.day >= 4) {
+    intensity = Math.min(0.98, 0.35 + (state.day - 3) * 0.16);
+  }
+  overlay.style.opacity = intensity.toFixed(2);
+}
+
+function updateHeader() {
+  const dayInfo = SCENARIO_DAYS[state.day];
+  document.getElementById('day-label').textContent = dayInfo.dayTitle;
+  document.getElementById('nail-label').textContent = `釘：${state.totalNails}/7`;
+
+  const phaseEl = document.getElementById('phase-label');
+  if (state.mode === 'novel') {
+    phaseEl.textContent = dayInfo.novel[state.novelIndex]?.tag || '狗地家';
+  } else if (state.mode === 'path') {
+    phaseEl.textContent = `深夜・参道 (${state.pathProgress}/${dayInfo.stepsRequired})`;
+  } else if (state.mode === 'ritual') {
+    phaseEl.textContent = `深夜・御神木 (${state.nailStruckToday ? '済' : '未'}/1本)`;
+  }
+  updateCurseOverlay();
+}
+
+function startDay(dayNum) {
+  state.day = dayNum;
+  state.novelIndex = 0;
+  state.pathProgress = 0;
+  state.laneOffset = 0;
+  state.dangerActive = false;
+  state.dangerTimer = 0;
+  state.nailStruckToday = false;
+  setMode('novel');
+}
+
+function setMode(newMode) {
+  state.mode = newMode;
+  const hint = document.getElementById('hud-hint');
+  const swipeBox = document.getElementById('swipe-controls');
+  const banner = document.getElementById('danger-banner');
+  const skipBtn = document.getElementById('skip-phase-btn');
+
+  banner.style.display = 'none';
+  state.dangerActive = false;
+
+  if (newMode === 'novel') {
+    swipeBox.classList.remove('show');
+    hint.textContent = 'タップで物語を進める';
+    skipBtn.style.display = 'inline-block';
+    skipBtn.textContent = '深夜の参道へ';
+    renderNovelLine();
+  } else if (newMode === 'path') {
+    swipeBox.classList.add('show');
+    hint.textContent = 'タップで進む / 怪異が現れたら左右スワイプ';
+    skipBtn.style.display = 'none';
+    document.getElementById('speaker-name').textContent = '穂乃果';
+    document.getElementById('scene-tag').textContent = '丑の刻・参道';
+    document.getElementById('dialogue-text').textContent = '……';
+    document.getElementById('tap-prompt').textContent = 'タップ：一歩進む ／ 左右スワイプ：影に隠れる';
+  } else if (newMode === 'ritual') {
+    swipeBox.classList.remove('show');
+    hint.textContent = '御神木と藁人形をタップして五寸釘を打て（1日1本）';
+    skipBtn.style.display = 'none';
+    const nextNailNum = Math.min(7, state.totalNails + 1);
+    document.getElementById('speaker-name').textContent = '穂乃果';
+    document.getElementById('scene-tag').textContent = '御神木の儀式';
+    document.getElementById('dialogue-text').textContent =
+      `古びた御神木に藁人形を当て、今夜は${nextNailNum}本目の五寸釘を打ち込む。毅と悦子の名前を胸に刻みながら——。`;
+    document.getElementById('tap-prompt').textContent = `タップして ${nextNailNum} 本目の釘を打ち込む`;
+  }
+  updateHeader();
+}
+
+function renderNovelLine() {
+  const dayInfo = SCENARIO_DAYS[state.day];
+  const line = dayInfo.novel[state.novelIndex];
+  if (!line) {
+    setMode('path');
+    return;
+  }
+  document.getElementById('speaker-name').textContent = line.speaker;
+  document.getElementById('scene-tag').textContent = line.tag;
+  document.getElementById('dialogue-text').textContent = line.text;
+  document.getElementById('tap-prompt').textContent =
+    state.novelIndex < dayInfo.novel.length - 1
+      ? 'タップして次へ'
+      : 'タップして深夜の参道へ向かう';
+  updateHeader();
+}
+
+function advanceNovel() {
+  const dayInfo = SCENARIO_DAYS[state.day];
+  state.novelIndex++;
+  if (state.novelIndex >= dayInfo.novel.length) {
+    setMode('path');
+  } else {
+    renderNovelLine();
+  }
+}
+
+function stepAlongPath() {
+  if (state.dangerActive) {
+    state.shake = 14;
+    state.flash = 0.52;
+    sound.playCurseImpact();
+    return;
+  }
+
+  sound.playStep();
+  state.pathProgress++;
+  state.shake = 3.5;
+
+  const target = SCENARIO_DAYS[state.day].stepsRequired;
+  if (state.pathProgress >= target) {
+    setMode('ritual');
+    return;
+  }
+
+  const chance = state.day >= 4 ? 0.45 : (state.day >= 2 ? 0.34 : 0);
+  if (Math.random() < chance) {
+    triggerDanger();
+  } else {
+    document.getElementById('dialogue-text').textContent =
+      state.day >= 4
+        ? '赤い霧が濃く立ち込めている。鳥居の影から無数の視線がこちらを覗き込んでいる……。'
+        : 'ザッ、ジャリ……。深夜の参道に、自分の草履の音だけが乾いて響く。';
+  }
+  updateHeader();
+}
+
+function triggerDanger() {
+  state.dangerActive = true;
+  state.dangerDuration = state.day >= 5 ? 3.5 : 4.2;
+  state.dangerTimer = state.dangerDuration;
+  const sides = [-1, 0, 1];
+  state.dangerSide = sides[Math.floor(Math.random() * sides.length)];
+
+  sound.playGhostAppear();
+  document.getElementById('danger-banner').style.display = 'block';
+  document.getElementById('dialogue-text').textContent = '……！';
+}
+
+function dodgeSide(dir) {
+  state.laneOffset = dir;
+  sound.playShadowMove();
+  if (state.dangerActive) {
+    state.dangerActive = false;
+    state.dangerTimer = 0;
+    document.getElementById('danger-banner').style.display = 'none';
+    document.getElementById('dialogue-text').textContent = '……気配は通り過ぎていった。';
+  }
+  setTimeout(() => {
+    if (state.mode === 'path') state.laneOffset = 0;
+  }, 650);
+}
+
+function strikeNail() {
+  if (state.nailStruckToday) return;
+
+  state.nailStruckToday = true;
+  state.totalNails = Math.min(7, state.totalNails + 1);
+  state.shake = 12;
+  state.flash = 0.42;
+  sound.playNailHit(state.totalNails);
+  updateHeader();
+
+  document.getElementById('tap-prompt').textContent = '今夜の釘（1本）は完了。タップして次へ';
+  if (state.day < 7) {
+    document.getElementById('dialogue-text').textContent =
+      `カーン……！ ${state.totalNails}本目の五寸釘が深く刺さった。今夜の儀式はここまで。`;
+  } else {
+    document.getElementById('dialogue-text').textContent =
+      'カーン……！！ 七本目の五寸釘が深く沈み込んだ。満願の瞬間、山全体が低く唸り、呪いが解き放たれる——。';
+  }
+}
+
+function finishNight() {
+  if (state.day < 7) {
+    startDay(state.day + 1);
+  } else {
+    showEnding();
+  }
+}
+
+function showEnding() {
+  state.mode = 'ending';
+  sound.playCurseImpact();
+  document.getElementById('end-screen').classList.remove('hidden');
+  document.getElementById('end-sub').textContent = '七日目・丑の刻・満願の夜（7/7本）';
+  document.getElementById('end-title').textContent = '呪殺と代償の果て';
+
+  const endImgEl = document.getElementById('end-art-preview');
+  const honokaCurseSrc = DEFAULT_IMAGES.endHonoka || DEFAULT_IMAGES.endEtsuko || DEFAULT_IMAGES.endTakeru;
+  if (honokaCurseSrc) {
+    endImgEl.src = honokaCurseSrc;
+    endImgEl.style.display = 'block';
+  } else {
+    endImgEl.style.display = 'none';
+  }
+
+  document.getElementById('end-summary').innerHTML =
+    '七日目の満願を経て、義母・悦子は自宅で、夫・毅は不倫相手の部屋で不可解な変死を遂げた。<br>' +
+    '毎日笑顔で嫌味と裏切りを重ねた二人への呪いは、成就した。<br><br>' +
+    'けれど——洗面所の鏡を覗き込んだ穂乃果の顔には、<br>' +
+    '深い呪いの痕と、人間であることを手放したような歪んだ笑みが浮かんでいた。<br>' +
+    '人を呪わば穴二つ。望みを手に入れた代償は、穂乃果自身をも蝕み尽くしていた。';
+}
+
+function restartFromBeginning() {
+  state.totalNails = 0;
+  state.nailStruckToday = false;
+  state.pathProgress = 0;
+  state.dangerActive = false;
+  document.getElementById('danger-banner').style.display = 'none';
+  document.getElementById('end-screen').classList.add('hidden');
+  updateCurseOverlay();
+  startDay(1);
+}
+
+/* =========================================================
+   5. 最恐怪異＆呪い侵食エフェクト描画（Canvas）
+   ========================================================= */
+function drawFullFitImage(img, w, h, zoom = 1, panX = 0) {
+  const iw = img.naturalWidth || img.width;
+  const ih = img.naturalHeight || img.height;
+  if (!iw || !ih) return;
+
+  const baseScale = Math.max(w / iw, h / ih) * zoom;
+  const nw = iw * baseScale;
+  const nh = ih * baseScale;
+  const nx = (w - nw) * 0.5 + panX;
+  const ny = (h - nh) * 0.5;
+  ctx.drawImage(img, nx, ny, nw, nh);
+}
+
+// 4〜7日目のノベルや儀式でも奥・中央から怪異イラストがじわっと浮かび上がる
+function drawCreepingApparition(w, h, t, baseStrength = 0.45) {
+  if (state.day < 4 || !loadedImages.apparition) return;
+  const img = loadedImages.apparition;
+  const iw = img.naturalWidth || img.width;
+  const ih = img.naturalHeight || img.height;
+  if (!iw || !ih) return;
+
+  const swell = 0.5 + 0.5 * Math.sin(t * 1.35);
+  const alpha = Math.min(0.72, baseStrength * (0.55 + swell * 0.45));
+  const scale = (0.42 + swell * 0.16) * (w / iw);
+  const drawW = iw * scale;
+  const drawH = ih * scale;
+  const centerX = w * 0.5 + Math.sin(t * 0.9) * (w * 0.04);
+  const centerY = h * 0.46;
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.beginPath();
+  ctx.ellipse(centerX, centerY, drawW * 0.4, drawH * 0.45, 0, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.drawImage(img, centerX - drawW * 0.5, centerY - drawH * 0.5, drawW, drawH);
+  ctx.restore();
+}
+
+function drawProgressiveCurseAtmosphere(w, h, t) {
+  if (state.day < 4) return;
+  const level = Math.min(1, (state.day - 3) / 3);
+  const pulse = 0.5 + 0.5 * Math.sin(t * 2.8);
+
+  const vig = ctx.createRadialGradient(w * 0.5, h * 0.45, w * 0.18, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+  vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+  vig.addColorStop(0.65, `rgba(18, 4, 8, ${0.28 * level})`);
+  vig.addColorStop(1, `rgba(95, 5, 14, ${(0.42 + 0.16 * pulse) * level})`);
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.save();
+  ctx.strokeStyle = `rgba(5, 2, 4, ${0.55 * level})`;
+  for (let i = 0; i < 6; i++) {
+    const baseX = (i % 2 === 0) ? w * (0.04 + i * 0.02) : w * (0.96 - i * 0.02);
+    const wave = Math.sin(t * 2.2 + i) * 14;
+    ctx.lineWidth = 4 + level * 5;
+    ctx.beginPath();
+    ctx.moveTo(baseX, h);
+    ctx.quadraticCurveTo(baseX + wave, h * (0.72 - level * 0.15), baseX - wave * 0.7, h * (0.52 - level * 0.18));
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// 参道で怪異が迫るときの浮上・接近演出
+function drawApparitionImageEmergence(w, h, t) {
+  const urgency = Math.max(0, Math.min(1, 1 - state.dangerTimer / state.dangerDuration));
+  const pulse = 0.5 + 0.5 * Math.sin(t * 12);
+
+  ctx.fillStyle = `rgba(135, 8, 20, ${0.18 + urgency * 0.34 + pulse * 0.1})`;
+  ctx.fillRect(0, 0, w, h);
+
+  if (state.day >= 4 && loadedImages.apparition) {
+    const img = loadedImages.apparition;
+    const iw = img.naturalWidth || img.width;
+    const ih = img.naturalHeight || img.height;
+    if (iw && ih) {
+      const fadeIn = Math.min(1, urgency * 1.45);
+      const dayBoost = 0.75 + (state.day - 4) * 0.12;
+      const alpha = Math.min(0.95, fadeIn * dayBoost);
+
+      const emergeScale = (0.36 + urgency * 0.62) * (w / iw);
+      const drawW = iw * emergeScale;
+      const drawH = ih * emergeScale;
+      const centerX = w * 0.5 + state.dangerSide * (w * 0.08) - state.laneOffset * 20 + Math.sin(t * 8) * 3;
+      const centerY = h * (0.47 + urgency * 0.06);
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.beginPath();
+      ctx.ellipse(centerX, centerY, drawW * 0.42, drawH * 0.46, 0, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.drawImage(img, centerX - drawW * 0.5, centerY - drawH * 0.5, drawW, drawH);
+      ctx.restore();
+    }
+    return;
+  }
+
+  const centerX = w * 0.5 + state.dangerSide * (w * 0.16) - state.laneOffset * 26;
+  const centerY = h * 0.44;
+  const scale = 0.65 + urgency * 1.05;
+
+  ctx.save();
+  ctx.translate(centerX, centerY);
+  ctx.scale(scale, scale);
+
+  const aura = ctx.createRadialGradient(0, 0, 10, 0, 0, 110);
+  aura.addColorStop(0, `rgba(4, 2, 5, ${0.75 + urgency * 0.22})`);
+  aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = aura;
+  ctx.beginPath();
+  ctx.arc(0, 10, 110, 0, Math.PI * 2);
+  ctx.fill();
+
+  const eyeAlpha = Math.min(1, 0.45 + urgency * 0.55);
+  ctx.fillStyle = `rgba(245, 240, 235, ${eyeAlpha})`;
+  ctx.beginPath();
+  ctx.ellipse(-18, -12, 8.5, 6, -0.1, 0, Math.PI * 2);
+  ctx.ellipse(18, -12, 8.5, 6, 0.1, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = `rgba(180, 15, 28, ${eyeAlpha})`;
+  ctx.beginPath();
+  ctx.arc(-18, -12, 2.5, 0, Math.PI * 2);
+  ctx.arc(18, -12, 2.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function renderLoop() {
+  const dt = 1 / 60;
+  state.animTime += dt;
+
+  if (state.dangerActive) {
+    state.dangerTimer -= dt;
+    if (state.dangerTimer <= 0) {
+      state.dangerActive = false;
+      state.pathProgress = Math.max(0, state.pathProgress - 2);
+      state.shake = 16;
+      state.flash = 0.58;
+      sound.playCurseImpact();
+      document.getElementById('danger-banner').style.display = 'none';
+      document.getElementById('dialogue-text').textContent =
+        '異形の黒い手に掴まれ、参道の入り口まで引き戻されてしまった……！';
+      updateHeader();
+    }
+  }
+
+  const w = canvas.clientWidth || 360;
+  const h = canvas.clientHeight || 420;
+
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = '#070609';
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.save();
+  if (state.shake > 0.1) {
+    const sx = (Math.random() - 0.5) * state.shake;
+    const sy = (Math.random() - 0.5) * state.shake;
+    ctx.translate(sx, sy);
+    state.shake *= 0.84;
+  }
+
+  if (state.mode === 'path') {
+    const dayInfo = SCENARIO_DAYS[state.day];
+    const ratio = Math.min(1, state.pathProgress / dayInfo.stepsRequired);
+    if (loadedImages.shrinePath) {
+      drawFullFitImage(loadedImages.shrinePath, w, h, 1 + ratio * 0.14, -state.laneOffset * 24);
+    }
+
+    if (state.day >= 4 && !state.dangerActive) {
+      drawCreepingApparition(w, h, state.animTime, 0.25 + (state.day - 4) * 0.08);
+    }
+    drawProgressiveCurseAtmosphere(w, h, state.animTime);
+
+    const barW = w * 0.64;
+    const barX = (w - barW) * 0.5;
+    const barY = h - 46;
+    ctx.fillStyle = 'rgba(255,255,255,0.16)';
+    ctx.fillRect(barX, barY, barW, 4);
+    ctx.fillStyle = '#c8964e';
+    ctx.fillRect(barX, barY, barW * ratio, 4);
+
+    if (state.dangerActive) {
+      drawApparitionImageEmergence(w, h, state.animTime);
+    }
+  } else if (state.mode === 'ritual') {
+    if (loadedImages.shinboku) {
+      drawFullFitImage(loadedImages.shinboku, w, h, 1, 0);
+    }
+    if (state.day >= 4) {
+      drawCreepingApparition(w, h, state.animTime, 0.32 + (state.day - 4) * 0.1);
+    }
+    drawProgressiveCurseAtmosphere(w, h, state.animTime);
+    if (state.totalNails > 0) {
+      const pulse = (0.06 + state.totalNails * 0.025) + 0.03 * Math.sin(state.animTime * 4);
+      ctx.fillStyle = `rgba(145, 12, 22, ${pulse})`;
+      ctx.fillRect(0, 0, w, h);
+    }
+  } else {
+    const dayInfo = SCENARIO_DAYS[state.day];
+    const line = dayInfo?.novel[state.novelIndex];
+    const artKey = line?.art || 'house';
+    if (loadedImages[artKey]) {
+      drawFullFitImage(loadedImages[artKey], w, h, 1, 0);
+    }
+    if (state.day >= 4 && line?.creepGhost) {
+      drawCreepingApparition(w, h, state.animTime, line.creepStrength || 0.45);
+    }
+    drawProgressiveCurseAtmosphere(w, h, state.animTime);
+  }
+
+  if (state.flash > 0.01) {
+    ctx.fillStyle = `rgba(170, 15, 25, ${state.flash})`;
+    ctx.fillRect(0, 0, w, h);
+    state.flash *= 0.85;
+  }
+
+  ctx.restore();
+  requestAnimationFrame(renderLoop);
+}
+requestAnimationFrame(renderLoop);
+
+/* =========================================================
+   6. タップ＆スワイプ操作イベント
+   ========================================================= */
+let touchStartX = 0;
+let touchStartY = 0;
+let touchMoved = false;
+
+const stageWrap = document.getElementById('stage-wrap');
+const novelPanel = document.getElementById('novel-panel');
+
+function handleTouchStart(e) {
+  sound.init();
+  const t = e.touches[0];
+  touchStartX = t.clientX;
+  touchStartY = t.clientY;
+  touchMoved = false;
+}
+
+function handleTouchMove(e) {
+  const t = e.touches[0];
+  if (Math.hypot(t.clientX - touchStartX, t.clientY - touchStartY) > 22) {
+    touchMoved = true;
+  }
+}
+
+function handleTouchEnd(e) {
+  const t = e.changedTouches[0];
+  const dx = t.clientX - touchStartX;
+  const dy = t.clientY - touchStartY;
+
+  if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+    if (state.mode === 'path') {
+      dodgeSide(dx < 0 ? -1 : 1);
+    }
+    return;
+  }
+
+  if (!touchMoved) {
+    handleTapAction();
+  }
+}
+
+function handleTapAction() {
+  sound.init();
+  if (state.mode === 'novel') {
+    sound.playShadowMove();
+    advanceNovel();
+  } else if (state.mode === 'path') {
+    stepAlongPath();
+  } else if (state.mode === 'ritual') {
+    if (!state.nailStruckToday) {
+      strikeNail();
+    } else {
+      finishNight();
+    }
+  }
+}
+
+stageWrap.addEventListener('touchstart', handleTouchStart, { passive: true });
+stageWrap.addEventListener('touchmove', handleTouchMove, { passive: true });
+stageWrap.addEventListener('touchend', handleTouchEnd, { passive: true });
+
+novelPanel.addEventListener('click', (e) => {
+  if (e.target.closest('button')) return;
+  sound.init();
+  if (state.mode === 'novel') {
+    sound.playShadowMove();
+    advanceNovel();
+  } else if (state.mode === 'ritual' && state.nailStruckToday) {
+    finishNight();
+  }
+});
+
+stageWrap.addEventListener('click', () => {
+  if (window.matchMedia('(pointer: fine)').matches) {
+    handleTapAction();
+  }
+});
+
+document.getElementById('dodge-left').addEventListener('click', (e) => {
+  e.stopPropagation();
+  dodgeSide(-1);
+});
+
+document.getElementById('dodge-right').addEventListener('click', (e) => {
+  e.stopPropagation();
+  dodgeSide(1);
+});
+
+document.getElementById('skip-phase-btn').addEventListener('click', (e) => {
+  e.stopPropagation();
+  sound.init();
+  setMode('path');
+});
+
+document.getElementById('sound-toggle').addEventListener('click', () => {
+  sound.init();
+  const next = !sound.enabled;
+  sound.setEnabled(next);
+  const btn = document.getElementById('sound-toggle');
+  btn.textContent = next ? '音：ON' : '音：OFF';
+  btn.classList.toggle('active', next);
+});
+
+document.getElementById('back-to-title-btn').addEventListener('click', () => {
+  sound.init();
+  restartFromBeginning();
+});
+
+document.getElementById('reset-btn').addEventListener('click', () => {
+  sound.init();
+  restartFromBeginning();
+});
+
+startDay(1);
+</script>
+</body>
+</html>
