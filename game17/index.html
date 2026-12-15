@@ -289,7 +289,7 @@
     flex-direction: column;
     align-items: center;
     justify-content: flex-end;
-    padding: 24px 20px 34px;
+    padding: 20px 14px 28px;
     text-align: center;
     overflow-y: auto;
   }
@@ -326,11 +326,12 @@
   }
 
   .title-desc {
-    max-width: 440px;
-    font-size: 13px;
-    line-height: 1.75;
+    max-width: 500px;
+    font-size: 12.5px;
+    line-height: 1.72;
+    letter-spacing: 0.02em;
     color: #dfd7cb;
-    margin-bottom: 18px;
+    margin-bottom: 16px;
     text-shadow: 0 1px 10px rgba(0, 0, 0, 0.95);
   }
 
@@ -366,7 +367,7 @@
   #end-art-preview {
     width: 100%;
     max-width: 340px;
-    max-height: 240px;
+    max-height: 225px;
     object-fit: cover;
     border-radius: 10px;
     border: 1px solid var(--border-gold);
@@ -423,7 +424,7 @@
     <h1 class="game-title">丑の刻参り<br>〜怨嗟の参道〜</h1>
     <p class="title-desc">
       逃げ場のない嫁ぎ先で、狗地 穂乃果（25歳）は決意する。<br>
-      毎晩、丑の刻に家を抜け出し、古い山神社の御神木へ通う。<br>
+      毎晩、丑の刻に家を抜け出し、古い山神社の御神木へ通うこと。<br>
       夫・毅と、義母・悦子を呪い殺すために——。
     </p>
     <button class="start-btn" id="start-btn">物語を始める</button>
@@ -811,7 +812,7 @@ const sound = new RealisticHorrorSound();
 const DEFAULT_IMAGES = {
   title: '1797306850073.jpg',
   sneakOut: '1797306584699.jpg',
-  apparition: '1797307636102~2.jpg',
+  apparition: '1797307636102.jpg',
   shrinePath: '1797291297780.jpg',
   shinboku: '1797291314618.jpg',
   house: '1797291398273.jpg',
@@ -1152,11 +1153,17 @@ function showEnding() {
   }
 
   document.getElementById('end-summary').innerHTML =
-    '七日目の満願を経て、義母・悦子は自宅で、夫・毅は不倫相手の部屋で不可解な変死を遂げた。<br>' +
-    '毎日笑顔で嫌味と裏切りを重ねた二人への呪いは、成就した。<br><br>' +
+    '七日目の満願を経て、<br>' +
+    '義母・悦子は自宅で、夫・毅は不倫相手の部屋で<br>' +
+    '不可解な変死を遂げた。<br>' +
+    '毎日笑顔で嫌味と裏切りを重ねた二人への呪いは、<br>' +
+    '成就した。<br><br>' +
     'けれど——洗面所の鏡を覗き込んだ穂乃果の顔には、<br>' +
-    '深い呪いの痕と、人間であることを手放したような歪んだ笑みが浮かんでいた。<br>' +
-    '人を呪わば穴二つ。望みを手に入れた代償は、穂乃果自身をも蝕み尽くしていた。';
+    '深い呪いの痕と、人間であることを手放したような<br>' +
+    '歪んだ笑みが浮かんでいた。<br>' +
+    '人を呪わば穴二つ。<br>' +
+    '望みを手に入れた代償は、穂乃果自身をも<br>' +
+    '蝕み尽くしていた。';
 }
 
 function returnToTitle() {
