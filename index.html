@@ -79,6 +79,22 @@
         inset 0 0 24px rgba(232, 121, 249, 0.18);
     }
 
+    .game-card-tv18 {
+      background: rgba(24, 13, 8, 0.94);
+      border: 1.5px solid rgba(251, 191, 36, 0.92);
+      box-shadow:
+        0 14px 44px rgba(0, 0, 0, 0.9),
+        0 0 36px rgba(249, 115, 22, 0.45),
+        inset 0 0 28px rgba(234, 88, 12, 0.28);
+    }
+    .game-card-tv18:hover {
+      border-color: rgba(254, 240, 138, 0.98);
+      box-shadow:
+        0 18px 52px rgba(0, 0, 0, 0.95),
+        0 0 44px rgba(251, 191, 36, 0.65),
+        inset 0 0 32px rgba(249, 115, 22, 0.36);
+    }
+
     .game-card-ushi17 {
       background: rgba(18, 8, 16, 0.93);
       border: 1.5px solid rgba(244, 63, 94, 0.9);
@@ -318,6 +334,7 @@
       transition: transform 0.35s ease, filter 0.35s ease;
     }
 
+    .game-card-tv18:hover .thumb-wrap .tv18-banner,
     .game-card-ushi17:hover .thumb-wrap img,
     .game-card-shonin16:hover .thumb-wrap img,
     .game-card-snow15:hover .thumb-wrap img,
@@ -332,6 +349,10 @@
     .game-card-cube7:hover .thumb-wrap img {
       transform: scale(1.04);
       filter: contrast(1.08) brightness(1.04);
+    }
+
+    .tv18-banner {
+      transition: transform 0.35s ease, filter 0.35s ease;
     }
 
     .thumb-vignette {
@@ -351,6 +372,20 @@
       box-shadow: 0 6px 22px rgba(232, 121, 249, 0.45);
     }
     .play-btn:active {
+      transform: scale(0.97);
+    }
+
+    .tv18-btn {
+      background: linear-gradient(135deg, #d97706 0%, #ea580c 52%, #b91c1c 100%);
+      border: 1px solid rgba(254, 240, 138, 0.85);
+      box-shadow: 0 4px 22px rgba(249, 115, 22, 0.55);
+      transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
+    }
+    .tv18-btn:hover {
+      filter: brightness(1.14);
+      box-shadow: 0 6px 28px rgba(251, 191, 36, 0.75);
+    }
+    .tv18-btn:active {
       transform: scale(0.97);
     }
 
@@ -665,13 +700,13 @@
     <main class="space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-400/25 pb-3">
         <span class="font-pixel text-sm sm:text-base text-cyan-200">SELECT STAGE / NEW FIRST</span>
-        <span id="visibleCountLabel" class="font-pixel text-xs text-slate-400">17 GAMES READY</span>
+        <span id="visibleCountLabel" class="font-pixel text-xs text-slate-400">18 GAMES READY</span>
       </div>
 
       <!-- ジャンル別タブ切り替え -->
       <div id="genreTabs" class="flex flex-wrap items-center gap-2" role="tablist" aria-label="ジャンル切り替え">
         <button type="button" data-genre="all" class="tab-btn is-active px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="true">
-          ✨ すべて (17)
+          ✨ すべて (18)
         </button>
         <button type="button" data-genre="horror" class="tab-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="false">
           👻 ホラー・ノベル (5)
@@ -680,18 +715,57 @@
           🧩 パズル・3D (6)
         </button>
         <button type="button" data-genre="action" class="tab-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="false">
-          💥 アクション・発掘・RPG (6)
+          💥 アクション・発掘・RPG (7)
         </button>
       </div>
 
       <div id="gamesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+        <!-- ゲーム18（バンッ！昭和テレビ叩き直し3D） -->
+        <article data-genre="action" class="game-card game-card-tv18 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-amber-500/30 border border-amber-300/90 text-amber-200">
+                ★ NEW / 3D ACTION
+              </span>
+              <span class="text-2xl" aria-hidden="true">📺💥</span>
+            </div>
+
+            <div class="thumb-wrap" style="background: radial-gradient(circle at center, #78350f 0%, #291508 65%, #090604 100%); border-color: rgba(251, 191, 36, 0.8);">
+              <img
+                src=""
+                alt="バンッ！昭和テレビ叩き直し3D"
+                style="display:none; object-position: center center;"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+              />
+              <div class="tv18-banner w-full h-full flex flex-col items-center justify-center text-center px-4">
+                <span class="px-2.5 py-0.5 rounded-full bg-red-600/80 border border-amber-200/80 text-[10px] font-black text-amber-100 mb-1.5">
+                  3D CRT SMACK &amp; ZUKAN
+                </span>
+                <span class="font-pixel text-base sm:text-lg text-amber-200 drop-shadow">バンッ！昭和テレビ叩き直し3D</span>
+                <span class="text-[11px] text-orange-200/90 mt-1">砂嵐・CM・ボスを叩き直して全13種コンプ！</span>
+              </div>
+              <div class="thumb-vignette"></div>
+            </div>
+
+            <h2 class="text-lg sm:text-xl font-black text-amber-100 leading-snug">
+              バンッ！昭和テレビ叩き直し3D
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              昭和の茶の間で砂嵐もホラーCMも気合の一撃で叩き直す3D痛快アクション！チャンネル連打やFEVER、爆散演出、全13種の画面プレビュー付き図鑑を楽しもう。
+            </p>
+          </div>
+          <a href="./game18/" class="play-btn tv18-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
+            ▶ あそぶ
+          </a>
+        </article>
 
         <!-- ゲーム17（丑の刻参り〜怨嗟の参道〜） -->
         <article data-genre="horror" class="game-card game-card-ushi17 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div class="space-y-3">
             <div class="flex items-center justify-between">
               <span class="px-3 py-1 rounded-full text-[11px] font-black bg-rose-900/50 border border-rose-400/85 text-rose-200">
-                ★ NEW / HORROR NOVEL
+                STAGE 17 / HORROR NOVEL
               </span>
               <span class="text-2xl" aria-hidden="true">🕯️🔨</span>
             </div>
