@@ -1,0 +1,2555 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>バンッ！昭和テレビ叩き直し3D</title>
+<style>
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    margin: 0;
+    padding: 0;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #1a120b;
+    font-family: 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Meiryo', sans-serif;
+    touch-action: manipulation;
+  }
+  #game-container {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    max-width: 540px;
+    margin: 0 auto;
+    overflow: hidden;
+    background: #2b1d12;
+    box-shadow: 0 0 40px rgba(0,0,0,0.85);
+  }
+  #bg-canvas, #tv3d-canvas, #fx-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  #bg-canvas { z-index: 1; pointer-events: none; }
+  #tv3d-canvas { z-index: 2; pointer-events: none; }
+  #fx-canvas { z-index: 3; }
+
+  /* UIオーバーレイ */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(20, 12, 6, 0.88);
+    backdrop-filter: blur(4px);
+    z-index: 20;
+    padding: 18px;
+    color: #fff8e7;
+    text-align: center;
+  }
+  .hidden {
+    display: none !important;
+  }
+
+  .title-badge {
+    background: linear-gradient(135deg, #ff3b30, #ff9500);
+    color: #fff;
+    font-weight: 900;
+    font-size: 13px;
+    padding: 4px 14px;
+    border-radius: 20px;
+    border: 2px solid #ffe600;
+    box-shadow: 0 3px 0 #8a1c00;
+    margin-bottom: 10px;
+    letter-spacing: 1px;
+  }
+  .game-title {
+    font-size: 32px;
+    font-weight: 900;
+    line-height: 1.2;
+    color: #ffe600;
+    text-shadow:
+      0 3px 0 #d93800,
+      0 6px 0 #5c1400,
+      0 10px 20px rgba(0,0,0,0.8);
+    margin-bottom: 12px;
+    letter-spacing: 1px;
+  }
+  .game-sub {
+    font-size: 14px;
+    color: #f5deb3;
+    line-height: 1.6;
+    margin-bottom: 20px;
+    background: rgba(255,255,255,0.08);
+    padding: 12px 16px;
+    border-radius: 12px;
+    border: 1px solid rgba(255,230,0,0.3);
+  }
+
+  .btn {
+    width: 82%;
+    max-width: 280px;
+    padding: 15px 20px;
+    margin: 7px 0;
+    font-size: 19px;
+    font-weight: 900;
+    border: none;
+    border-radius: 50px;
+    cursor: pointer;
+    transition: transform 0.08s;
+    letter-spacing: 1px;
+    text-decoration: none;
+    display: inline-block;
+  }
+  .btn:active {
+    transform: scale(0.95) translateY(3px);
+  }
+  .btn-primary {
+    background: linear-gradient(180deg, #ffeb3b, #ff9800);
+    color: #3e1600;
+    border: 3px solid #fff;
+    box-shadow: 0 6px 0 #b25900, 0 10px 20px rgba(0,0,0,0.5);
+  }
+  .btn-secondary {
+    background: linear-gradient(180deg, #4dd0e1, #0097a7);
+    color: #fff;
+    border: 2px solid #b2ebf2;
+    box-shadow: 0 5px 0 #006064;
+    font-size: 16px;
+    padding: 12px 18px;
+  }
+  .btn-home {
+    background: linear-gradient(180deg, #8d6e63, #4e342e);
+    color: #fff8e7;
+    border: 2px solid #d7ccc8;
+    box-shadow: 0 4px 0 #2b1d12;
+    font-size: 15px;
+    padding: 11px 18px;
+  }
+  .btn-small {
+    width: auto;
+    padding: 8px 22px;
+    font-size: 14px;
+    margin-top: 10px;
+  }
+
+  /* 下部操作ボタン（HUD） */
+  #hud-controls {
+    position: absolute;
+    bottom: 14px;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    padding: 0 14px;
+    z-index: 10;
+    pointer-events: none;
+  }
+  .action-btn {
+    pointer-events: auto;
+    flex: 1;
+    max-width: 190px;
+    height: 74px;
+    border-radius: 20px;
+    border: 3px solid #fff;
+    font-weight: 900;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 6px 0 rgba(0,0,0,0.5);
+    transition: transform 0.05s;
+  }
+  .action-btn:active {
+    transform: translateY(4px) scale(0.96);
+    box-shadow: 0 2px 0 rgba(0,0,0,0.5);
+  }
+  #btn-smack {
+    background: radial-gradient(circle at 30% 30%, #ff6e40, #d50000);
+  }
+  #btn-dial {
+    background: radial-gradient(circle at 30% 30%, #ffd740, #ff6d00);
+    color: #3e1a00;
+  }
+  .action-btn .main-lbl {
+    font-size: 21px;
+    line-height: 1.1;
+  }
+  .action-btn .sub-lbl {
+    font-size: 11px;
+    opacity: 0.9;
+    margin-top: 2px;
+  }
+
+  /* 上部ツールボタン */
+  #top-tools {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 15;
+    display: flex;
+    gap: 6px;
+  }
+  .mini-btn {
+    background: rgba(0,0,0,0.62);
+    color: #ffe600;
+    border: 1.5px solid #ffe600;
+    border-radius: 14px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+
+  /* 図鑑モーダル */
+  #zukan-grid {
+    width: 100%;
+    max-height: 68vh;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin: 10px 0;
+    padding: 4px;
+  }
+  .zukan-card {
+    background: rgba(255,248,231,0.08);
+    border: 1.5px solid rgba(255,230,0,0.3);
+    border-radius: 12px;
+    padding: 8px;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.1s, border-color 0.1s;
+  }
+  .zukan-card:active {
+    transform: scale(0.96);
+  }
+  .zukan-card.unlocked {
+    background: linear-gradient(180deg, rgba(255,215,0,0.2), rgba(255,111,0,0.16));
+    border-color: #ffe600;
+  }
+  .zukan-thumb {
+    width: 100%;
+    height: 68px;
+    border-radius: 8px;
+    border: 2px solid #455a64;
+    background: #111;
+    margin-bottom: 6px;
+    display: block;
+  }
+  .zukan-name {
+    font-size: 12px;
+    font-weight: 900;
+    color: #ffe600;
+    margin-bottom: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .zukan-tag {
+    display: inline-block;
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 8px;
+    background: #d84315;
+    color: #fff;
+    margin-bottom: 4px;
+  }
+
+  /* 図鑑詳細プレビューモーダル */
+  #zukan-detail-box {
+    width: 92%;
+    max-width: 360px;
+    background: #24160c;
+    border: 2.5px solid #ffe600;
+    border-radius: 18px;
+    padding: 16px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.85);
+  }
+  #zukan-detail-canvas {
+    width: 100%;
+    height: 170px;
+    border-radius: 12px;
+    border: 3px solid #cfd8dc;
+    background: #111;
+    margin: 10px 0;
+    display: block;
+  }
+</style>
+<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+</head>
+<body>
+<div id="game-container">
+  <canvas id="bg-canvas"></canvas>
+  <canvas id="tv3d-canvas"></canvas>
+  <canvas id="fx-canvas"></canvas>
+
+  <div id="top-tools">
+    <button class="mini-btn" id="btn-mute">🔊 音ON</button>
+    <button class="mini-btn" id="btn-open-zukan-ingame">📺 図鑑</button>
+    <button class="mini-btn hidden" id="btn-back-title">🏠 タイトルへ</button>
+  </div>
+
+  <div id="hud-controls" class="hidden">
+    <button class="action-btn" id="btn-smack">
+      <span class="main-lbl">✋ 叩く！</span>
+      <span class="sub-lbl">画面タップ/スワイプでもOK</span>
+    </button>
+    <button class="action-btn" id="btn-dial">
+      <span class="main-lbl">⚙️ ガチャ回し</span>
+      <span class="sub-lbl">チャンネル連打で復旧！</span>
+    </button>
+  </div>
+
+  <!-- タイトル画面 -->
+  <div id="title-screen" class="overlay">
+    <div class="title-badge">昭和レトロ痛快アクション</div>
+    <h1 class="game-title">バンッ！昭和テレビ<br>叩き直し3D</h1>
+    <div class="game-sub">
+      砂嵐もホラーCMも<b>気合のチョップ</b>で叩き直せ！<br>
+      3Dテレビのヒビ・歪み・煙を追い込み、<br>
+      <b>ガラス＆火花のリアル大爆発</b>で番組を復旧せよ！
+    </div>
+    <button class="btn btn-primary" id="btn-start">▶ 放送開始！（スタート）</button>
+    <button class="btn btn-secondary" id="btn-zukan">📺 昭和番組＆CM図鑑 (<span id="zukan-count-title">0/13</span>)</button>
+    <a class="btn btn-home" href="https://amatersu0234-hue.github.io/my-games/" target="_self">🏡 ホームページへ戻る</a>
+  </div>
+
+  <!-- 図鑑一覧画面 -->
+  <div id="zukan-screen" class="overlay hidden">
+    <h2 style="color:#ffe600; font-size:21px; margin-bottom:2px;">📺 昭和テレビ番組＆CM図鑑</h2>
+    <p style="font-size:12px; color:#f5deb3;" id="zukan-progress">収集率: 0 / 13（タップで画面拡大！）</p>
+    <div id="zukan-grid"></div>
+    <button class="btn btn-primary btn-small" id="btn-close-zukan">とじる</button>
+  </div>
+
+  <!-- 図鑑アイテム詳細モーダル（テレビ内容画像表示） -->
+  <div id="zukan-detail-screen" class="overlay hidden" style="z-index: 30;">
+    <div id="zukan-detail-box">
+      <div class="zukan-tag" id="detail-tag">番組</div>
+      <h3 id="detail-name" style="color:#ffe600; font-size:18px; margin-top:4px;">番組名</h3>
+      <canvas id="zukan-detail-canvas" width="400" height="260"></canvas>
+      <p id="detail-desc" style="font-size:13px; color:#fff8e7; line-height:1.5; margin-bottom:8px;"></p>
+      <button class="btn btn-primary btn-small" id="btn-close-detail">図鑑一覧へ戻る</button>
+    </div>
+  </div>
+
+  <!-- 結果画面 -->
+  <div id="result-screen" class="overlay hidden">
+    <div class="title-badge" id="result-badge">放送終了</div>
+    <h2 class="game-title" id="result-title" style="font-size:28px;">砂嵐に飲まれた…！</h2>
+    <div class="game-sub" id="result-stats" style="width:90%;"></div>
+    <button class="btn btn-primary" id="btn-retry">↻ もう一回叩き直す！</button>
+    <button class="btn btn-secondary" id="btn-result-zukan">📺 番組図鑑を見る</button>
+    <button class="btn btn-home" id="btn-result-title">🏠 タイトルへ戻る</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const bgCanvas = document.getElementById('bg-canvas');
+  const bgCtx = bgCanvas.getContext('2d');
+  const tvCanvas = document.getElementById('tv3d-canvas');
+  const fxCanvas = document.getElementById('fx-canvas');
+  const fxCtx = fxCanvas.getContext('2d');
+
+  let W = 390, H = 760, DPR = 1;
+
+  // ==========================================
+  // Web Audio API サウンド＆爽快昭和レトロBGM＋リアル爆発SE
+  // ==========================================
+  class SoundEngine {
+    constructor() {
+      this.ctx = null;
+      this.muted = false;
+      this.bgmTimer = null;
+      this.step = 0;
+      this.mode = 'normal';
+    }
+
+    init() {
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        this.ctx = new AudioCtx();
+      }
+      if (this.ctx.state === 'suspended') {
+        this.ctx.resume();
+      }
+    }
+
+    toggleMute() {
+      this.muted = !this.muted;
+      return this.muted;
+    }
+
+    playSmack(isCritical = false) {
+      if (this.muted) return;
+      this.init();
+      const now = this.ctx.currentTime;
+
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(isCritical ? 230 : 165, now);
+      osc.frequency.exponentialRampToValueAtTime(36, now + 0.14);
+      gain.gain.setValueAtTime(isCritical ? 0.55 : 0.4, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+      osc.connect(gain).connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.16);
+
+      const bufSize = Math.floor(this.ctx.sampleRate * 0.085);
+      const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.3));
+      }
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = buf;
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = isCritical ? 1900 : 1150;
+      const nGain = this.ctx.createGain();
+      nGain.gain.setValueAtTime(isCritical ? 0.5 : 0.32, now);
+      nGain.gain.exponentialRampToValueAtTime(0.01, now + 0.085);
+      noise.connect(filter).connect(nGain).connect(this.ctx.destination);
+      noise.start(now);
+    }
+
+    playDial() {
+      if (this.muted) return;
+      this.init();
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(540 + Math.random() * 280, now);
+      osc.frequency.exponentialRampToValueAtTime(140, now + 0.045);
+      gain.gain.setValueAtTime(0.22, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+      osc.connect(gain).connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.055);
+    }
+
+    playExplosion(isBoss = false) {
+      if (this.muted) return;
+      this.init();
+      const now = this.ctx.currentTime;
+
+      const subOsc = this.ctx.createOscillator();
+      const subGain = this.ctx.createGain();
+      subOsc.type = 'sine';
+      subOsc.frequency.setValueAtTime(isBoss ? 140 : 120, now);
+      subOsc.frequency.exponentialRampToValueAtTime(24, now + 0.55);
+      subGain.gain.setValueAtTime(0.75, now);
+      subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
+      subOsc.connect(subGain).connect(this.ctx.destination);
+      subOsc.start(now);
+      subOsc.stop(now + 0.6);
+
+      const dur = isBoss ? 0.65 : 0.45;
+      const bufSize = Math.floor(this.ctx.sampleRate * dur);
+      const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) {
+        const crackle = Math.random() < 0.04 ? 2.2 : 1.0;
+        data[i] = (Math.random() * 2 - 1) * crackle * Math.exp(-i / (bufSize * 0.35));
+      }
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = buf;
+
+      const hpFilter = this.ctx.createBiquadFilter();
+      hpFilter.type = 'bandpass';
+      hpFilter.frequency.setValueAtTime(2400, now);
+      hpFilter.Q.value = 0.7;
+
+      const nGain = this.ctx.createGain();
+      nGain.gain.setValueAtTime(0.65, now);
+      nGain.gain.exponentialRampToValueAtTime(0.005, now + dur);
+      noise.connect(hpFilter).connect(nGain).connect(this.ctx.destination);
+      noise.start(now);
+
+      const glassFreqs = [2637, 3520, 4186, 3136];
+      glassFreqs.forEach((gf, idx) => {
+        const gOsc = this.ctx.createOscillator();
+        const gGain = this.ctx.createGain();
+        gOsc.type = 'sine';
+        const gt = now + 0.03 + idx * 0.045;
+        gOsc.frequency.setValueAtTime(gf, gt);
+        gOsc.frequency.exponentialRampToValueAtTime(gf * 0.75, gt + 0.12);
+        gGain.gain.setValueAtTime(0.12, gt);
+        gGain.gain.exponentialRampToValueAtTime(0.001, gt + 0.13);
+        gOsc.connect(gGain).connect(this.ctx.destination);
+        gOsc.start(gt);
+        gOsc.stop(gt + 0.14);
+      });
+
+      const notes = isBoss
+        ? [523.25, 659.25, 783.99, 1046.50, 1318.51]
+        : [587.33, 739.99, 880.00, 1174.66];
+      notes.forEach((freq, idx) => {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        const t = now + 0.12 + idx * 0.055;
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.22, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+        osc.connect(gain).connect(this.ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.36);
+      });
+    }
+
+    playBossAlert() {
+      if (this.muted) return;
+      this.init();
+      const now = this.ctx.currentTime;
+      for (let i = 0; i < 3; i++) {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        const t = now + i * 0.22;
+        osc.frequency.setValueAtTime(440, t);
+        osc.frequency.linearRampToValueAtTime(220, t + 0.18);
+        gain.gain.setValueAtTime(0.22, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+        osc.connect(gain).connect(this.ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.21);
+      }
+    }
+
+    startBGM() {
+      this.init();
+      this.stopBGM();
+      this.step = 0;
+      const tick = () => {
+        if (!this.muted && this.ctx && this.ctx.state === 'running') {
+          this.playBGMStep(this.step);
+        }
+        this.step++;
+        const interval = this.mode === 'fever' ? 115 : (this.mode === 'boss' ? 122 : 138);
+        this.bgmTimer = setTimeout(tick, interval);
+      };
+      tick();
+    }
+
+    stopBGM() {
+      if (this.bgmTimer) {
+        clearTimeout(this.bgmTimer);
+        this.bgmTimer = null;
+      }
+    }
+
+    playBGMStep(s) {
+      const now = this.ctx.currentTime;
+      const melodyNormal = [
+        523.25, 0, 659.25, 783.99, 880.00, 783.99, 659.25, 523.25,
+        440.00, 0, 523.25, 659.25, 783.99, 659.25, 523.25, 440.00,
+        349.23, 440.00, 523.25, 698.46, 659.25, 587.33, 523.25, 440.00,
+        392.00, 493.88, 587.33, 783.99, 880.00, 783.99, 659.25, 587.33
+      ];
+      const melodyBoss = [
+        329.63, 329.63, 392.00, 440.00, 493.88, 440.00, 392.00, 329.63,
+        293.66, 293.66, 349.23, 392.00, 440.00, 392.00, 349.23, 293.66,
+        261.63, 329.63, 392.00, 493.88, 523.25, 493.88, 392.00, 329.63,
+        246.94, 329.63, 392.00, 493.88, 587.33, 523.25, 493.88, 392.00
+      ];
+      const bassLine = [
+        130.81, 130.81, 164.81, 196.00, 110.00, 110.00, 130.81, 164.81,
+        87.31,  87.31,  110.00, 130.81, 98.00,  98.00,  123.47, 146.83
+      ];
+
+      const idx = s % 32;
+      const melList = this.mode === 'boss' ? melodyBoss : melodyNormal;
+      const freq = melList[idx];
+
+      if (freq > 0) {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = this.mode === 'fever' ? 'square' : 'triangle';
+        const pitchMult = this.mode === 'fever' ? 1.25 : 1.0;
+        osc.frequency.setValueAtTime(freq * pitchMult, now);
+        gain.gain.setValueAtTime(0.085, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        osc.connect(gain).connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      }
+
+      if (s % 2 === 0) {
+        const bFreq = bassLine[(s / 2) % 16];
+        const bOsc = this.ctx.createOscillator();
+        const bGain = this.ctx.createGain();
+        bOsc.type = 'sawtooth';
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 420;
+        bOsc.frequency.setValueAtTime(bFreq, now);
+        bGain.gain.setValueAtTime(0.11, now);
+        bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        bOsc.connect(filter).connect(bGain).connect(this.ctx.destination);
+        bOsc.start(now);
+        bOsc.stop(now + 0.23);
+      }
+
+      if (s % 2 === 1) {
+        const bufSize = Math.floor(this.ctx.sampleRate * 0.03);
+        const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) d[i] = Math.random() * 2 - 1;
+        const n = this.ctx.createBufferSource();
+        n.buffer = buf;
+        const hp = this.ctx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.value = 6000;
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.04, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+        n.connect(hp).connect(g).connect(this.ctx.destination);
+        n.start(now);
+      }
+    }
+  }
+
+  const sfx = new SoundEngine();
+
+  // ==========================================
+  // 昭和番組・CM・ボス データベース（全13種）
+  // ==========================================
+  const CATALOG = [
+    { id: 'hero',     tag: '番組', icon: '🦸', name: '特撮戦隊サンダーV', desc: '山肌の爆炎を背にポーズを決める特撮ヒーロー！スーツの光沢と煙がリアル。' },
+    { id: 'idol',     tag: '番組', icon: '🎤', name: '昭和キラキラ歌謡ショー', desc: 'ステージライトとミラーボールの光芒に照らされる昭和の歌謡ショー。' },
+    { id: 'wrestle',  tag: '番組', icon: '🤼', name: '白熱！金曜プロレス中継', desc: '張り詰めたリングロープと照明、ぶつかり合うレスラーたちの熱気。' },
+    { id: 'news',     tag: '番組', icon: '📰', name: '謎の定時ニュース', desc: 'スタジオ照明とニュースデスク、下部の速報テロップがリアルな定時報道。' },
+    { id: 'suspense', tag: '番組', icon: '🌊', name: '昭和サスペンス劇場', desc: '切り立つ断崖の岩肌と打ち寄せる白波の飛沫、重たい曇天のドラマ舞台。' },
+    { id: 'weather',  tag: '番組', icon: '☀️', name: '昭和お天気カメラ予報', desc: '遠くの山並みと街を見下ろすお天気カメラ映像に、光る太陽と入道雲。' },
+    { id: 'edu',      tag: '番組', icon: '✂️', name: '工作＆パペット教育番組', desc: '木目テーブルの上にハサミ・色紙・立体パペットが並ぶ温かい工作時間。' },
+    { id: 'cm_genki', tag: 'CM',   icon: '⚡', name: '昭和王道元気ドリンクCM', desc: 'ガラス瓶のツヤと弾ける水滴・光線が目を引く昭和の定番エナジーCM。' },
+    { id: 'cm_weird', tag: '変なCM', icon: '🪥', name: '謎のローカルタワシCM', desc: '繊維の質感まで描かれたタワシと、生活感のある陰影がじわじわくる謎CM。' },
+    { id: 'cm_horror',tag: 'ホラーCM', icon: '👁️', name: '深夜の都市伝説ホラーCM', desc: '暗闇の奥から浮かび上がる陰影と走査線。ジャンプスケアなしの不気味さ。' },
+    { id: 'boss1',    tag: 'BOSS', icon: '🪵', name: '【BOSS】豪華家具調テレビ', desc: '重厚な木目と真鍮の取っ手を持つ、昭和の応接間に鎮座した高級テレビ！' },
+    { id: 'boss2',    tag: 'BOSS', icon: '👻', name: '【BOSS】呪いの深夜放送TV', desc: '紫と黒の禍々しい電波に包まれた深夜の怪奇放送！叩いてねじ伏せろ！' },
+    { id: 'boss3',    tag: 'BOSS', icon: '👑', name: '【FINAL】黄金の街頭テレビ', desc: '眩い黄金の輝きと大歓声の街頭中継！伝説の巨大ブラウン管を叩き直せ！' }
+  ];
+
+  let unlockedSet = new Set();
+  try {
+    const saved = JSON.parse(localStorage.getItem('showa_tv_zukan_v1') || '[]');
+    unlockedSet = new Set(saved);
+  } catch (e) {}
+
+  function unlockItem(id) {
+    if (!unlockedSet.has(id)) {
+      unlockedSet.add(id);
+      try {
+        localStorage.setItem('showa_tv_zukan_v1', JSON.stringify([...unlockedSet]));
+      } catch (e) {}
+      updateZukanCount();
+      return true;
+    }
+    return false;
+  }
+
+  function updateZukanCount() {
+    const el = document.getElementById('zukan-count-title');
+    if (el) el.textContent = `${unlockedSet.size}/${CATALOG.length}`;
+  }
+  updateZukanCount();
+
+  // ==========================================
+  // リアル寄りCanvas番組イラスト描画（3Dスクリーン＆図鑑プレビュー共通）
+  // ==========================================
+  function drawCRTFinish(ctx, vW, vH) {
+    // 走査線（うっすらブラウン管の横線）
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.16)';
+    for (let y = -vH / 2; y < vH / 2; y += 6) {
+      ctx.fillRect(-vW / 2, y, vW, 2);
+    }
+    // 周辺減光（四隅の自然な暗がり＆ガラスのツヤ感）
+    const vig = ctx.createRadialGradient(0, 0, vW * 0.25, 0, 0, vW * 0.68);
+    vig.addColorStop(0, 'rgba(255, 255, 255, 0.04)');
+    vig.addColorStop(0.75, 'rgba(0, 0, 0, 0.12)');
+    vig.addColorStop(1, 'rgba(0, 0, 0, 0.48)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(-vW / 2, -vH / 2, vW, vH);
+  }
+
+  function drawShadedFigure(ctx, x, y, scale, suitColor, accentColor, t, phase = 0) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    // 地面の影
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+    ctx.beginPath();
+    ctx.ellipse(0, 88, 44, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 脚・ブーツ（陰影付き）
+    const legGrad = ctx.createLinearGradient(-30, 20, 30, 86);
+    legGrad.addColorStop(0, suitColor);
+    legGrad.addColorStop(1, '#1a1a1a');
+    ctx.fillStyle = legGrad;
+    ctx.beginPath();
+    ctx.roundRect(-26, 22, 20, 62, 6);
+    ctx.roundRect(6, 22, 20, 62, 6);
+    ctx.fill();
+
+    // 胴体（光沢と側面シャドウ）
+    const torsoGrad = ctx.createLinearGradient(-34, -35, 34, 28);
+    torsoGrad.addColorStop(0, '#ffffff');
+    torsoGrad.addColorStop(0.18, suitColor);
+    torsoGrad.addColorStop(0.85, suitColor);
+    torsoGrad.addColorStop(1, 'rgba(0,0,0,0.65)');
+    ctx.fillStyle = torsoGrad;
+    ctx.beginPath();
+    ctx.moveTo(-32, -32);
+    ctx.lineTo(32, -32);
+    ctx.lineTo(24, 26);
+    ctx.lineTo(-24, 26);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.55)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // ベルト＆胸アクセント
+    ctx.fillStyle = accentColor;
+    ctx.fillRect(-25, 10, 50, 9);
+    ctx.beginPath();
+    ctx.moveTo(0, -24);
+    ctx.lineTo(14, -4);
+    ctx.lineTo(0, 8);
+    ctx.lineTo(-14, -4);
+    ctx.closePath();
+    ctx.fill();
+
+    // 腕
+    const armSwing = Math.sin(t * 6 + phase) * 0.15;
+    ctx.save();
+    ctx.translate(-34, -24);
+    ctx.rotate(-0.45 + armSwing);
+    ctx.fillStyle = suitColor;
+    ctx.beginPath();
+    ctx.roundRect(-10, 0, 18, 46, 8);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(34, -24);
+    ctx.rotate(0.45 - armSwing);
+    ctx.fillStyle = suitColor;
+    ctx.beginPath();
+    ctx.roundRect(-8, 0, 18, 46, 8);
+    ctx.fill();
+    ctx.restore();
+
+    // 頭部＆ヘルメット/髪
+    const headGrad = ctx.createRadialGradient(-8, -58, 4, 0, -52, 28);
+    headGrad.addColorStop(0, '#ffe0bd');
+    headGrad.addColorStop(0.75, '#d89b6c');
+    headGrad.addColorStop(1, '#6d4c41');
+    ctx.fillStyle = headGrad;
+    ctx.beginPath();
+    ctx.arc(0, -52, 23, 0, Math.PI * 2);
+    ctx.fill();
+
+    // ゴーグル/目元
+    ctx.fillStyle = '#111';
+    ctx.fillRect(-15, -57, 30, 9);
+    ctx.fillStyle = accentColor;
+    ctx.fillRect(-13, -55, 10, 5);
+    ctx.fillRect(3, -55, 10, 5);
+
+    ctx.restore();
+  }
+
+  function renderProgramArtwork(targetCtx, sw, sh, id, t, isLocked = false) {
+    targetCtx.save();
+    targetCtx.fillStyle = '#111';
+    targetCtx.fillRect(0, 0, sw, sh);
+
+    if (isLocked) {
+      for (let i = 0; i < 160; i++) {
+        const nx = Math.random() * sw;
+        const ny = Math.random() * sh;
+        const g = Math.floor(Math.random() * 200);
+        targetCtx.fillStyle = `rgb(${g},${g},${g})`;
+        targetCtx.fillRect(nx, ny, sw * 0.08, sh * 0.04);
+      }
+      targetCtx.fillStyle = 'rgba(0,0,0,0.68)';
+      targetCtx.fillRect(sw * 0.15, sh * 0.34, sw * 0.7, sh * 0.32);
+      targetCtx.fillStyle = '#ffe600';
+      targetCtx.font = `900 ${Math.max(12, Math.floor(sh * 0.14))}px sans-serif`;
+      targetCtx.textAlign = 'center';
+      targetCtx.textBaseline = 'middle';
+      targetCtx.fillText('？？？', sw / 2, sh / 2);
+      targetCtx.restore();
+      return;
+    }
+
+    const vW = 512, vH = 384;
+    const s = Math.min(sw / vW, sh / vH);
+    targetCtx.translate(sw / 2, sh / 2);
+    targetCtx.scale(s, s);
+
+    if (id === 'hero' || id === 'boss3') {
+      // 特撮ヒーロー＆最終ボス：山肌・爆炎・煙・ヒーロー
+      const sky = targetCtx.createLinearGradient(0, -vH / 2, 0, vH / 2);
+      sky.addColorStop(0, id === 'boss3' ? '#3e2723' : '#263238');
+      sky.addColorStop(0.55, id === 'boss3' ? '#ff8f00' : '#ff5722');
+      sky.addColorStop(1, '#3e2723');
+      targetCtx.fillStyle = sky;
+      targetCtx.fillRect(-vW / 2, -vH / 2, vW, vH);
+
+      // 爆炎＆煙の塊
+      const blast = targetCtx.createRadialGradient(0, -25, 12, 0, -25, 175);
+      blast.addColorStop(0, '#ffffff');
+      blast.addColorStop(0.25, '#ffeb3b');
+      blast.addColorStop(0.6, '#ff3d00');
+      blast.addColorStop(1, 'rgba(33,33,33,0)');
+      targetCtx.fillStyle = blast;
+      targetCtx.beginPath();
+      targetCtx.arc(0, -25, 175, 0, Math.PI * 2);
+      targetCtx.fill();
+
+      // 岩場・地面
+      targetCtx.fillStyle = '#2c221e';
+      targetCtx.beginPath();
+      targetCtx.moveTo(-vW / 2, 65);
+      targetCtx.lineTo(-140, 42);
+      targetCtx.lineTo(20, 58);
+      targetCtx.lineTo(170, 38);
+      targetCtx.lineTo(vW / 2, 68);
+      targetCtx.lineTo(vW / 2, vH / 2);
+      targetCtx.lineTo(-vW / 2, vH / 2);
+      targetCtx.closePath();
+      targetCtx.fill();
+
+      drawShadedFigure(targetCtx, -115, 22, 0.88, '#1565c0', '#ffeb3b', t, 0.5);
+      drawShadedFigure(targetCtx, 0, 14, 0.96, id === 'boss3' ? '#f9a825' : '#c62828', '#ffffff', t, 0);
+      drawShadedFigure(targetCtx, 115, 24, 0.88, '#2e7d32', '#ffab00', t, 1.2);
+
+      drawArtworkTelop(targetCtx, id === 'boss3' ? '【FINAL】黄金の街頭テレビ！' : '特撮戦隊サンダーV！', '#ffe600', vH);
+    } else if (id === 'idol') {
+      // 昭和歌謡ショー：スポットライト・ステージ・歌手
+      const stageGrad = targetCtx.createLinearGradient(0, -vH / 2, 0, vH / 2);
+      stageGrad.addColorStop(0, '#120826');
+      stageGrad.addColorStop(0.6, '#4a148c');
+      stageGrad.addColorStop(1, '#1a0618');
+      targetCtx.fillStyle = stageGrad;
+      targetCtx.fillRect(-vW / 2, -vH / 2, vW, vH);
+
+      // スポットライト光芒
+      [-120, 0, 120].forEach((lx, i) => {
+        const beam = targetCtx.createLinearGradient(lx, -vH / 2, lx + (i - 1) * 45, 75);
+        beam.addColorStop(0, 'rgba(255, 245, 157, 0.55)');
+        beam.addColorStop(1, 'rgba(255, 128, 171, 0)');
+        targetCtx.fillStyle = beam;
+        targetCtx.beginPath();
+        targetCtx.moveTo(lx - 18, -vH / 2);
+        targetCtx.lineTo(lx + 18, -vH / 2);
+        targetCtx.lineTo(lx + 95 + (i - 1) * 35, 75);
+        targetCtx.lineTo(lx - 95 + (i - 1) * 35, 75);
+        targetCtx.closePath();
+        targetCtx.fill();
+      });
+
+      // ステージ床
+      targetCtx.fillStyle = '#311b92';
+      targetCtx.fillRect(-vW / 2, 68, vW, vH / 2 - 68);
+
+      const sway = Math.sin(t * 4) * 10;
+      targetCtx.save();
+      targetCtx.translate(sway, 15);
+      // ドレス（光沢＆陰影）
+      const dressGrad = targetCtx.createLinearGradient(-45, -20, 45, 58);
+      dressGrad.addColorStop(0, '#ffffff');
+      dressGrad.addColorStop(0.25, '#f48fb1');
+      dressGrad.addColorStop(0.8, '#ad1457');
+      dressGrad.addColorStop(1, '#311b92');
+      targetCtx.fillStyle = dressGrad;
+      targetCtx.beginPath();
+      targetCtx.moveTo(-18, -18);
+      targetCtx.lineTo(18, -18);
+      targetCtx.lineTo(54, 56);
+      targetCtx.lineTo(-54, 56);
+      targetCtx.closePath();
+      targetCtx.fill();
+
+      // 顔＆髪
+      targetCtx.fillStyle = '#3e2723';
+      targetCtx.beginPath();
+      targetCtx.arc(0, -44, 28, 0, Math.PI * 2);
+      targetCtx.fill();
+      targetCtx.fillStyle = '#ffe0b2';
+      targetCtx.beginPath();
+      targetCtx.arc(0, -40, 21, 0, Math.PI * 2);
+      targetCtx.fill();
+
+      // マイクスタンド
+      targetCtx.strokeStyle = '#cfd8dc';
+      targetCtx.lineWidth = 4;
+      targetCtx.beginPath();
+      targetCtx.moveTo(28, 56);
+      targetCtx.lineTo(18, -15);
+      targetCtx.stroke();
+      targetCtx.fillStyle = '#90a4ae';
+      targetCtx.beginPath();
+      targetCtx.arc(17, -18, 7, 0, Math.PI * 2);
+      targetCtx.fill();
+      targetCtx.restore();
+
+      drawArtworkTelop(targetCtx, '♪ 昭和キラキラ歌謡ショー', '#ff80ab', vH);
+    } else if (id === 'wrestle') {
+      // 金曜プロレス中継：リングロープ・マット・客席・レスラー
+      targetCtx.fillStyle = '#111827';
+      targetCtx.fillRect(-vW / 2, -vH / 2, vW, vH);
+
+      // 後方客席のシルエット＆フラッシュ
+      for (let r = 0; r < 4; r++) {
+        for (let c = -8; c <= 8; c++) {
+          targetCtx.fillStyle = (r + c) % 2 === 0 ? '#1f2937' : '#374151';
+          targetCtx.beginPath();
+          targetCtx.arc(c * 30, -110 + r * 22, 11, 0, Math.PI * 2);
+          targetCtx.fill();
+        }
+      }
+
+      // リングマット
+      const matGrad = targetCtx.createLinearGradient(0, -15, 0, 85);
+      matGrad.addColorStop(0, '#90caf9');
+      matGrad.addColorStop(1, '#1e88e5');
+      targetCtx.fillStyle = matGrad;
+      targetCtx.beginPath();
+      targetCtx.moveTo(-190, -15);
+      targetCtx.lineTo(190, -15);
+      targetCtx.lineTo(vW / 2, 85);
+      targetCtx.lineTo(-vW / 2, 85);
+      targetCtx.closePath();
+      targetCtx.fill();
+
+      drawShadedFigure(targetCtx, -65, -2, 0.95, '#d32f2f', '#ffeb3b', t, 0);
+      drawShadedFigure(targetCtx, 70, 4, 1.0, '#1e88e5', '#ffffff', t, 2.1);
+
+      // リングロープ（手前を横切るリアル感）
+      [-35, -8, 20].forEach((ry, idx) => {
+        targetCtx.strokeStyle = idx === 0 ? '#e53935' : (idx === 1 ? '#ffffff' : '#1e88e5');
+        targetCtx.lineWidth = 5;
+        targetCtx.beginPath();
+        targetCtx.moveTo(-vW / 2, ry);
+        targetCtx.lineTo(vW / 2, ry + 8);
+        targetCtx.stroke();
+      });
+
+      drawArtworkTelop(targetCtx, '白熱！金曜プロレス中継！', '#ffe600', vH);
+    } else if (id === 'news') {
+      // 定時ニュース：スタジオ背景・デスク・キャスター
+      const studioGrad = targetCtx.createLinearGradient(0, -vH / 2, 0, 50);
+      studioGrad.addColorStop(0, '#0d47a1');
+      studioGrad.addColorStop(1, '#1976d2');
+      targetCtx.fillStyle = studioGrad;
+      targetCtx.fillRect(-vW / 2, -vH / 2, vW, vH);
+
+      // 背景パネルライン
+      targetCtx.strokeStyle = 'rgba(255,255,255,0.18)';
+      targetCtx.lineWidth = 2;
+      for (let x = -220; x <= 220; x += 55) {
+        targetCtx.beginPath();
+        targetCtx.moveTo(x, -vH / 2);
+        targetCtx.lineTo(x, 40);
+        targetCtx.stroke();
+      }
+
+      // キャスター上半身
+      targetCtx.fillStyle = '#263238';
+      targetCtx.beginPath();
+      targetCtx.roundRect(-62, -10, 124, 95, 16);
+      targetCtx.fill();
+      targetCtx.fillStyle = '#ffffff';
+      targetCtx.beginPath();
+      targetCtx.moveTo(-14, -10);
+      targetCtx.lineTo(14, -10);
+      targetCtx.lineTo(0, 42);
+      targetCtx.closePath();
+      targetCtx.fill();
+      targetCtx.fillStyle = '#c62828';
+      targetCtx.fillRect(-4, -8, 8, 42);
+
+      // 顔
+      const faceGrad = targetCtx.createRadialGradient(-8, -52, 5, 0, -45, 36);
+      faceGrad.addColorStop(0, '#ffe0b2');
+      faceGrad.addColorStop(1, '#a1887f');
+      targetCtx.fillStyle = faceGrad;
+      targetCtx.beginPath();
+      targetCtx.arc(0, -45, 32, 0, Math.PI * 2);
+      targetCtx.fill();
+      targetCtx.fillStyle = '#212121';
+      targetCtx.beginPath();
+      targetCtx.arc(0, -55, 33, Math.PI, Math.PI * 2);
+      targetCtx.fill();
+
+      // ニュースデスク
+      targetCtx.fillStyle = '#37474f';
+      targetCtx.fillRect(-vW / 2, 34, vW, 65);
+      targetCtx.fillStyle = '#ffb300';
+      targetCtx.fillRect(-vW / 2, 34, vW, 5);
+
+      const headlines = [
+        '定時ニュース：商店街の三毛猫が一日署長に',
+        '定時ニュース：夕方のチャイムが鳴り響く',
+        '定時ニュース：本日の晩ごはんはカレー'
+      ];
+      drawArtworkTelop(targetCtx, headlines[Math.floor(t * 0.45) % headlines.length], '#ffe600', vH);
+    } else if (id === 'suspense') {
+      // サスペンス劇場：断崖絶壁・岩肌・荒波の飛沫
+      const sky = targetCtx.createLinearGradient(0, -vH / 2, 0, 35);
+      sky.addColorStop(0, '#1c2833');
+      sky.addColorStop(0.7, '#5d6d7e');
+      sky.addColorStop(1, '#aeb6bf');
+      targetCtx.fillStyle = sky;
+      targetCtx.fillRect(-vW / 2, -vH / 2, vW, 95);
+
+      // 海と荒波
+      const sea = targetCtx.createLinearGradient(0, 15, 0, vH / 2);
+      sea.addColorStop(0, '#1b4f72');
+      sea.addColorStop(1, '#0b2538');
+      targetCtx.fillStyle = sea;
+      targetCtx.fillRect(-vW / 2, 15, vW, vH / 2 - 15);
+
+      // 打ち寄せる白波
+      const waveY = 26 + Math.sin(t * 5) * 7;
+      targetCtx.fillStyle = 'rgba(236, 240, 241, 0.85)';
+      for (let x = -40; x < vW / 2; x += 28) {
+        targetCtx.beginPath();
+        targetCtx.arc(x, waveY + Math.sin(x * 0.05 + t * 6) * 5, 16, 0, Math.PI * 2);
+        targetCtx.fill();
+      }
+
+      // 断崖の岩肌（左〜中央）
+      const cliffGrad = targetCtx.createLinearGradient(-vW / 2, -vH / 2, 40, vH / 2);
+      cliffGrad.addColorStop(0, '#2c3e50');
+      cliffGrad.addColorStop(0.6, '#4a5568');
+      cliffGrad.addColorStop(1, '#1a202c');
+      targetCtx.fillStyle = cliffGrad;
+      targetCtx.beginPath();
+      targetCtx.moveTo(-vW / 2, -vH / 2);
+      targetCtx.lineTo(15, -vH / 2);
+      targetCtx.lineTo(-15, -25);
+      targetCtx.lineTo(48, 45);
+      targetCtx.lineTo(65, vH / 2);
+      targetCtx.lineTo(-vW / 2, vH / 2);
+      targetCtx.closePath();
+      targetCtx.fill();
+
+      drawArtworkTelop(targetCtx, '「犯人は……お前だ！！」', '#ff6b6b', vH);
+    } else if (id === 'weather') {
+      // お天気カメラ予報：青空・太陽・入道雲・山並みと街並み
+      const sky = targetCtx.createLinearGradient(0, -vH / 2, 0, 35);
+      sky.addColorStop(0, '#0277bd');
+      sky.addColorStop(1, '#81d4fa');
+      targetCtx.fillStyle = sky;
+      targetCtx.fillRect(-vW / 2, -vH / 2, vW, 95);
+
+      // 太陽
+      const sun = targetCtx.createRadialGradient(-120, -95, 6, -120, -95, 55);
+      sun.addColorStop(0, '#ffffff');
+      sun.addColorStop(0.35, '#ffee58');
+      sun.addColorStop(1, 'rgba(255, 167, 38, 0)');
+      targetCtx.fillStyle = sun;
+      targetCtx.beginPath();
+      targetCtx.arc(-120, -95, 55, 0, Math.PI * 2);
+      targetCtx.fill();
+
+      // 立体的な雲
+      targetCtx.fillStyle = '#ffffff';
+      [[-45, -75, 28], [-15, -82, 35], [15, -74, 26], [105, -55, 30], [135, -52, 24]].forEach(([cx, cy, cr]) => {
+        targetCtx.beginPath();
+        targetCtx.arc(cx, cy, cr, 0, Math.PI * 2);
+        targetCtx.fill();
+      });
+
+      // 遠景の山並み
+      targetCtx.fillStyle = '#388e3c';
+      targetCtx.beginPath();
+      targetCtx.moveTo(-vW / 2, 35);
+      targetCtx.lineTo(-120, -15);
+      targetCtx.lineTo(20, 25);
+      targetCtx.lineTo(145, -22);
+      targetCtx.lineTo(vW / 2, 28);
+      targetCtx.lineTo(vW / 2, 55);
+      targetCtx.lineTo(-vW / 2, 55);
+      targetCtx.closePath();
+      targetCtx.fill();
+
+      // 街並み
+      targetCtx.fillStyle = '#263238';
+      targetCtx.fillRect(-vW / 2, 42, vW, vH / 2 - 42);
+      for (let bx = -230; bx < 230; bx += 36) {
+        const bh = 16 + ((Math.abs(bx) * 7) % 24);
+        targetCtx.fillStyle = '#37474f';
+        targetCtx.fillRect(bx, 42 - bh * 0.4, 26, bh);
+      }
+
+      drawArtworkTelop(targetCtx, 'お天気カメラ：晴れ時々スカッと！', '#ffe600', vH);
+    } else if (id === 'edu') {
+      // 工作＆パペット教育番組：木目テーブル・色紙・ハサミ・パペット
+      targetCtx.fillStyle = '#fff8e1';
+      targetCtx.fillRect(-vW / 2, -vH / 2, vW, 45);
+
+      // 木目テーブル
+      const wood = targetCtx.createLinearGradient(0, 20, 0, vH / 2);
+      wood.addColorStop(0, '#a1663b');
+      wood.addColorStop(1, '#5d3518');
+      targetCtx.fillStyle = wood;
+      targetCtx.fillRect(-vW / 2, 20, vW, vH / 2 - 20);
+
+      // 色紙＆ハサミ
+      targetCtx.fillStyle = '#ef5350';
+      targetCtx.fillRect(-170, 32, 68, 44);
+      targetCtx.fillStyle = '#42a5f5';
+      targetCtx.fillRect(-135, 45, 68, 44);
+
+      // ハサミ
+      targetCtx.strokeStyle = '#eceff1';
+      targetCtx.lineWidth = 4;
+      targetCtx.beginPath();
+      targetCtx.moveTo(110, 52);
+      targetCtx.lineTo(175, 35);
+      targetCtx.moveTo(110, 42);
+      targetCtx.lineTo(175, 60);
+      targetCtx.stroke();
+
+      // パペット人形
+      const hop = Math.abs(Math.sin(t * 5)) * 16;
+      targetCtx.save();
+      targetCtx.translate(0, -10 - hop);
+      const pGrad = targetCtx.createRadialGradient(-12, -25, 6, 0, -15, 56);
+      pGrad.addColorStop(0, '#aed581');
+      pGrad.addColorStop(0.75, '#689f38');
+      pGrad.addColorStop(1, '#33691e');
+      targetCtx.fillStyle = pGrad;
+      targetCtx.beginPath();
+      targetCtx.arc(0, -15, 52, 0, Math.PI * 2);
+      targetCtx.fill();
+
+      targetCtx.fillStyle = '#ffffff';
+      targetCtx.beginPath();
+      targetCtx.arc(-18, -24, 13, 0, Math.PI * 2);
+      targetCtx.arc(18, -24, 13, 0, Math.PI * 2);
+      targetCtx.fill();
+      targetCtx.fillStyle = '#111';
+      targetCtx.beginPath();
+      targetCtx.arc(-16, -24, 6, 0, Math.PI * 2);
+      targetCtx.arc(16, -24, 6, 0, Math.PI * 2);
+      targetCtx.fill();
+
+      targetCtx.fillStyle = '#ff7043';
+      targetCtx.beginPath();
+      targetCtx.arc(0, -8, 9, 0, Math.PI * 2);
+      targetCtx.fill();
+      targetCtx.restore();
+
+      drawArtworkTelop(targetCtx, '工作＆パペット教育番組', '#ffe600', vH);
+    } else if (id === 'cm_genki') {
+      // 元気ドリンクCM：光線・ガラス瓶のツヤ・水滴
+      const bg = targetCtx.createRadialGradient(0, -15, 15, 0, -15, 290);
+      bg.addColorStop(0, '#fff176');
+      bg.addColorStop(0.45, '#ff8f00');
+      bg.addColorStop(1, '#bf360c');
+      targetCtx.fillStyle = bg;
+      targetCtx.fillRect(-vW / 2, -vH / 2, vW, vH);
+
+      // 集中線
+      targetCtx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+      targetCtx.lineWidth = 3;
+      for (let i = 0; i < 24; i++) {
+        const a = (i / 24) * Math.PI * 2;
+        targetCtx.beginPath();
+        targetCtx.moveTo(Math.cos(a) * 65, -15 + Math.sin(a) * 65);
+        targetCtx.lineTo(Math.cos(a) * 320, -15 + Math.sin(a) * 320);
+        targetCtx.stroke();
+      }
+
+      // ガラス瓶本体
+      const bottleGrad = targetCtx.createLinearGradient(-34, 0, 34, 0);
+      bottleGrad.addColorStop(0, '#3e2723');
+      bottleGrad.addColorStop(0.3, '#795548');
+      bottleGrad.addColorStop(0.55, '#d7ccc8');
+      bottleGrad.addColorStop(1, '#211008');
+      targetCtx.fillStyle = bottleGrad;
+      targetCtx.beginPath();
+      targetCtx.roundRect(-34, -35, 68, 108, 12);
+      targetCtx.fill();
+
+      // 瓶の首＆王冠キャップ
+      targetCtx.fillRect(-15, -68, 30, 36);
+      targetCtx.fillStyle = '#ffd54f';
+      targetCtx.fillRect(-18, -76, 36, 10);
+
+      // ラベル
+      targetCtx.fillStyle = '#d50000';
+      targetCtx.fillRect(-33, -12, 66, 38);
+      targetCtx.fillStyle = '#ffe600';
+      targetCtx.font = '900 18px sans-serif';
+      targetCtx.textAlign = 'center';
+      targetCtx.fillText('VITA-100', 0, 13);
+
+      drawArtworkTelop(targetCtx, '【CM】飲めば元気100倍！', '#ffe600', vH);
+    } else if (id === 'cm_weird') {
+      // 謎のローカルタワシCM：生活感のある背景＆繊維のリアルなタワシ
+      const wall = targetCtx.createLinearGradient(0, -vH / 2, 0, vH / 2);
+      wall.addColorStop(0, '#d7ccc8');
+      wall.addColorStop(1, '#8d6e63');
+      targetCtx.fillStyle = wall;
+      targetCtx.fillRect(-vW / 2, -vH / 2, vW, vH);
+
+      // 棚と生活感の影
+      targetCtx.fillStyle = '#5d4037';
+      targetCtx.fillRect(-vW / 2, 42, vW, 18);
+
+      // タワシ本体（繊維の線を細かく描写）
+      targetCtx.save();
+      targetCtx.translate(15, 16);
+      targetCtx.rotate(Math.sin(t * 3) * 0.08);
+      targetCtx.fillStyle = '#6d4c41';
+      targetCtx.beginPath();
+      targetCtx.ellipse(0, 0, 74, 34, 0, 0, Math.PI * 2);
+      targetCtx.fill();
+
+      for (let f = -65; f <= 65; f += 5) {
+        targetCtx.strokeStyle = f % 10 === 0 ? '#a1887f' : '#3e2723';
+        targetCtx.lineWidth = 2;
+        targetCtx.beginPath();
+        targetCtx.moveTo(f, -26);
+        targetCtx.lineTo(f + Math.sin(f) * 6, 26);
+        targetCtx.stroke();
+      }
+      targetCtx.restore();
+
+      // 左側に見切れるダンディな横顔シルエット
+      targetCtx.fillStyle = 'rgba(33, 24, 20, 0.78)';
+      targetCtx.beginPath();
+      targetCtx.arc(-155, -25, 42, 0, Math.PI * 2);
+      targetCtx.fillRect(-195, 12, 85, 85);
+      targetCtx.fill();
+
+      drawArtworkTelop(targetCtx, '【謎CM】…いいタワシ、ですね', '#ffe600', vH);
+    } else if (id === 'cm_horror' || id === 'boss2') {
+      // ホラーCM＆呪いの深夜放送TV：暗闇と陰影・走査線（ジャンプスケアなし）
+      const dark = targetCtx.createRadialGradient(0, -15, 10, 0, -15, 250);
+      dark.addColorStop(0, id === 'boss2' ? '#311b92' : '#263238');
+      dark.addColorStop(0.55, '#0d0d12');
+      dark.addColorStop(1, '#000000');
+      targetCtx.fillStyle = dark;
+      targetCtx.fillRect(-vW / 2, -vH / 2, vW, vH);
+
+      const driftX = Math.sin(t * 2.5) * 8;
+      targetCtx.fillStyle = 'rgba(207, 216, 220, 0.28)';
+      targetCtx.beginPath();
+      targetCtx.ellipse(driftX, -22, 48, 66, 0, 0, Math.PI * 2);
+      targetCtx.fill();
+
+      // 暗く落ち込んだ目元と細い光点
+      targetCtx.fillStyle = '#000';
+      targetCtx.beginPath();
+      targetCtx.ellipse(-18 + driftX, -28, 12, 7, -0.1, 0, Math.PI * 2);
+      targetCtx.ellipse(18 + driftX, -28, 12, 7, 0.1, 0, Math.PI * 2);
+      targetCtx.fill();
+
+      targetCtx.fillStyle = id === 'boss2' ? '#ea80fc' : '#ef5350';
+      targetCtx.beginPath();
+      targetCtx.arc(-18 + driftX, -28, 2.5, 0, Math.PI * 2);
+      targetCtx.arc(18 + driftX, -28, 2.5, 0, Math.PI * 2);
+      targetCtx.fill();
+
+      drawArtworkTelop(
+        targetCtx,
+        id === 'boss2' ? '【BOSS】呪いの深夜放送TV' : '……うしろを……みるな……',
+        '#ff8a80',
+        vH
+      );
+    } else {
+      // BOSS1：豪華家具調テレビ
+      const woodBg = targetCtx.createLinearGradient(0, -vH / 2, 0, vH / 2);
+      woodBg.addColorStop(0, '#5d4037');
+      woodBg.addColorStop(0.5, '#3e2723');
+      woodBg.addColorStop(1, '#1b0e08');
+      targetCtx.fillStyle = woodBg;
+      targetCtx.fillRect(-vW / 2, -vH / 2, vW, vH);
+
+      targetCtx.strokeStyle = '#ffca28';
+      targetCtx.lineWidth = 6;
+      targetCtx.strokeRect(-190, -110, 380, 180);
+
+      targetCtx.fillStyle = '#ffe082';
+      targetCtx.font = '900 28px sans-serif';
+      targetCtx.textAlign = 'center';
+      targetCtx.fillText('STEREO CONSOLE TV', 0, -25);
+
+      drawArtworkTelop(targetCtx, '【BOSS】豪華家具調テレビ', '#ffe600', vH);
+    }
+
+    drawCRTFinish(targetCtx, vW, vH);
+    targetCtx.restore();
+  }
+
+  function drawArtworkTelop(targetCtx, text, color, vH, bg = 'rgba(0,0,0,0.78)') {
+    targetCtx.fillStyle = bg;
+    targetCtx.fillRect(-220, vH * 0.25, 440, 56);
+    targetCtx.fillStyle = color;
+    targetCtx.font = '900 25px sans-serif';
+    targetCtx.textAlign = 'center';
+    targetCtx.textBaseline = 'middle';
+    targetCtx.fillText(text, 0, vH * 0.25 + 28);
+  }
+
+  // ==========================================
+  // ゲーム状態変数
+  // ==========================================
+  let state = 'title';
+  let score = 0;
+  let combo = 0;
+  let maxCombo = 0;
+  let clearedCount = 0;
+  let signalIntegrity = 100;
+
+  let currentTarget = null;
+  let tvHP = 100;
+  let tvMaxHP = 100;
+  let needDial = false;
+  let dialProgress = 0;
+  let isBoss = false;
+  let bossIndex = 0;
+  let clearShowcaseTimer = 0;
+
+  let feverGauge = 0;
+  let isFever = false;
+  let feverTimer = 0;
+
+  let tvVelRotY = 0;
+  let tvVelRotX = 0;
+  let tvPunchZ = 0;
+  let dialAngle = 0;
+  let screenShake = 0;
+  let flashAlpha = 0;
+  let flashColor = '#ffffff';
+  let handAnim = { active: false, startX: 0, hitX: 0, x: 0, y: 0, timer: 0, side: 1 };
+
+  let particles = [];
+  let sparks = [];
+  let smokeParticles = [];
+  let floatingTexts = [];
+  let shards3D = [];
+
+  // ==========================================
+  // 3Dブラウン管テレビ（Three.js）＆ 動的スクリーンテクスチャ
+  // ==========================================
+  const screenTexCanvas = document.createElement('canvas');
+  screenTexCanvas.width = 512;
+  screenTexCanvas.height = 384;
+  const screenTexCtx = screenTexCanvas.getContext('2d');
+  const screenTexture = new THREE.CanvasTexture(screenTexCanvas);
+  screenTexture.colorSpace = THREE.SRGBColorSpace;
+
+  const crackCanvas = document.createElement('canvas');
+  crackCanvas.width = 512;
+  crackCanvas.height = 384;
+  const crackCtx = crackCanvas.getContext('2d');
+  const crackTexture = new THREE.CanvasTexture(crackCanvas);
+
+  let crackSeeds = [];
+  function regenerateCrackSeeds() {
+    crackSeeds = [];
+    const centers = [
+      { x: 110, y: 95 },
+      { x: 390, y: 120 },
+      { x: 160, y: 295 },
+      { x: 350, y: 280 },
+      { x: 256, y: 192 }
+    ];
+    centers.forEach((c, idx) => {
+      const branches = [];
+      const bCount = 5 + (idx % 3);
+      for (let i = 0; i < bCount; i++) {
+        const baseAngle = (i / bCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.5;
+        const pts = [{ x: c.x, y: c.y }];
+        let cx = c.x, cy = c.y, ang = baseAngle;
+        for (let s = 0; s < 5; s++) {
+          ang += (Math.random() - 0.5) * 0.55;
+          const len = 18 + Math.random() * 22;
+          cx += Math.cos(ang) * len;
+          cy += Math.sin(ang) * len;
+          pts.push({ x: cx, y: cy });
+        }
+        branches.push(pts);
+      }
+      crackSeeds.push({ ...c, branches });
+    });
+  }
+  regenerateCrackSeeds();
+
+  function updateCrackTexture(damageRatio) {
+    crackCtx.clearRect(0, 0, 512, 384);
+    if (damageRatio <= 0.05) {
+      crackTexture.needsUpdate = true;
+      return;
+    }
+
+    const activeCount = Math.min(
+      crackSeeds.length,
+      Math.max(1, Math.floor(damageRatio * (crackSeeds.length + 0.8)))
+    );
+
+    for (let i = 0; i < activeCount; i++) {
+      const seed = crackSeeds[i];
+      const localRatio = Math.min(1, Math.max(0.2, (damageRatio - i * 0.14) * 2.2));
+
+      seed.branches.forEach(pts => {
+        const segs = Math.max(1, Math.floor((pts.length - 1) * localRatio));
+        crackCtx.strokeStyle = 'rgba(10, 10, 15, 0.75)';
+        crackCtx.lineWidth = 4;
+        crackCtx.lineCap = 'round';
+        crackCtx.beginPath();
+        crackCtx.moveTo(pts[0].x, pts[0].y);
+        for (let s = 1; s <= segs; s++) crackCtx.lineTo(pts[s].x, pts[s].y);
+        crackCtx.stroke();
+
+        crackCtx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+        crackCtx.lineWidth = 1.6;
+        crackCtx.beginPath();
+        crackCtx.moveTo(pts[0].x + 1, pts[0].y + 1);
+        for (let s = 1; s <= segs; s++) crackCtx.lineTo(pts[s].x + 1, pts[s].y + 1);
+        crackCtx.stroke();
+      });
+    }
+    crackTexture.needsUpdate = true;
+  }
+
+  const renderer = new THREE.WebGLRenderer({ canvas: tvCanvas, alpha: true, antialias: true });
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(38, 390 / 760, 0.1, 100);
+  camera.position.set(0, 0.35, 10.6);
+  camera.lookAt(0, -0.05, 0);
+
+  const ambientLight = new THREE.AmbientLight(0xfff3e0, 1.4);
+  scene.add(ambientLight);
+  const keyLight = new THREE.DirectionalLight(0xffe0b2, 1.8);
+  keyLight.position.set(3, 5, 6);
+  scene.add(keyLight);
+  const rimLight = new THREE.DirectionalLight(0x80deea, 0.9);
+  rimLight.position.set(-4, 2, -3);
+  scene.add(rimLight);
+
+  const tvGroup = new THREE.Group();
+  scene.add(tvGroup);
+
+  const woodMat = new THREE.MeshStandardMaterial({ color: 0x6d3618, roughness: 0.55, metalness: 0.05 });
+  const darkWoodMat = new THREE.MeshStandardMaterial({ color: 0x3e1c0a, roughness: 0.7, metalness: 0.05 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xffca28, roughness: 0.25, metalness: 0.8 });
+  const curseMat = new THREE.MeshStandardMaterial({ color: 0x2a1052, roughness: 0.45, metalness: 0.2 });
+  const bezelMat = new THREE.MeshStandardMaterial({ color: 0xcfd8dc, roughness: 0.3, metalness: 0.4 });
+  const metalMat = new THREE.MeshStandardMaterial({ color: 0xb0bec5, roughness: 0.25, metalness: 0.85 });
+
+  const glassShardMat = new THREE.MeshPhysicalMaterial({
+    color: 0xe1f5fe,
+    transparent: true,
+    opacity: 0.78,
+    roughness: 0.08,
+    metalness: 0.1,
+    reflectivity: 0.95
+  });
+  const spark3DMat = new THREE.MeshBasicMaterial({ color: 0xffab00 });
+
+  const bodyGeo = new THREE.BoxGeometry(3.4, 2.35, 1.85);
+  const bodyMesh = new THREE.Mesh(bodyGeo, woodMat);
+  bodyMesh.position.set(0, 0.1, 0);
+  tvGroup.add(bodyMesh);
+
+  const bossArmorGroup = new THREE.Group();
+  tvGroup.add(bossArmorGroup);
+
+  const armorLeftGeo = new THREE.BoxGeometry(0.32, 2.55, 2.05);
+  const armorLeft = new THREE.Mesh(armorLeftGeo, goldMat);
+  armorLeft.position.set(-1.75, 0.1, 0);
+  bossArmorGroup.add(armorLeft);
+
+  const armorRightGeo = new THREE.BoxGeometry(0.32, 2.55, 2.05);
+  const armorRight = new THREE.Mesh(armorRightGeo, goldMat);
+  armorRight.position.set(1.75, 0.1, 0);
+  bossArmorGroup.add(armorRight);
+
+  const armorTopGeo = new THREE.BoxGeometry(3.85, 0.25, 2.1);
+  const armorTop = new THREE.Mesh(armorTopGeo, goldMat);
+  armorTop.position.set(0, 1.42, 0);
+  bossArmorGroup.add(armorTop);
+  bossArmorGroup.visible = false;
+
+  const standGroup = new THREE.Group();
+  scene.add(standGroup);
+  const standTop = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.18, 1.9), woodMat);
+  standTop.position.set(0, -1.16, 0.05);
+  standGroup.add(standTop);
+
+  const legGeo = new THREE.CylinderGeometry(0.09, 0.06, 0.7, 10);
+  [[-1.55, -0.75], [1.55, -0.75], [-1.55, 0.8], [1.55, 0.8]].forEach(([lx, lz]) => {
+    const leg = new THREE.Mesh(legGeo, darkWoodMat);
+    leg.position.set(lx, -1.58, lz);
+    standGroup.add(leg);
+  });
+
+  const bezelMesh = new THREE.Mesh(new THREE.BoxGeometry(2.35, 1.95, 0.18), bezelMat);
+  bezelMesh.position.set(-0.42, 0.1, 0.94);
+  tvGroup.add(bezelMesh);
+
+  const screenGeo = new THREE.PlaneGeometry(2.12, 1.65, 16, 12);
+  const posAttr = screenGeo.attributes.position;
+  const baseZ = new Float32Array(posAttr.count);
+  for (let i = 0; i < posAttr.count; i++) {
+    const x = posAttr.getX(i);
+    const y = posAttr.getY(i);
+    const bulge = 0.08 * (1 - (x * x) / 1.2) * (1 - (y * y) / 0.8);
+    posAttr.setZ(i, Math.max(0, bulge));
+    baseZ[i] = posAttr.getZ(i);
+  }
+  posAttr.needsUpdate = true;
+
+  const screenMat = new THREE.MeshBasicMaterial({ map: screenTexture });
+  const screenMesh = new THREE.Mesh(screenGeo, screenMat);
+  screenMesh.position.set(-0.42, 0.1, 1.02);
+  tvGroup.add(screenMesh);
+
+  const crackGeo = new THREE.PlaneGeometry(2.14, 1.67, 12, 10);
+  const crackMat = new THREE.MeshBasicMaterial({
+    map: crackTexture,
+    transparent: true,
+    depthWrite: false
+  });
+  const crackMesh = new THREE.Mesh(crackGeo, crackMat);
+  crackMesh.position.set(-0.42, 0.1, 1.07);
+  tvGroup.add(crackMesh);
+
+  const dialGroup = new THREE.Group();
+  dialGroup.position.set(1.18, 0.45, 0.96);
+  tvGroup.add(dialGroup);
+
+  const dialKnobMat = new THREE.MeshStandardMaterial({ color: 0xeceff1, roughness: 0.3, metalness: 0.2 });
+  const vhfKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.18, 18), dialKnobMat);
+  vhfKnob.rotation.x = Math.PI / 2;
+  dialGroup.add(vhfKnob);
+
+  const vhfBar = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.06, 0.08), darkWoodMat);
+  vhfBar.position.z = 0.09;
+  vhfKnob.add(vhfBar);
+
+  const uhfKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.16, 18), dialKnobMat);
+  uhfKnob.rotation.x = Math.PI / 2;
+  uhfKnob.position.set(0, -0.62, 0);
+  dialGroup.add(uhfKnob);
+
+  const antGroup = new THREE.Group();
+  antGroup.position.set(0, 1.28, -0.1);
+  tvGroup.add(antGroup);
+
+  const antBase = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.16, 14), darkWoodMat);
+  antGroup.add(antBase);
+
+  const rodGeo = new THREE.CylinderGeometry(0.025, 0.035, 1.45, 8);
+  const leftRod = new THREE.Mesh(rodGeo, metalMat);
+  leftRod.position.set(-0.48, 0.65, 0);
+  leftRod.rotation.z = 0.58;
+  antGroup.add(leftRod);
+
+  const rightRod = new THREE.Mesh(rodGeo, metalMat);
+  rightRod.position.set(0.48, 0.65, 0);
+  rightRod.rotation.z = -0.58;
+  antGroup.add(rightRod);
+
+  function trigger3DExplosion(isBossExplosion = false) {
+    const shardCount = isBossExplosion ? 34 : 22;
+    for (let i = 0; i < shardCount; i++) {
+      const sSize = 0.14 + Math.random() * 0.24;
+      const geo = new THREE.ConeGeometry(sSize, sSize * 1.9, 3);
+      const mesh = new THREE.Mesh(geo, glassShardMat);
+      mesh.position.set(
+        -0.42 + (Math.random() - 0.5) * 1.6,
+        0.1 + (Math.random() - 0.5) * 1.2,
+        1.15
+      );
+      mesh.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+      scene.add(mesh);
+
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 2.8 + Math.random() * 6.5;
+      shards3D.push({
+        mesh,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd + 2.2,
+        vz: 3.5 + Math.random() * 6.5,
+        rx: (Math.random() - 0.5) * 14,
+        ry: (Math.random() - 0.5) * 14,
+        rz: (Math.random() - 0.5) * 14,
+        life: 1.0
+      });
+    }
+
+    const sparkCount = isBossExplosion ? 26 : 16;
+    for (let i = 0; i < sparkCount; i++) {
+      const geo = new THREE.BoxGeometry(0.06, 0.28, 0.06);
+      const mesh = new THREE.Mesh(geo, spark3DMat);
+      mesh.position.set(-0.42, 0.1, 1.2);
+      scene.add(mesh);
+
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 4.5 + Math.random() * 8.0;
+      shards3D.push({
+        mesh,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd + 1.5,
+        vz: 2.0 + Math.random() * 5.0,
+        rx: (Math.random() - 0.5) * 18,
+        ry: (Math.random() - 0.5) * 18,
+        rz: (Math.random() - 0.5) * 18,
+        life: 0.75
+      });
+    }
+  }
+
+  function updateScreenDistortion(damageRatio, t) {
+    const p = screenGeo.attributes.position;
+    const cp = crackGeo.attributes.position;
+    const amp = damageRatio > 0.25 ? (damageRatio - 0.25) * 0.22 : 0;
+
+    for (let i = 0; i < p.count; i++) {
+      const vx = p.getX(i);
+      const vy = p.getY(i);
+      const wave = amp > 0
+        ? Math.sin(vx * 7 + t * 14) * Math.cos(vy * 8 - t * 11) * amp
+        : 0;
+      p.setZ(i, baseZ[i] + wave);
+    }
+    p.needsUpdate = true;
+
+    for (let i = 0; i < cp.count; i++) {
+      const vx = cp.getX(i);
+      const vy = cp.getY(i);
+      const wave = amp > 0
+        ? Math.sin(vx * 7 + t * 14) * Math.cos(vy * 8 - t * 11) * amp + 0.05
+        : 0.05;
+      cp.setZ(i, wave);
+    }
+    cp.needsUpdate = true;
+  }
+
+  // ==========================================
+  // 画面リサイズ
+  // ==========================================
+  function resize() {
+    const rect = document.getElementById('game-container').getBoundingClientRect();
+    W = rect.width;
+    H = rect.height;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+    [bgCanvas, fxCanvas].forEach(c => {
+      c.width = W * DPR;
+      c.height = H * DPR;
+      c.getContext('2d').setTransform(DPR, 0, 0, DPR, 0, 0);
+    });
+
+    renderer.setPixelRatio(DPR);
+    renderer.setSize(W, H, false);
+    camera.aspect = W / H;
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // ==========================================
+  // ターゲット出現・画面遷移・ゲーム進行ロジック
+  // ==========================================
+  let lastDamageStep = -1;
+
+  function setTopNavForState() {
+    const backBtn = document.getElementById('btn-back-title');
+    if (state === 'playing') {
+      backBtn.classList.remove('hidden');
+    } else {
+      backBtn.classList.add('hidden');
+    }
+  }
+
+  function returnToTitle() {
+    state = 'title';
+    sfx.stopBGM();
+    clearShowcaseTimer = 0;
+    isBoss = false;
+    isFever = false;
+    bossArmorGroup.visible = false;
+    document.getElementById('hud-controls').classList.add('hidden');
+    document.getElementById('result-screen').classList.add('hidden');
+    document.getElementById('zukan-detail-screen').classList.add('hidden');
+    document.getElementById('zukan-screen').classList.add('hidden');
+    document.getElementById('title-screen').classList.remove('hidden');
+    setTopNavForState();
+  }
+
+  function spawnNextTarget() {
+    clearShowcaseTimer = 0;
+    needDial = false;
+    dialProgress = 0;
+    lastDamageStep = -1;
+    regenerateCrackSeeds();
+
+    if (clearedCount > 0 && clearedCount % 4 === 0 && !isBoss) {
+      isBoss = true;
+      const bossIds = ['boss1', 'boss2', 'boss3'];
+      const bId = bossIds[bossIndex % 3];
+      currentTarget = CATALOG.find(c => c.id === bId);
+      tvMaxHP = 260 + bossIndex * 110;
+      tvHP = tvMaxHP;
+      sfx.mode = 'boss';
+      sfx.playBossAlert();
+      addFloatingText('⚠️ 巨大ボステレビ出現！！', W / 2, H * 0.22, '#ff3b30', 25);
+      screenShake = 18;
+      bossArmorGroup.visible = true;
+      armorLeft.visible = true;
+      armorRight.visible = true;
+      armorTop.visible = true;
+      return;
+    }
+
+    isBoss = false;
+    bossArmorGroup.visible = false;
+    sfx.mode = isFever ? 'fever' : 'normal';
+
+    const normals = CATALOG.slice(0, 10);
+    currentTarget = normals[Math.floor(Math.random() * normals.length)];
+
+    tvMaxHP = 70 + Math.min(clearedCount * 10, 140);
+    if (currentTarget.id === 'cm_horror') {
+      tvMaxHP *= 1.15;
+    }
+    tvHP = tvMaxHP;
+
+    if (clearedCount >= 2 && Math.random() < 0.38) {
+      needDial = true;
+      dialProgress = 0;
+    }
+  }
+
+  function startGame() {
+    score = 0;
+    combo = 0;
+    maxCombo = 0;
+    clearedCount = 0;
+    signalIntegrity = 100;
+    feverGauge = 0;
+    isFever = false;
+    feverTimer = 0;
+    isBoss = false;
+    bossIndex = 0;
+    particles = [];
+    sparks = [];
+    smokeParticles = [];
+    floatingTexts = [];
+    state = 'playing';
+
+    document.getElementById('title-screen').classList.add('hidden');
+    document.getElementById('result-screen').classList.add('hidden');
+    document.getElementById('hud-controls').classList.remove('hidden');
+    setTopNavForState();
+
+    sfx.mode = 'normal';
+    sfx.startBGM();
+    spawnNextTarget();
+  }
+
+  function gameOver() {
+    state = 'gameover';
+    sfx.stopBGM();
+    setTopNavForState();
+    document.getElementById('hud-controls').classList.add('hidden');
+    document.getElementById('result-screen').classList.remove('hidden');
+    document.getElementById('result-badge').textContent = '本日の放送終了';
+    document.getElementById('result-title').textContent = '砂嵐に飲まれた…！';
+    document.getElementById('result-stats').innerHTML = `
+      <div style="font-size:16px; margin-bottom:8px;">最終スコア: <b style="color:#ffe600; font-size:24px;">${score.toLocaleString()}</b> pts</div>
+      <div>復旧した番組・CM数: <b>${clearedCount}</b> 本</div>
+      <div>最大コンボ: <b>${maxCombo}</b> COMBO</div>
+      <div>番組図鑑コンプ率: <b>${unlockedSet.size} / ${CATALOG.length}</b></div>
+    `;
+  }
+
+  function doSmack(tapX, tapY) {
+    if (state !== 'playing') return;
+
+    const side = (tapX && tapX < W / 2) ? -1 : 1;
+
+    handAnim = {
+      active: true,
+      startX: side > 0 ? W + 65 : -65,
+      hitX: side > 0 ? W * 0.66 : W * 0.34,
+      x: side > 0 ? W + 65 : -65,
+      y: tapY ? Math.max(H * 0.28, Math.min(H * 0.62, tapY)) : H * 0.46,
+      timer: 1.0,
+      side: side
+    };
+
+    if (clearShowcaseTimer > 0) {
+      sfx.playSmack(false);
+      score += 150;
+      tvPunchZ = -0.35;
+      spawnSparks(W / 2, H * 0.46, 10);
+      addFloatingText('+150 追い叩き!', tapX || W / 2, tapY || H * 0.4, '#ffe600', 18);
+      return;
+    }
+
+    if (needDial) {
+      sfx.playSmack(false);
+      tvVelRotY += (Math.random() - 0.5) * 0.35;
+      screenShake = 6;
+      addFloatingText('⚙️ ダイヤルを回せ！', W / 2, H * 0.34, '#ffab00', 22);
+      return;
+    }
+
+    combo++;
+    if (combo > maxCombo) maxCombo = combo;
+
+    const isCrit = combo % 5 === 0 || isFever || Math.random() < 0.22;
+    const baseDmg = isFever ? 38 : (isCrit ? 28 : 16);
+    tvHP = Math.max(0, tvHP - baseDmg);
+
+    tvVelRotY += side * (isCrit ? 0.55 : 0.32);
+    tvVelRotX += (isCrit ? 0.25 : 0.14);
+    tvPunchZ = isCrit ? -0.65 : -0.38;
+    screenShake = isCrit ? 14 : 7;
+
+    if (isBoss) {
+      const hpRatio = tvHP / tvMaxHP;
+      if (hpRatio < 0.72) armorTop.visible = false;
+      if (hpRatio < 0.45) armorLeft.visible = false;
+      if (hpRatio < 0.2) armorRight.visible = false;
+    }
+
+    sfx.playSmack(isCrit);
+
+    const pts = (isCrit ? 450 : 200) * (isFever ? 2 : 1) + combo * 10;
+    score += pts;
+    signalIntegrity = Math.min(100, signalIntegrity + (isBoss ? 1.8 : 2.5));
+
+    if (!isFever) {
+      feverGauge = Math.min(100, feverGauge + (isCrit ? 11 : 6));
+      if (feverGauge >= 100) {
+        isFever = true;
+        feverTimer = 7.5;
+        sfx.mode = 'fever';
+        flashAlpha = 0.5;
+        flashColor = '#ffe600';
+        addFloatingText('🔥 ゴールデンタイム FEVER!! 🔥', W / 2, H * 0.22, '#ffe600', 24);
+      }
+    }
+
+    const pColor = isFever ? '#ffe600' : (isCrit ? '#ff6d00' : '#40c4ff');
+    spawnParticles(W / 2 + side * 35, H * 0.46, pColor, isCrit ? 16 : 9);
+    spawnSparks(W / 2 + side * 30, H * 0.46, isCrit ? 18 : 8);
+
+    const onomatopoeia = isCrit
+      ? ['バコォォッ!!', 'CRITICAL SMACK!!', '快心の一撃!!', 'ズバンッ!!'][Math.floor(Math.random() * 4)]
+      : ['バンッ!!', 'バシィッ!', 'ボコッ!', 'スカッ!'][Math.floor(Math.random() * 4)];
+    addFloatingText(
+      `${onomatopoeia} +${pts}`,
+      (tapX || W / 2) + (Math.random() - 0.5) * 60,
+      (tapY || H * 0.42) - 20,
+      isCrit ? '#ffe600' : '#ffffff',
+      isCrit ? 24 : 19
+    );
+
+    if (isBoss && tvHP > 0 && tvHP < tvMaxHP * 0.5 && !needDial && Math.random() < 0.22) {
+      needDial = true;
+      dialProgress = 0;
+      addFloatingText('⚡ 電波がズレた！ダイヤル連打！', W / 2, H * 0.3, '#ffab00', 21);
+    }
+
+    if (tvHP <= 0) {
+      onProgramCleared();
+    }
+  }
+
+  function doDial() {
+    if (state !== 'playing') return;
+    sfx.playDial();
+    dialAngle += 0.65;
+    tvVelRotY += 0.14;
+
+    if (needDial) {
+      dialProgress += isFever ? 35 : 22;
+      spawnSparks(W * 0.72, H * 0.46, 8);
+      addFloatingText('ガチャッ！', W * 0.72, H * 0.38, '#ffd740', 18);
+
+      if (dialProgress >= 100) {
+        needDial = false;
+        dialProgress = 0;
+        score += 500;
+        signalIntegrity = Math.min(100, signalIntegrity + 12);
+        flashAlpha = 0.35;
+        flashColor = '#4dd0e1';
+        addFloatingText('✨ チャンネル同期完了！叩け！', W / 2, H * 0.28, '#4dd0e1', 22);
+      }
+    } else {
+      score += 50;
+      tvHP = Math.max(1, tvHP - 5);
+      addFloatingText('ガチャガチャ！+50', W * 0.72, H * 0.4, '#ffd740', 15);
+    }
+  }
+
+  function onProgramCleared() {
+    clearedCount++;
+    const wasBoss = isBoss;
+    if (wasBoss) {
+      bossIndex++;
+      score += 3000;
+      signalIntegrity = Math.min(100, signalIntegrity + 35);
+    } else {
+      score += currentTarget.id === 'cm_horror' ? 1500 : 800;
+      signalIntegrity = Math.min(100, signalIntegrity + 15);
+    }
+
+    sfx.playExplosion(wasBoss);
+    trigger3DExplosion(wasBoss);
+    spawnSparks(W / 2, H * 0.46, wasBoss ? 65 : 42, true);
+    spawnParticles(W / 2, H * 0.46, '#ffe600', wasBoss ? 40 : 22);
+
+    flashAlpha = wasBoss ? 0.85 : 0.7;
+    flashColor = '#ffdf9e';
+    screenShake = wasBoss ? 28 : 18;
+    tvPunchZ = -0.9;
+
+    const isNew = unlockItem(currentTarget.id);
+    const label = isNew ? `🆕 図鑑登録！【${currentTarget.name}】` : `💥 爆散復旧！【${currentTarget.name}】`;
+    addFloatingText(label, W / 2, H * 0.24, '#69f0ae', 21);
+
+    clearShowcaseTimer = wasBoss ? 2.1 : 1.45;
+  }
+
+  function spawnParticles(x, y, color, count) {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 3 + Math.random() * 9;
+      particles.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 2,
+        size: 4 + Math.random() * 7,
+        color,
+        life: 1.0
+      });
+    }
+  }
+
+  function spawnSparks(x, y, count, isExplosion = false) {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = isExplosion ? (5 + Math.random() * 14) : (3 + Math.random() * 8);
+      sparks.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - (isExplosion ? 3.5 : 1.5),
+        len: 8 + Math.random() * 16,
+        color: Math.random() < 0.35 ? '#ffffff' : (Math.random() < 0.7 ? '#ffab00' : '#ff3d00'),
+        life: 1.0
+      });
+    }
+  }
+
+  function spawnSmoke(x, y) {
+    smokeParticles.push({
+      x: x + (Math.random() - 0.5) * 60,
+      y: y + (Math.random() - 0.5) * 20,
+      vx: (Math.random() - 0.5) * 1.2,
+      vy: -1.4 - Math.random() * 1.5,
+      r: 8 + Math.random() * 10,
+      life: 1.0
+    });
+  }
+
+  function addFloatingText(text, x, y, color, size = 20) {
+    floatingTexts.push({
+      text,
+      x: Math.max(80, Math.min(W - 80, x)),
+      y,
+      vy: -1.8,
+      color,
+      size,
+      life: 1.0
+    });
+  }
+
+  // ==========================================
+  // 入力イベント＆図鑑プレビュー表示
+  // ==========================================
+  document.getElementById('btn-start').addEventListener('click', startGame);
+  document.getElementById('btn-retry').addEventListener('click', startGame);
+  document.getElementById('btn-back-title').addEventListener('click', returnToTitle);
+  document.getElementById('btn-result-title').addEventListener('click', returnToTitle);
+
+  document.getElementById('btn-smack').addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    doSmack(W / 2, H * 0.46);
+  });
+  document.getElementById('btn-dial').addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    doDial();
+  });
+
+  let pointerStartX = 0;
+  fxCanvas.addEventListener('pointerdown', (e) => {
+    if (state !== 'playing') return;
+    const rect = fxCanvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    pointerStartX = x;
+    doSmack(x, y);
+  });
+
+  fxCanvas.addEventListener('pointermove', (e) => {
+    if (state !== 'playing' || !e.buttons) return;
+    const rect = fxCanvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    if (Math.abs(x - pointerStartX) > 45) {
+      pointerStartX = x;
+      doSmack(x, H * 0.46);
+    }
+  });
+
+  document.getElementById('btn-mute').addEventListener('click', () => {
+    const m = sfx.toggleMute();
+    document.getElementById('btn-mute').textContent = m ? '🔇 消音' : '🔊 音ON';
+  });
+
+  function openZukanDetail(item, isUnlocked) {
+    document.getElementById('detail-tag').textContent = isUnlocked ? item.tag : '？？？';
+    document.getElementById('detail-name').textContent = isUnlocked ? `${item.icon} ${item.name}` : '未発見の放送';
+    document.getElementById('detail-desc').textContent = isUnlocked
+      ? item.desc
+      : 'まだこの番組・CMの電波をキャッチできていません！叩き直して復旧させよう。';
+
+    const dCanvas = document.getElementById('zukan-detail-canvas');
+    const dCtx = dCanvas.getContext('2d');
+    renderProgramArtwork(dCtx, dCanvas.width, dCanvas.height, item.id, performance.now() / 1000, !isUnlocked);
+
+    document.getElementById('zukan-detail-screen').classList.remove('hidden');
+  }
+
+  function openZukan() {
+    const grid = document.getElementById('zukan-grid');
+    grid.innerHTML = '';
+    document.getElementById('zukan-progress').textContent = `収集率: ${unlockedSet.size} / ${CATALOG.length}（タップで画面拡大！）`;
+
+    CATALOG.forEach(item => {
+      const ok = unlockedSet.has(item.id);
+      const card = document.createElement('div');
+      card.className = 'zukan-card' + (ok ? ' unlocked' : '');
+
+      const thumb = document.createElement('canvas');
+      thumb.className = 'zukan-thumb';
+      thumb.width = 240;
+      thumb.height = 136;
+      renderProgramArtwork(thumb.getContext('2d'), thumb.width, thumb.height, item.id, 1.2, !ok);
+
+      const tag = document.createElement('div');
+      tag.className = 'zukan-tag';
+      tag.textContent = ok ? item.tag : '？？？';
+
+      const name = document.createElement('div');
+      name.className = 'zukan-name';
+      name.textContent = ok ? item.name : '未発見の放送';
+
+      card.appendChild(tag);
+      card.appendChild(thumb);
+      card.appendChild(name);
+      card.addEventListener('click', () => openZukanDetail(item, ok));
+      grid.appendChild(card);
+    });
+    document.getElementById('zukan-screen').classList.remove('hidden');
+  }
+
+  document.getElementById('btn-zukan').addEventListener('click', openZukan);
+  document.getElementById('btn-open-zukan-ingame').addEventListener('click', openZukan);
+  document.getElementById('btn-result-zukan').addEventListener('click', openZukan);
+  document.getElementById('btn-close-zukan').addEventListener('click', () => {
+    document.getElementById('zukan-screen').classList.add('hidden');
+  });
+  document.getElementById('btn-close-detail').addEventListener('click', () => {
+    document.getElementById('zukan-detail-screen').classList.add('hidden');
+  });
+
+  // ==========================================
+  // 背景描画＆3Dスクリーン描画
+  // ==========================================
+  function drawBackground(t) {
+    const grad = bgCtx.createLinearGradient(0, 0, 0, H);
+    if (isFever) {
+      grad.addColorStop(0, '#4a148c');
+      grad.addColorStop(0.55, '#ad1457');
+      grad.addColorStop(1, '#ff6f00');
+    } else if (isBoss) {
+      grad.addColorStop(0, '#2c0703');
+      grad.addColorStop(0.6, '#5c1208');
+      grad.addColorStop(1, '#1f0904');
+    } else {
+      grad.addColorStop(0, '#4e342e');
+      grad.addColorStop(0.58, '#3e2723');
+      grad.addColorStop(1, '#1b110b');
+    }
+    bgCtx.fillStyle = grad;
+    bgCtx.fillRect(0, 0, W, H);
+
+    bgCtx.fillStyle = isFever ? 'rgba(255,235,59,0.22)' : 'rgba(255, 243, 214, 0.14)';
+    bgCtx.beginPath();
+    bgCtx.moveTo(0, H * 0.08);
+    bgCtx.lineTo(W * 0.24, H * 0.14);
+    bgCtx.lineTo(W * 0.24, H * 0.62);
+    bgCtx.lineTo(0, H * 0.68);
+    bgCtx.closePath();
+    bgCtx.fill();
+
+    bgCtx.strokeStyle = 'rgba(62, 39, 35, 0.65)';
+    bgCtx.lineWidth = 3;
+    for (let i = 1; i <= 3; i++) {
+      const y1 = H * (0.08 + i * 0.15);
+      const y2 = H * (0.14 + i * 0.12);
+      bgCtx.beginPath();
+      bgCtx.moveTo(0, y1);
+      bgCtx.lineTo(W * 0.24, y2);
+      bgCtx.stroke();
+    }
+
+    const tatamiY = H * 0.62;
+    const tGrad = bgCtx.createLinearGradient(0, tatamiY, 0, H);
+    tGrad.addColorStop(0, '#556b2f');
+    tGrad.addColorStop(1, '#2e3b17');
+    bgCtx.fillStyle = tGrad;
+    bgCtx.fillRect(0, tatamiY, W, H - tatamiY);
+
+    bgCtx.strokeStyle = '#1b260c';
+    bgCtx.lineWidth = 3;
+    [-0.3, 0, 0.3].forEach(offset => {
+      bgCtx.beginPath();
+      bgCtx.moveTo(W * (0.5 + offset * 0.5), tatamiY);
+      bgCtx.lineTo(W * (0.5 + offset * 1.4), H);
+      bgCtx.stroke();
+    });
+
+    if (isFever) {
+      bgCtx.save();
+      bgCtx.translate(W / 2, H * 0.46);
+      bgCtx.rotate(t * 1.5);
+      bgCtx.strokeStyle = 'rgba(255, 238, 88, 0.22)';
+      bgCtx.lineWidth = 6;
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
+        bgCtx.beginPath();
+        bgCtx.moveTo(Math.cos(a) * 90, Math.sin(a) * 90);
+        bgCtx.lineTo(Math.cos(a) * 420, Math.sin(a) * 420);
+        bgCtx.stroke();
+      }
+      bgCtx.restore();
+    }
+  }
+
+  function updateScreenCanvas(t) {
+    const sw = 512, sh = 384;
+    const id = currentTarget ? currentTarget.id : 'hero';
+    renderProgramArtwork(screenTexCtx, sw, sh, id, t, false);
+
+    screenTexCtx.save();
+    screenTexCtx.translate(sw / 2, sh / 2);
+
+    if (clearShowcaseTimer <= 0) {
+      const ratio = needDial ? 0.92 : Math.max(0.14, tvHP / tvMaxHP);
+      const blocks = Math.floor(240 * ratio);
+      for (let i = 0; i < blocks; i++) {
+        const nx = (Math.random() - 0.5) * sw;
+        const ny = (Math.random() - 0.5) * sh;
+        const nw = 14 + Math.random() * 64;
+        const nh = 6 + Math.random() * 14;
+        const g = Math.floor(Math.random() * 255);
+        screenTexCtx.fillStyle = `rgba(${g},${g},${g},${0.55 + ratio * 0.35})`;
+        screenTexCtx.fillRect(nx, ny, nw, nh);
+      }
+
+      if (needDial) {
+        screenTexCtx.fillStyle = 'rgba(0,0,0,0.72)';
+        screenTexCtx.fillRect(-210, -56, 420, 112);
+        screenTexCtx.fillStyle = '#ffd740';
+        screenTexCtx.font = '900 32px sans-serif';
+        screenTexCtx.textAlign = 'center';
+        screenTexCtx.fillText('⚠️ チャンネルズレ！', 0, -10);
+        screenTexCtx.fillStyle = '#fff';
+        screenTexCtx.font = 'bold 24px sans-serif';
+        screenTexCtx.fillText(`「ガチャ回し」連打 (${Math.min(100, Math.floor(dialProgress))}%)`, 0, 32);
+      }
+    }
+
+    screenTexCtx.restore();
+    screenTexture.needsUpdate = true;
+  }
+
+  // ==========================================
+  // 2Dエフェクト＆HUD描画
+  // ==========================================
+  function drawSmackHand() {
+    if (!handAnim.active) return;
+
+    const p = handAnim.timer;
+    let curX;
+    if (p > 0.5) {
+      const tIn = (1.0 - p) * 2.0;
+      const easeOut = 1 - Math.pow(1 - tIn, 3);
+      curX = handAnim.startX + (handAnim.hitX - handAnim.startX) * easeOut;
+    } else {
+      const tOut = (0.5 - p) * 2.0;
+      curX = handAnim.hitX + (handAnim.startX - handAnim.hitX) * tOut;
+    }
+
+    fxCtx.save();
+    fxCtx.translate(curX, handAnim.y);
+    fxCtx.globalAlpha = Math.min(1, p * 2.2);
+
+    if (p <= 0.65) {
+      const ringR = (0.65 - p) * 110;
+      fxCtx.strokeStyle = '#ffe600';
+      fxCtx.lineWidth = 4;
+      fxCtx.beginPath();
+      fxCtx.arc(-handAnim.side * 24, 0, ringR, 0, Math.PI * 2);
+      fxCtx.stroke();
+    }
+
+    fxCtx.scale(handAnim.side, 1);
+
+    fxCtx.fillStyle = '#ffcc80';
+    fxCtx.strokeStyle = '#3e1c0a';
+    fxCtx.lineWidth = 4;
+    fxCtx.beginPath();
+    fxCtx.roundRect(14, -18, 95, 36, 12);
+    fxCtx.fill();
+    fxCtx.stroke();
+
+    fxCtx.fillStyle = '#ffd194';
+    fxCtx.beginPath();
+    fxCtx.roundRect(-34, -26, 54, 52, 16);
+    fxCtx.fill();
+    fxCtx.stroke();
+
+    [-18, -6, 6, 18].forEach((fy, idx) => {
+      fxCtx.fillStyle = '#ffd194';
+      fxCtx.beginPath();
+      fxCtx.roundRect(-56 - (idx === 1 || idx === 2 ? 6 : 0), fy - 6, 26, 12, 6);
+      fxCtx.fill();
+      fxCtx.stroke();
+    });
+
+    fxCtx.restore();
+  }
+
+  function drawHUD() {
+    if (state !== 'playing') return;
+
+    fxCtx.textAlign = 'left';
+    fxCtx.fillStyle = '#ffe600';
+    fxCtx.font = '900 12px sans-serif';
+    fxCtx.fillText(`復旧数: ${clearedCount}本`, 14, 24);
+    fxCtx.fillStyle = '#ffffff';
+    fxCtx.font = '900 22px sans-serif';
+    fxCtx.fillText(`${score.toLocaleString()}`, 14, 48);
+
+    const barW = W - 28;
+    fxCtx.fillStyle = 'rgba(0,0,0,0.6)';
+    fxCtx.beginPath();
+    fxCtx.roundRect(14, 58, barW, 14, 7);
+    fxCtx.fill();
+
+    const sigColor = signalIntegrity > 45 ? '#00e676' : (signalIntegrity > 22 ? '#ffab00' : '#ff1744');
+    fxCtx.fillStyle = sigColor;
+    fxCtx.beginPath();
+    fxCtx.roundRect(14, 58, barW * (signalIntegrity / 100), 14, 7);
+    fxCtx.fill();
+
+    fxCtx.fillStyle = '#fff';
+    fxCtx.font = 'bold 10px sans-serif';
+    fxCtx.textAlign = 'center';
+    fxCtx.fillText(`電波強度: ${Math.ceil(signalIntegrity)}%`, W / 2, 68);
+
+    if (combo >= 2) {
+      fxCtx.save();
+      fxCtx.translate(W / 2, 102);
+      fxCtx.fillStyle = isFever ? '#ffe600' : '#ff9100';
+      fxCtx.font = '900 28px sans-serif';
+      fxCtx.textAlign = 'center';
+      fxCtx.fillText(`${combo} COMBO!`, 0, 0);
+      fxCtx.restore();
+    }
+
+    if (currentTarget) {
+      const tagText = isBoss ? `⚠️ ${currentTarget.name}` : `📺 ${currentTarget.name}`;
+      fxCtx.fillStyle = isBoss ? '#ff5252' : '#ffe600';
+      fxCtx.font = '900 14px sans-serif';
+      fxCtx.textAlign = 'center';
+      fxCtx.fillText(tagText, W / 2, H * 0.19);
+
+      const hpW = 220;
+      fxCtx.fillStyle = 'rgba(0,0,0,0.65)';
+      fxCtx.fillRect(W / 2 - hpW / 2, H * 0.205, hpW, 10);
+      fxCtx.fillStyle = isBoss ? '#ff1744' : '#40c4ff';
+      fxCtx.fillRect(W / 2 - hpW / 2, H * 0.205, hpW * (tvHP / tvMaxHP), 10);
+    }
+
+    const fBarW = W - 40;
+    const fY = H - 104;
+    fxCtx.fillStyle = 'rgba(0,0,0,0.6)';
+    fxCtx.beginPath();
+    fxCtx.roundRect(20, fY, fBarW, 10, 5);
+    fxCtx.fill();
+
+    const fVal = isFever ? (feverTimer / 7.5) * 100 : feverGauge;
+    const fGrad = fxCtx.createLinearGradient(20, 0, 20 + fBarW, 0);
+    fGrad.addColorStop(0, '#ff4081');
+    fGrad.addColorStop(0.5, '#ffe600');
+    fGrad.addColorStop(1, '#00e5ff');
+    fxCtx.fillStyle = fGrad;
+    fxCtx.beginPath();
+    fxCtx.roundRect(20, fY, fBarW * (fVal / 100), 10, 5);
+    fxCtx.fill();
+  }
+
+  // ==========================================
+  // メインループ
+  // ==========================================
+  let lastTime = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    const t = now / 1000;
+
+    if (state === 'playing') {
+      if (clearShowcaseTimer > 0) {
+        clearShowcaseTimer -= dt;
+        if (clearShowcaseTimer <= 0) {
+          spawnNextTarget();
+        }
+      } else {
+        const drainRate = (isBoss ? 4.2 : 3.2) + Math.min(clearedCount * 0.25, 4.0);
+        signalIntegrity = Math.max(0, signalIntegrity - drainRate * dt);
+        if (signalIntegrity <= 0) {
+          gameOver();
+        }
+      }
+
+      if (isFever) {
+        feverTimer -= dt;
+        if (feverTimer <= 0) {
+          isFever = false;
+          feverGauge = 0;
+          sfx.mode = isBoss ? 'boss' : 'normal';
+        }
+      }
+    }
+
+    const damageRatio = currentTarget
+      ? Math.max(0, Math.min(1, 1 - tvHP / tvMaxHP))
+      : 0;
+
+    const dmgStep = Math.floor(damageRatio * 6);
+    if (dmgStep !== lastDamageStep) {
+      lastDamageStep = dmgStep;
+      updateCrackTexture(damageRatio);
+    }
+
+    if (state === 'playing' && damageRatio > 0.35 && clearShowcaseTimer <= 0) {
+      if (Math.random() < damageRatio * 0.45) {
+        spawnSmoke(W / 2, H * 0.36);
+      }
+    }
+
+    for (let i = shards3D.length - 1; i >= 0; i--) {
+      const sh = shards3D[i];
+      sh.mesh.position.x += sh.vx * dt;
+      sh.mesh.position.y += sh.vy * dt;
+      sh.mesh.position.z += sh.vz * dt;
+      sh.vy -= 14.0 * dt;
+      sh.mesh.rotation.x += sh.rx * dt;
+      sh.mesh.rotation.y += sh.ry * dt;
+      sh.mesh.rotation.z += sh.rz * dt;
+      sh.life -= dt * 1.15;
+      if (sh.life <= 0) {
+        scene.remove(sh.mesh);
+        sh.mesh.geometry.dispose();
+        shards3D.splice(i, 1);
+      }
+    }
+
+    tvVelRotY *= 0.84;
+    tvVelRotX *= 0.84;
+    tvPunchZ += (0 - tvPunchZ) * 0.22;
+    screenShake *= 0.84;
+    flashAlpha *= 0.88;
+
+    const targetScale = isBoss ? 0.96 : 0.84;
+    tvGroup.scale.setScalar(targetScale);
+    standGroup.scale.setScalar(targetScale);
+    tvGroup.position.z = tvPunchZ;
+    tvGroup.rotation.y += (tvVelRotY - tvGroup.rotation.y) * 0.25;
+    tvGroup.rotation.x += (tvVelRotX - tvGroup.rotation.x) * 0.25;
+
+    if (damageRatio > 0.5 && clearShowcaseTimer <= 0) {
+      tvGroup.rotation.z = Math.sin(t * 45) * (damageRatio - 0.5) * 0.05;
+    } else {
+      tvGroup.rotation.z *= 0.8;
+    }
+
+    if (isBoss && currentTarget && currentTarget.id === 'boss3') {
+      bodyMesh.material = goldMat;
+    } else if (isBoss && currentTarget && currentTarget.id === 'boss2') {
+      bodyMesh.material = curseMat;
+    } else {
+      bodyMesh.material = woodMat;
+    }
+
+    leftRod.rotation.z = 0.58 + Math.sin(t * 22) * tvVelRotY * 0.35;
+    rightRod.rotation.z = -0.58 + Math.sin(t * 22) * tvVelRotY * 0.35;
+    vhfKnob.rotation.y = dialAngle;
+    uhfKnob.rotation.y = -dialAngle * 0.7;
+
+    updateScreenDistortion(damageRatio, t);
+    updateScreenCanvas(t);
+
+    if (handAnim.active) {
+      handAnim.timer -= dt * 3.6;
+      if (handAnim.timer <= 0) handAnim.active = false;
+    }
+
+    drawBackground(t);
+    renderer.render(scene, camera);
+
+    fxCtx.clearRect(0, 0, W, H);
+    fxCtx.save();
+    if (screenShake > 0.5) {
+      fxCtx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
+    }
+
+    for (let i = smokeParticles.length - 1; i >= 0; i--) {
+      const s = smokeParticles[i];
+      s.x += s.vx;
+      s.y += s.vy;
+      s.r += 0.35;
+      s.life -= dt * 0.9;
+      if (s.life <= 0) {
+        smokeParticles.splice(i, 1);
+        continue;
+      }
+      fxCtx.save();
+      fxCtx.globalAlpha = s.life * 0.45;
+      fxCtx.fillStyle = damageRatio > 0.75 ? '#546e7a' : '#eceff1';
+      fxCtx.beginPath();
+      fxCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      fxCtx.fill();
+      fxCtx.restore();
+    }
+
+    drawSmackHand();
+
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const sp = sparks[i];
+      sp.x += sp.vx;
+      sp.y += sp.vy;
+      sp.vy += 0.45;
+      sp.life -= dt * 1.9;
+      if (sp.life <= 0) {
+        sparks.splice(i, 1);
+        continue;
+      }
+      fxCtx.save();
+      fxCtx.globalAlpha = sp.life;
+      fxCtx.strokeStyle = sp.color;
+      fxCtx.lineWidth = 3;
+      fxCtx.lineCap = 'round';
+      const ang = Math.atan2(sp.vy, sp.vx);
+      fxCtx.beginPath();
+      fxCtx.moveTo(sp.x, sp.y);
+      fxCtx.lineTo(sp.x - Math.cos(ang) * sp.len, sp.y - Math.sin(ang) * sp.len);
+      fxCtx.stroke();
+      fxCtx.restore();
+    }
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.35;
+      p.life -= dt * 1.8;
+      if (p.life <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+      fxCtx.save();
+      fxCtx.globalAlpha = p.life;
+      fxCtx.fillStyle = p.color;
+      fxCtx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+      fxCtx.restore();
+    }
+
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+      const ft = floatingTexts[i];
+      ft.y += ft.vy;
+      ft.life -= dt * 1.35;
+      if (ft.life <= 0) {
+        floatingTexts.splice(i, 1);
+        continue;
+      }
+      fxCtx.save();
+      fxCtx.globalAlpha = Math.min(1, ft.life * 1.4);
+      fxCtx.font = `900 ${ft.size}px sans-serif`;
+      fxCtx.textAlign = 'center';
+      fxCtx.strokeStyle = '#000';
+      fxCtx.lineWidth = 4;
+      fxCtx.strokeText(ft.text, ft.x, ft.y);
+      fxCtx.fillStyle = ft.color;
+      fxCtx.fillText(ft.text, ft.x, ft.y);
+      fxCtx.restore();
+    }
+
+    drawHUD();
+
+    if (flashAlpha > 0.01) {
+      fxCtx.fillStyle = flashColor;
+      fxCtx.globalAlpha = flashAlpha;
+      fxCtx.fillRect(0, 0, W, H);
+    }
+
+    fxCtx.restore();
+    requestAnimationFrame(loop);
+  }
+
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
