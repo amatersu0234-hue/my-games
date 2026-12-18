@@ -1,0 +1,1675 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>ただ、雨の窓を見つめるだけ</title>
+<style>
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: #050608;
+    color: #e2e6ed;
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+    overflow: hidden;
+    touch-action: none;
+  }
+  #app {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+  canvas#gameCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    transform-origin: center center;
+  }
+
+  /* 兆候：かすかな振動 */
+  .sign-tremor {
+    animation: signTremor 0.65s ease-in-out infinite;
+  }
+  @keyframes signTremor {
+    0%, 100% { transform: translate(0, 0); }
+    25% { transform: translate(-1.5px, 1px); }
+    50% { transform: translate(1.5px, -1px); }
+    75% { transform: translate(-1px, -1.5px); }
+  }
+
+  /* 画面揺れ・ブレ演出 */
+  .shake-mild { animation: shakeMild 0.35s linear; }
+  .shake-door { animation: shakeDoor 0.55s linear; }
+  .shake-heavy { animation: shakeHeavy 1.25s cubic-bezier(0.2, 0.9, 0.3, 1); }
+  @keyframes shakeMild {
+    0% { transform: translate(0, 0); }
+    25% { transform: translate(-4px, 3px); }
+    50% { transform: translate(4px, -3px); }
+    75% { transform: translate(-3px, -2px); }
+    100% { transform: translate(0, 0); }
+  }
+  @keyframes shakeDoor {
+    0% { transform: translate(0, 0); }
+    15% { transform: translate(-10px, 6px); }
+    30% { transform: translate(11px, -7px); }
+    45% { transform: translate(-9px, 5px); }
+    65% { transform: translate(7px, -4px); }
+    85% { transform: translate(-4px, 2px); }
+    100% { transform: translate(0, 0); }
+  }
+  @keyframes shakeHeavy {
+    0% { transform: translate(0, 0) scale(1.08); filter: brightness(2.2) contrast(1.7); }
+    6% { transform: translate(-22px, 18px) scale(1.14); filter: brightness(1.7) contrast(1.9) blur(1.2px); }
+    13% { transform: translate(24px, -20px) scale(1.12); filter: saturate(2.1) contrast(1.8); }
+    21% { transform: translate(-26px, -18px) scale(1.18); filter: blur(1.8px) contrast(2.0); }
+    29% { transform: translate(24px, 20px) scale(1.14); filter: saturate(1.8); }
+    38% { transform: translate(-20px, 14px) scale(1.11); filter: blur(1px); }
+    48% { transform: translate(18px, -12px) scale(1.09); }
+    60% { transform: translate(-12px, 9px) scale(1.06); }
+    74% { transform: translate(8px, -6px) scale(1.03); }
+    88% { transform: translate(-4px, 3px) scale(1.01); }
+    100% { transform: translate(0, 0) scale(1); filter: none; }
+  }
+
+  .screen {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 20;
+    transition: opacity 0.4s ease;
+  }
+  .hidden {
+    opacity: 0;
+    pointer-events: none !important;
+  }
+
+  /* タイトル画面：雨窓背景＋暗幕＋雨粒がうっすら見える */
+  #titleScreen {
+    background: radial-gradient(circle at 50% 42%, rgba(8, 11, 18, 0.56), rgba(2, 3, 6, 0.88));
+    padding: 24px;
+    text-align: center;
+  }
+  .title-sub {
+    font-size: 12px;
+    letter-spacing: 0.25em;
+    color: #b4becc;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
+    margin-bottom: 12px;
+  }
+  .title-main {
+    font-size: clamp(24px, 6.5vw, 38px);
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    line-height: 1.5;
+    color: #f4f7fb;
+    text-shadow: 0 0 18px rgba(170, 200, 235, 0.35), 0 4px 16px rgba(0, 0, 0, 0.98);
+    margin-bottom: 28px;
+  }
+  .btn-group {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    width: 100%;
+    max-width: 260px;
+  }
+  .btn {
+    padding: 12px 18px;
+    font-family: inherit;
+    font-size: 14px;
+    letter-spacing: 0.12em;
+    color: #edf1f6;
+    background: rgba(12, 16, 24, 0.82);
+    border: 1px solid rgba(195, 210, 230, 0.28);
+    border-radius: 6px;
+    cursor: pointer;
+    box-shadow: 0 5px 18px rgba(0, 0, 0, 0.72);
+    backdrop-filter: blur(2px);
+  }
+  .btn:active { transform: scale(0.98); background: rgba(35, 42, 55, 0.95); }
+  .btn-primary {
+    border-color: rgba(225, 95, 95, 0.52);
+    background: rgba(36, 14, 18, 0.88);
+  }
+  .title-note {
+    margin-top: 22px;
+    font-size: 11px;
+    line-height: 1.7;
+    color: #a6b1c0;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
+    max-width: 290px;
+  }
+
+  /* HUD */
+  #hud {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 10;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 12px;
+    pointer-events: none;
+    background: linear-gradient(to bottom, rgba(3, 4, 6, 0.85), transparent);
+  }
+  .hud-pill {
+    pointer-events: auto;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: rgba(10, 13, 20, 0.84);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #dce2ec;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+  }
+  .hud-right { display: flex; gap: 6px; }
+  .status-pill { color: #c7d2e2; border-color: rgba(180, 200, 230, 0.25); }
+  .status-pill.sign { color: #ffb58a; border-color: rgba(255, 160, 100, 0.5); }
+  .status-pill.active { color: #ff7777; border-color: rgba(255, 90, 90, 0.5); }
+  .status-pill.dontlook { color: #ff4747; border-color: rgba(255, 45, 45, 0.75); }
+  .status-pill.afterglow { color: #c2b0ff; border-color: rgba(170, 140, 255, 0.45); }
+
+  #zoomIndicator {
+    position: absolute;
+    top: 52px;
+    left: 12px;
+    z-index: 10;
+    font-size: 11px;
+    padding: 4px 9px;
+    border-radius: 4px;
+    background: rgba(8, 10, 15, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #a4b2c5;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+  #zoomIndicator.visible { opacity: 1; }
+
+  #toast {
+    position: absolute;
+    bottom: 72px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 12;
+    max-width: 88%;
+    padding: 9px 16px;
+    border-radius: 8px;
+    background: rgba(8, 10, 15, 0.92);
+    border: 1px solid rgba(220, 230, 245, 0.24);
+    font-size: 13px;
+    text-align: center;
+    color: #f2f5f9;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+  #toast.show { opacity: 1; }
+  #toast.warn {
+    border-color: rgba(220, 45, 45, 0.7);
+    color: #ff9c9c;
+  }
+
+  #bottomGuide {
+    position: absolute;
+    bottom: 12px;
+    left: 0;
+    right: 0;
+    z-index: 10;
+    text-align: center;
+    font-size: 10px;
+    color: rgba(205, 215, 230, 0.65);
+    pointer-events: none;
+    text-shadow: 0 1px 4px #000;
+  }
+
+  #eyeClosedOverlay {
+    position: absolute;
+    inset: 0;
+    z-index: 15;
+    background: #020304;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+  #eyeClosedOverlay.active { opacity: 1; }
+  .eye-text { font-size: 13px; letter-spacing: 0.2em; color: rgba(180, 190, 205, 0.7); }
+
+  /* 観察メモ（図鑑）モーダル */
+  .modal {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: rgba(5, 7, 11, 0.97);
+    display: flex;
+    flex-direction: column;
+    padding: 14px;
+    font-family: sans-serif;
+  }
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  }
+  .modal-title { font-size: 15px; font-weight: 700; letter-spacing: 0.08em; }
+  .modal-body {
+    flex: 1;
+    overflow-y: auto;
+    margin-top: 10px;
+    padding-bottom: 24px;
+    touch-action: pan-y;
+  }
+  .small-btn {
+    padding: 5px 10px;
+    font-size: 11px;
+    border-radius: 5px;
+    border: 1px solid rgba(255,255,255,0.2);
+    background: #262e3f;
+    color: #fff;
+    cursor: pointer;
+  }
+
+  /* 少しずつおかしくなるメモ（図鑑） */
+  .zukan-list { display: grid; grid-template-columns: 1fr; gap: 9px; }
+  .zukan-card {
+    padding: 11px 14px;
+    border-radius: 7px;
+    background: rgba(15, 19, 27, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
+    transition: transform 0.2s ease;
+  }
+  .zukan-card.locked { opacity: 0.5; background: rgba(9, 11, 16, 0.75); }
+  .zukan-card.corrupt-mid {
+    border-color: rgba(190, 50, 50, 0.35);
+    background: rgba(24, 14, 16, 0.92);
+  }
+  .zukan-card.corrupt-high {
+    border-color: rgba(220, 35, 35, 0.6);
+    background: rgba(30, 10, 12, 0.95);
+    box-shadow: inset 0 0 18px rgba(180, 10, 15, 0.25);
+  }
+  .zukan-card-top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: #909ba9;
+    margin-bottom: 4px;
+  }
+  .zukan-name { font-size: 14px; font-weight: 700; color: #f1f4f8; margin-bottom: 3px; }
+  .zukan-desc { font-size: 11px; line-height: 1.6; color: #b2bccb; }
+  .red-text {
+    color: #d94343 !important;
+    text-shadow: 0 0 6px rgba(210, 25, 25, 0.45);
+  }
+  .jitter-text {
+    display: inline-block;
+    letter-spacing: 0.08em;
+    animation: textJitter 2.4s infinite ease-in-out;
+  }
+  @keyframes textJitter {
+    0%, 100% { transform: translate(0, 0); }
+    20% { transform: translate(-0.8px, 0.4px); }
+    45% { transform: translate(0.7px, -0.5px); }
+    70% { transform: translate(-0.4px, -0.6px); }
+    85% { transform: translate(0.5px, 0.3px); }
+  }
+  .memo-header-note {
+    font-size: 11px;
+    line-height: 1.6;
+    margin-bottom: 12px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: rgba(20, 12, 14, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #b7c2d0;
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
+  }
+
+  #completeBanner {
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    background: rgba(3, 4, 7, 0.94);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 24px;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- HUD（画像スロットボタン削除済み） -->
+  <div id="hud" class="hidden">
+    <div class="hud-pill" id="zukanCountPill">記録 0 / 30</div>
+    <div class="hud-right">
+      <div class="hud-pill status-pill" id="phaseStatus">普通雨窓</div>
+      <div class="hud-pill" id="soundToggleBtn">🔊 音ON</div>
+      <div class="hud-pill" id="openZukanBtn">📖 メモ</div>
+    </div>
+  </div>
+
+  <div id="zoomIndicator">ズーム: 1.0x</div>
+  <div id="toast"></div>
+  <div id="bottomGuide">タップ：異変を記録 ／ 長押し：目を閉じる（やり過ごす） ／ ピンチ・ホイール：ズーム</div>
+
+  <div id="eyeClosedOverlay">
+    <div class="eye-text">……目を閉じている……</div>
+  </div>
+
+  <!-- タイトル画面（画像スロットボタン削除済み・雨窓背景＋暗幕＋雨粒） -->
+  <div id="titleScreen" class="screen">
+    <div class="title-sub">いわくつきアパート・雨夜の観察</div>
+    <div class="title-main">ただ、雨の窓を<br>見つめるだけ</div>
+    <div class="btn-group">
+      <button class="btn btn-primary" id="startBtn">窓を見つめる</button>
+      <button class="btn" id="titleZukanBtn">観察メモ（0 / 30）</button>
+    </div>
+    <div class="title-note">
+      ※ 音ON推奨・びっくり演出があります。<br>
+      画面右上のボタンからいつでも音の切り替えができます。
+    </div>
+  </div>
+
+  <!-- 図鑑（観察メモ）モーダル -->
+  <div id="zukanModal" class="modal hidden">
+    <div class="modal-header">
+      <div class="modal-title" id="zukanModalTitle">観察メモ（0 / 30）</div>
+      <button class="small-btn" id="closeZukanBtn">閉じる</button>
+    </div>
+    <div class="modal-body">
+      <div id="memoHeaderNote" class="memo-header-note"></div>
+      <div class="zukan-list" id="zukanList"></div>
+    </div>
+  </div>
+
+  <!-- コンプリート画面 -->
+  <div id="completeBanner" class="hidden">
+    <div style="font-size:11px; letter-spacing:0.25em; color:#f2a7a7; margin-bottom:10px;">ALL 30 ANOMALIES RECORDED</div>
+    <div style="font-size:22px; font-weight:700; letter-spacing:0.12em; margin-bottom:14px;">観察終了</div>
+    <div style="font-size:12px; line-height:1.8; color:#cbd3e0; max-width:300px; margin-bottom:24px;">
+      三十の記録をすべて残した。<br>
+      <span class="red-text">……でも、こっちを見ているのは、もう窓の外だけじゃない。</span>
+    </div>
+    <div class="btn-group">
+      <button class="btn btn-primary" id="completeContinueBtn">そのまま見つめ続ける</button>
+      <button class="btn" id="completeResetBtn">最初からやり直す</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  // ==============================
+  // GitHub Pages用 画像ファイル名マッピング
+  // ==============================
+  const IMAGE_FILES = {
+    bg_base: "1797484390006.jpg",
+    anom1: "1797480101669.jpg",
+    anom2: "1797480114742.jpg",
+    anom3: "1797480127512.jpg",
+    anom4: "1797480141165.jpg",
+    anom5: "1797480155275.jpg",
+    anom6: "1797480318670.jpg",
+    anom7: "1797480329853.jpg",
+    anom8: "1797480351260.jpg",
+    anom9: "1797480362008.jpg",
+    anom10: "1797480389492.jpg",
+    anom11: "1797481573365.jpg",
+    anom12: "1797481585014.jpg",
+    anom13: "1797481595840.jpg",
+    anom14: "1797481611315.jpg",
+    anom15: "1797481621086.jpg",
+    anom16: "1797481737214.jpg",
+    anom17: "1797481750289.jpg",
+    anom18: "1797481761331.jpg",
+    anom19: "1797481772748.jpg",
+    anom20: "1797481783612.jpg",
+    anom21: "1797482289838.jpg",
+    anom22: "1797482300019.jpg",
+    anom23: "1797482314164.jpg",
+    anom24: "1797482331551.jpg",
+    anom25: "1797482342737.jpg",
+    anom26: "1797483590413.jpg",
+    anom27: "1797483604424.jpg",
+    anom28: "1797483623594.jpg",
+    anom29: "1797483642895.jpg",
+    anom30: "1797483665987.jpg",
+    blackout_face: "1797544891817.jpg",
+    ceiling_hands: "1797552410947.jpg",
+    edge_hands: "1797552423025.jpg"
+  };
+
+  const images = {};
+  Object.keys(IMAGE_FILES).forEach(key => {
+    const img = new Image();
+    img.src = `./${IMAGE_FILES[key]}`;
+    images[key] = img;
+  });
+
+  const ANOMALIES = [
+    { id: 1, cat: "向かいのアパート", quality: "distant", name: "点滅する203号室", desc: "誰もいないはずの部屋で、蛍光灯が不規則にチカチカと明滅している。", corruptDesc: "だれもいないはずなのに、ずっとこっちのへやに合図してる。", xRatio: 0.26, yRatio: 0.30, radius: 55 },
+    { id: 2, cat: "錆びたベランダ", quality: "distant", name: "逆さの洗濯物", desc: "雨に濡れたシャツが、重力に逆らって上向きに垂れ下がっている。", corruptDesc: "さかさのまま、ずっとゆれてる。きもちわるい。", xRatio: 0.34, yRatio: 0.36, radius: 50 },
+    { id: 3, cat: "向かいのアパート", quality: "distant", name: "白い手形", desc: "向かいの窓ガラスの内側に、濡れた白い手形がべったりと残っている。", corruptDesc: "そのてがた、いつのまにか こっちのまどに うつってた。", xRatio: 0.22, yRatio: 0.35, radius: 52 },
+    { id: 4, cat: "向かいのアパート", quality: "close", dontLook: true, name: "首を傾げた人影", desc: "カーテンの隙間から、ありえない角度で首を折った人影がこちらを覗いている。", corruptDesc: "みちゃだめ。めをあわせたら、こっちにくる。", xRatio: 0.27, yRatio: 0.25, radius: 55 },
+    { id: 5, cat: "錆びたベランダ", quality: "distant", name: "錆びた手すりの液体", desc: "腐食したベランダの手すりから、黒く粘つく滴が絶えず落ちている。", corruptDesc: "あめじゃない。くろくて、あたたかそう。", xRatio: 0.24, yRatio: 0.42, radius: 52 },
+    { id: 6, cat: "錆びたベランダ", quality: "distant", name: "ベランダの正座", desc: "暗いベランダの隅で、誰かが雨に打たれながらじっと正座している。", corruptDesc: "なにをまっているの。わたしをまっているの。", xRatio: 0.36, yRatio: 0.40, radius: 52 },
+    { id: 7, cat: "向かいのアパート", quality: "distant", name: "増えた部屋", desc: "低層アパートのはずなのに、上階に存在しない窓が浮かび上がっている。", corruptDesc: "かずがあわない。わたしのへやも ふえてる。", xRatio: 0.26, yRatio: 0.16, radius: 60 },
+
+    { id: 8, cat: "街灯", quality: "distant", name: "赤い街灯", desc: "いつもは青白い街灯の光が、血のように真っ赤に染まっている。", corruptDesc: "あかい。ぜんぶあかくなって、にげられない。", xRatio: 0.65, yRatio: 0.44, radius: 65 },
+    { id: 9, cat: "駐車場", quality: "distant", name: "止まらないウインカー", desc: "人影のない駐車スペースで、軽自動車のウインカーが延々とカチカチ鳴っている。", corruptDesc: "かちかちかちかち、あたまのなかで ずっと なる。", xRatio: 0.68, yRatio: 0.57, radius: 55 },
+    { id: 10, cat: "駐車場", quality: "distant", name: "こっちを向く車", desc: "停まっていた車の向きが変わり、ヘッドライトがこちらの窓を照らしている。", corruptDesc: "みつけた、っておおきなひかりで わらってる。", xRatio: 0.68, yRatio: 0.57, radius: 58 },
+    { id: 11, cat: "電柱", quality: "distant", name: "電柱の貼り紙", desc: "濡れた電柱に「みてるよ」と書かれた白い紙が貼り付けられている。", corruptDesc: "みてるよ　みてるよ　ずっと　うしろから。", xRatio: 0.63, yRatio: 0.53, radius: 48 },
+    { id: 12, cat: "道路", quality: "close", dontLook: true, name: "傘をささない女", desc: "雨のアスファルトの真ん中に立ち、傘もささずずっとこちらを見上げる女。", corruptDesc: "めにいれちゃだめ。じっとみると ちかづいてくる。", xRatio: 0.64, yRatio: 0.60, radius: 55 },
+    { id: 13, cat: "電柱・電線", quality: "distant", name: "電線に並ぶカラス", desc: "雨の中、異常な数のカラスが電線にぎっしりと並び、一斉にこちらを向いている。", corruptDesc: "ぜんぶ、おなじめにみえる。わらってる。", xRatio: 0.72, yRatio: 0.25, radius: 65 },
+    { id: 14, cat: "街灯", quality: "distant", name: "消えた街灯", desc: "街灯の光がふっと消え、その暗い足元に背の高い何かが立っている。", corruptDesc: "くらくてみえないけど、あそこにはもういない。", xRatio: 0.65, yRatio: 0.45, radius: 55 },
+
+    { id: 15, cat: "畑", quality: "distant", name: "動く案山子", desc: "畑の奥にあったはずの案山子が、花壇のすぐそばまで移動している。", corruptDesc: "つぎは どこに たってるんだろう。", xRatio: 0.25, yRatio: 0.66, radius: 58 },
+    { id: 16, cat: "花壇", quality: "distant", name: "真っ赤な花壇", desc: "さっきまで緑と土だけだった花壇に、不気味な赤い花が咲き揃っている。", corruptDesc: "あかい。ずっとこっちをむいて さいてる。", xRatio: 0.28, yRatio: 0.65, radius: 65 },
+    { id: 17, cat: "畑", quality: "distant", name: "盛り上がる土", desc: "雨に濡れた畑の土が、下から何かが押し上げるようにボコッと盛り上がっている。", corruptDesc: "でてくる　でてくる　もうすぐでてくる。", xRatio: 0.26, yRatio: 0.67, radius: 60 },
+    { id: 18, cat: "ゴミ箱", quality: "distant", name: "ゴミ袋の中の顔", desc: "ゴミ箱の脇に置かれた黒い袋の表面に、人の顔のような凹凸が浮かぶ。", corruptDesc: "くるしそうじゃない。むしろ わらってる。", xRatio: 0.81, yRatio: 0.73, radius: 52 },
+    { id: 19, cat: "ゴミ箱", quality: "distant", name: "開いたゴミ箱のフタ", desc: "誰もいないのにゴミ箱のフタが開き、中から細い腕が伸びている。", corruptDesc: "だれか、てをのばして あけてほしがってる。", xRatio: 0.84, yRatio: 0.70, radius: 55 },
+    { id: 20, cat: "花壇", quality: "distant", name: "這う影", desc: "花壇の縁に沿って、人間とは違う細長い影がぬるりと這い回っている。", corruptDesc: "かべをのぼって、まどまできた。", xRatio: 0.28, yRatio: 0.68, radius: 58 },
+
+    { id: 21, cat: "不条理", quality: "distant", name: "赤い雨", desc: "空から降る雨粒が、いつの間にか赤く染まって降り注いでいる。", corruptDesc: "あめのおとに まざって、だれか わらってる。", xRatio: 0.55, yRatio: 0.35, radius: 95, global: true },
+    { id: 22, cat: "不条理", quality: "distant", name: "逆昇する雨", desc: "雨粒が地面や窓から空に向かって、下から上へと昇り始めている。", corruptDesc: "おちてるんじゃない。すいこまれてる。", xRatio: 0.55, yRatio: 0.45, radius: 95, global: true },
+    { id: 23, cat: "不条理", quality: "distant", name: "止まった時間", desc: "雨粒が宙にピタッと静止し、世界の音が一瞬だけ消え失せた。", corruptDesc: "おとがきえた。わたしのいきだけがきこえる。", xRatio: 0.55, yRatio: 0.40, radius: 95, global: true },
+    { id: 24, cat: "不条理", quality: "distant", name: "増えすぎる月", desc: "雨雲の切れ間に、ありえない数の月が並んで浮かんでいる。", corruptDesc: "みんなこっちをみてる。めだまみたいに。", xRatio: 0.78, yRatio: 0.22, radius: 68 },
+    { id: 25, cat: "不条理", quality: "distant", name: "二重の電線", desc: "視界の焦点がぐにゃりとズレて、電線や建物が二重に重なって見える。", corruptDesc: "おかしいのは そとじゃない。わたしかもしれない。", xRatio: 0.66, yRatio: 0.32, radius: 85, global: true },
+
+    { id: 26, cat: "窓ガラス", quality: "close", name: "結露の落書き", desc: "結露を拭った跡から、内側からなぞられたような「あけて」の文字が浮かぶ。", corruptDesc: "あけて　あけて　あけて　あけて", xRatio: 0.50, yRatio: 0.45, radius: 75, global: true },
+    { id: 27, cat: "窓ガラス", quality: "close", name: "窓ガラスの叩き跡", desc: "窓の外側から濡れた手のひらが押し付けられ、鈍い音が響いた。", corruptDesc: "どあも まども、どっちも たたかれてる。", xRatio: 0.34, yRatio: 0.47, radius: 68 },
+    { id: 28, cat: "室内反射", quality: "close", dontLook: true, name: "背後の反射", desc: "窓ガラスに映り込む室内の奥、自分のすぐ後ろに誰かが立っている。", corruptDesc: "ふりむくな。めをとじろ。すぐうしろに いる。", xRatio: 0.68, yRatio: 0.56, radius: 68 },
+    { id: 29, cat: "超レア怪異", quality: "close", name: "窓越しの覗き込み", desc: "暗闇の奥から突如として顔が迫り、ガラス一枚隔てて見つめられた。", corruptDesc: "もう、がらすいちまいしか へだててない。", xRatio: 0.45, yRatio: 0.68, radius: 90, rare: true, js: true },
+    { id: 30, cat: "放置の末路", quality: "close", name: "無言のノック", desc: "異変を放置し続けたことで、窓の向こうの何かが限界に達して迫ってきた。", corruptDesc: "みつけたのに、にげられなかった。", xRatio: 0.45, yRatio: 0.55, radius: 90, penalty: true, js: true }
+  ];
+
+  // ==============================
+  // Web Audio API リアル音響
+  // ==============================
+  class SoundEngine {
+    constructor() {
+      this.ctx = null;
+      this.enabled = true;
+      this.started = false;
+      this.rainGain = null;
+      this.rainFilter = null;
+      this.roomHumGain = null;
+      this.noiseBuffer = null;
+      this.laughDuckUntil = 0;
+    }
+    init() {
+      if (this.started) {
+        if (this.ctx && this.ctx.state === "suspended") this.ctx.resume();
+        return;
+      }
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      this.ctx = new AudioCtx();
+      this.started = true;
+
+      const bufferSize = this.ctx.sampleRate * 3;
+      this.noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+      const output = this.noiseBuffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) output[i] = Math.random() * 2 - 1;
+
+      const whiteNoise = this.ctx.createBufferSource();
+      whiteNoise.buffer = this.noiseBuffer;
+      whiteNoise.loop = true;
+
+      this.rainFilter = this.ctx.createBiquadFilter();
+      this.rainFilter.type = "bandpass";
+      this.rainFilter.frequency.value = 1150;
+      this.rainFilter.Q.value = 0.65;
+
+      this.rainGain = this.ctx.createGain();
+      this.rainGain.gain.value = this.enabled ? 0.16 : 0;
+
+      whiteNoise.connect(this.rainFilter);
+      this.rainFilter.connect(this.rainGain);
+      this.rainGain.connect(this.ctx.destination);
+      whiteNoise.start();
+
+      const humOsc = this.ctx.createOscillator();
+      humOsc.type = "sine";
+      humOsc.frequency.value = 42;
+      const humFilter = this.ctx.createBiquadFilter();
+      humFilter.type = "lowpass";
+      humFilter.frequency.value = 85;
+      this.roomHumGain = this.ctx.createGain();
+      this.roomHumGain.gain.value = this.enabled ? 0.045 : 0;
+      humOsc.connect(humFilter);
+      humFilter.connect(this.roomHumGain);
+      this.roomHumGain.connect(this.ctx.destination);
+      humOsc.start();
+    }
+    setEnabled(val) {
+      this.enabled = val;
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      if (this.rainGain) this.rainGain.gain.setTargetAtTime(val ? 0.16 : 0, now, 0.08);
+      if (this.roomHumGain) this.roomHumGain.gain.setTargetAtTime(val ? 0.045 : 0, now, 0.08);
+    }
+    setRainIntensity(level, muted = false) {
+      if (!this.ctx || !this.rainGain || !this.rainFilter) return;
+      const now = this.ctx.currentTime;
+      if (!this.enabled || muted) {
+        this.rainGain.gain.setTargetAtTime(0, now, 0.03);
+        if (this.roomHumGain) this.roomHumGain.gain.setTargetAtTime(0, now, 0.03);
+        return;
+      }
+      const duckMult = now < this.laughDuckUntil ? 0.25 : 1.0;
+      const gainVal = (level === 2 ? 0.30 : level === 1 ? 0.22 : 0.16) * duckMult;
+      const freqVal = level === 2 ? 1600 : level === 1 ? 1380 : 1120;
+      this.rainGain.gain.setTargetAtTime(gainVal, now, 0.14);
+      this.rainFilter.frequency.setTargetAtTime(freqVal, now, 0.22);
+      if (this.roomHumGain) this.roomHumGain.gain.setTargetAtTime(0.045 * duckMult, now, 0.15);
+    }
+    playRecordSound(isClose) {
+      if (!this.enabled || !this.ctx || !this.noiseBuffer) return;
+      const now = this.ctx.currentTime;
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(isClose ? 950 : 1850, now);
+      filter.Q.value = isClose ? 0.9 : 1.4;
+
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(isClose ? 0.10 : 0.06, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + (isClose ? 0.28 : 0.09));
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.ctx.destination);
+      src.start(now);
+      src.stop(now + 0.3);
+
+      if (isClose) {
+        const osc = this.ctx.createOscillator();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(56, now);
+        osc.frequency.exponentialRampToValueAtTime(32, now + 0.95);
+        const oGain = this.ctx.createGain();
+        oGain.gain.setValueAtTime(0.18, now);
+        oGain.gain.exponentialRampToValueAtTime(0.001, now + 1.0);
+        osc.connect(oGain);
+        oGain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 1.05);
+      }
+    }
+    playCreakAndDread() {
+      if (!this.enabled || !this.ctx || !this.noiseBuffer) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(66, now);
+      osc.frequency.linearRampToValueAtTime(42, now + 0.55);
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(0.09, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.62);
+    }
+    playEerieLaugh() {
+      if (!this.enabled || !this.ctx || !this.noiseBuffer) return;
+      const now = this.ctx.currentTime;
+      this.laughDuckUntil = now + 1.55;
+
+      const bursts = [
+        { t: 0.0, f: 560, d: 0.19, v: 0.34 },
+        { t: 0.25, f: 680, d: 0.17, v: 0.38 },
+        { t: 0.48, f: 520, d: 0.20, v: 0.35 },
+        { t: 0.74, f: 640, d: 0.18, v: 0.40 },
+        { t: 0.98, f: 450, d: 0.26, v: 0.30 }
+      ];
+      bursts.forEach(b => {
+        const start = now + b.t;
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuffer;
+
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = "bandpass";
+        bp.frequency.setValueAtTime(b.f, start);
+        bp.frequency.exponentialRampToValueAtTime(b.f * 0.78, start + b.d);
+        bp.Q.value = 4.2;
+
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.001, start);
+        g.gain.linearRampToValueAtTime(b.v, start + 0.035);
+        g.gain.exponentialRampToValueAtTime(0.001, start + b.d);
+
+        src.connect(bp);
+        bp.connect(g);
+        g.connect(this.ctx.destination);
+        src.start(start);
+        src.stop(start + b.d + 0.04);
+
+        const hum = this.ctx.createOscillator();
+        hum.type = "triangle";
+        hum.frequency.setValueAtTime(b.f * 0.36, start);
+        hum.frequency.exponentialRampToValueAtTime(b.f * 0.29, start + b.d);
+        const hFilter = this.ctx.createBiquadFilter();
+        hFilter.type = "lowpass";
+        hFilter.frequency.value = 340;
+        const hg = this.ctx.createGain();
+        hg.gain.setValueAtTime(0.001, start);
+        hg.gain.linearRampToValueAtTime(0.075, start + 0.03);
+        hg.gain.exponentialRampToValueAtTime(0.001, start + b.d);
+        hum.connect(hFilter);
+        hFilter.connect(hg);
+        hg.connect(this.ctx.destination);
+        hum.start(start);
+        hum.stop(start + b.d + 0.04);
+      });
+    }
+    playHandsRustle() {
+      if (!this.enabled || !this.ctx || !this.noiseBuffer) return;
+      const now = this.ctx.currentTime;
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.setValueAtTime(420, now);
+      bp.frequency.linearRampToValueAtTime(980, now + 0.85);
+      bp.Q.value = 1.6;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.28, now + 0.15);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 1.0);
+      src.connect(bp);
+      bp.connect(g);
+      g.connect(this.ctx.destination);
+      src.start(now);
+      src.stop(now + 1.05);
+    }
+    playDoorBang() {
+      if (!this.enabled || !this.ctx || !this.noiseBuffer) return;
+      const times = [0, 0.22, 0.44];
+      times.forEach(offset => {
+        const t = this.ctx.currentTime + offset;
+        const osc = this.ctx.createOscillator();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(115, t);
+        osc.frequency.exponentialRampToValueAtTime(30, t + 0.14);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.68, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+        osc.connect(g);
+        g.connect(this.ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.2);
+
+        const nSrc = this.ctx.createBufferSource();
+        nSrc.buffer = this.noiseBuffer;
+        const lp = this.ctx.createBiquadFilter();
+        lp.type = "lowpass";
+        lp.frequency.setValueAtTime(360, t);
+        const ng = this.ctx.createGain();
+        ng.gain.setValueAtTime(0.45, t);
+        ng.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+        nSrc.connect(lp);
+        lp.connect(ng);
+        ng.connect(this.ctx.destination);
+        nSrc.start(t);
+        nSrc.stop(t + 0.16);
+      });
+    }
+    playBlackoutStatic() {
+      if (!this.enabled || !this.ctx || !this.noiseBuffer) return;
+      const now = this.ctx.currentTime;
+      const nSrc = this.ctx.createBufferSource();
+      nSrc.buffer = this.noiseBuffer;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.setValueAtTime(2200, now);
+      bp.Q.value = 1.5;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.28, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+      nSrc.connect(bp);
+      bp.connect(g);
+      g.connect(this.ctx.destination);
+      nSrc.start(now);
+      nSrc.stop(now + 0.88);
+    }
+    // 絶叫異形：金切りノイズ＋不協和音＋重低音＋砂嵐の余韻
+    playScreechJumpscare() {
+      if (!this.enabled || !this.ctx || !this.noiseBuffer) return;
+      const now = this.ctx.currentTime;
+      const start = now + 0.04; // 0.04秒の極短い無音でさらに刺さるように
+
+      // 1. 高音ノイズの鋭い吹鳴（シャーーーッ／キィィン）
+      const screech = this.ctx.createBufferSource();
+      screech.buffer = this.noiseBuffer;
+      const screechBp = this.ctx.createBiquadFilter();
+      screechBp.type = "bandpass";
+      screechBp.frequency.setValueAtTime(3400, start);
+      screechBp.frequency.exponentialRampToValueAtTime(2300, start + 1.05);
+      screechBp.Q.value = 5.5;
+      const screechGain = this.ctx.createGain();
+      screechGain.gain.setValueAtTime(0.001, start);
+      screechGain.gain.linearRampToValueAtTime(0.72, start + 0.03);
+      screechGain.gain.exponentialRampToValueAtTime(0.001, start + 1.15);
+      screech.connect(screechBp);
+      screechBp.connect(screechGain);
+      screechGain.connect(this.ctx.destination);
+      screech.start(start);
+      screech.stop(start + 1.2);
+
+      // 2. わずかにピッチが揺れる高い不協和音（悲鳴の震え）
+      const d1 = this.ctx.createOscillator();
+      const d2 = this.ctx.createOscillator();
+      d1.type = "sawtooth";
+      d2.type = "sine";
+      d1.frequency.setValueAtTime(2680, start);
+      d1.frequency.exponentialRampToValueAtTime(1620, start + 0.95);
+      d2.frequency.setValueAtTime(2795, start);
+      d2.frequency.exponentialRampToValueAtTime(1480, start + 0.95);
+      const dFilter = this.ctx.createBiquadFilter();
+      dFilter.type = "bandpass";
+      dFilter.frequency.value = 2600;
+      dFilter.Q.value = 2.8;
+      const dGain = this.ctx.createGain();
+      dGain.gain.setValueAtTime(0.001, start);
+      dGain.gain.linearRampToValueAtTime(0.16, start + 0.04);
+      dGain.gain.exponentialRampToValueAtTime(0.001, start + 0.98);
+      d1.connect(dFilter);
+      d2.connect(dFilter);
+      dFilter.connect(dGain);
+      dGain.connect(this.ctx.destination);
+      d1.start(start);
+      d2.start(start);
+      d1.stop(start + 1.02);
+      d2.stop(start + 1.02);
+
+      // 3. 腹の底にズシンと来る低い打撃音
+      const thud = this.ctx.createOscillator();
+      thud.type = "sine";
+      thud.frequency.setValueAtTime(118, start);
+      thud.frequency.exponentialRampToValueAtTime(24, start + 0.95);
+      const thudGain = this.ctx.createGain();
+      thudGain.gain.setValueAtTime(0.95, start);
+      thudGain.gain.exponentialRampToValueAtTime(0.001, start + 1.1);
+      thud.connect(thudGain);
+      thudGain.connect(this.ctx.destination);
+      thud.start(start);
+      thud.stop(start + 1.15);
+
+      // 4. 耳鳴りのように尾を引く砂嵐の余韻
+      const tail = this.ctx.createBufferSource();
+      tail.buffer = this.noiseBuffer;
+      const tailHp = this.ctx.createBiquadFilter();
+      tailHp.type = "highpass";
+      tailHp.frequency.value = 3200;
+      const tailGain = this.ctx.createGain();
+      tailGain.gain.setValueAtTime(0.001, start);
+      tailGain.gain.linearRampToValueAtTime(0.09, start + 0.15);
+      tailGain.gain.exponentialRampToValueAtTime(0.001, start + 1.75);
+      tail.connect(tailHp);
+      tailHp.connect(tailGain);
+      tailGain.connect(this.ctx.destination);
+      tail.start(start);
+      tail.stop(start + 1.8);
+    }
+  }
+
+  const STORAGE_KEY = "tada_ame_mado_zukan_v1";
+  const sound = new SoundEngine();
+
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d");
+  const appEl = document.getElementById("app");
+  const titleScreen = document.getElementById("titleScreen");
+  const hudEl = document.getElementById("hud");
+  const zukanCountPill = document.getElementById("zukanCountPill");
+  const titleZukanBtn = document.getElementById("titleZukanBtn");
+  const zukanModalTitle = document.getElementById("zukanModalTitle");
+  const memoHeaderNote = document.getElementById("memoHeaderNote");
+  const phaseStatusEl = document.getElementById("phaseStatus");
+  const soundToggleBtn = document.getElementById("soundToggleBtn");
+  const openZukanBtn = document.getElementById("openZukanBtn");
+  const closeZukanBtn = document.getElementById("closeZukanBtn");
+  const zukanModal = document.getElementById("zukanModal");
+  const zukanList = document.getElementById("zukanList");
+  const toastEl = document.getElementById("toast");
+  const zoomIndicator = document.getElementById("zoomIndicator");
+  const eyeClosedOverlay = document.getElementById("eyeClosedOverlay");
+  const completeBanner = document.getElementById("completeBanner");
+
+  let unlockedIds = new Set();
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    if (Array.isArray(saved)) saved.forEach(id => unlockedIds.add(id));
+  } catch (e) {}
+
+  function saveZukan() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify([...unlockedIds])); } catch (e) {}
+    updateZukanUI();
+  }
+  function updateZukanUI() {
+    const n = unlockedIds.size;
+    zukanCountPill.textContent = `記録 ${n} / 30`;
+    titleZukanBtn.textContent = `観察メモ（${n} / 30）`;
+    zukanModalTitle.textContent = `観察メモ（${n} / 30）`;
+  }
+
+  let width = 0, height = 0, dpr = 1;
+  let playing = false;
+  let eyesClosed = false;
+  let eyesClosedDuration = 0;
+
+  let isJumpscaring = false;
+  let jsMode = "normal";
+  let jsTimer = 0;
+  let jsDuration = 2.05;
+  let jsImpactPlayed = false;
+
+  let ceilingTimer = 0;
+  let ceilingCooldown = 28;
+  let edgeHandsTimer = 0;
+  let edgeHandsCooldown = 16;
+
+  let completeShown = false;
+  let phase = "rain_normal";
+  let phaseTimer = 5.5;
+  let currentAnomaly = null;
+  let afterglowAnomaly = null;
+  let stareTimer = 0;
+  let doorCooldown = 14;
+  let laughCooldown = 15;
+
+  let zoomLevel = 1.0, zoomOffsetX = 0, zoomOffsetY = 0;
+  const MIN_ZOOM = 1.0, MAX_ZOOM = 3.5;
+
+  const raindrops = [];
+  let toastTimeout = null;
+
+  function getWindowGlassRects() {
+    return {
+      leftGlass: { x: width * 0.145, y: height * 0.215, w: width * 0.345, h: height * 0.565 },
+      rightGlass: { x: width * 0.515, y: height * 0.215, w: width * 0.435, h: height * 0.565 }
+    };
+  }
+
+  function clipToWindowGlassOnly(targetCtx) {
+    const { leftGlass, rightGlass } = getWindowGlassRects();
+    targetCtx.beginPath();
+    targetCtx.rect(leftGlass.x, leftGlass.y, leftGlass.w, leftGlass.h);
+    targetCtx.rect(rightGlass.x, rightGlass.y, rightGlass.w, rightGlass.h);
+    targetCtx.clip();
+  }
+
+  function isPointInGlass(px, py) {
+    const { leftGlass, rightGlass } = getWindowGlassRects();
+    const inL = px >= leftGlass.x && px <= leftGlass.x + leftGlass.w && py >= leftGlass.y && py <= leftGlass.y + leftGlass.h;
+    const inR = px >= rightGlass.x && px <= rightGlass.x + rightGlass.w && py >= rightGlass.y && py <= rightGlass.y + rightGlass.h;
+    return inL || inR;
+  }
+
+  function setPhase(nextPhase, duration) {
+    phase = nextPhase;
+    phaseTimer = duration;
+    appEl.classList.remove("sign-tremor");
+    phaseStatusEl.classList.remove("sign", "active", "afterglow", "dontlook");
+
+    if (phase === "rain_normal") {
+      phaseStatusEl.textContent = "普通雨窓";
+    } else if (phase === "sign") {
+      phaseStatusEl.textContent = "異変の兆候…";
+      phaseStatusEl.classList.add("sign");
+      appEl.classList.add("sign-tremor");
+      if (navigator.vibrate) try { navigator.vibrate([45, 70, 45]); } catch (e) {}
+    } else if (phase === "anomaly") {
+      if (currentAnomaly && currentAnomaly.anomaly.dontLook) {
+        phaseStatusEl.textContent = "見ちゃだめ…";
+        phaseStatusEl.classList.add("dontlook");
+      } else {
+        phaseStatusEl.textContent = "異変発生中";
+        phaseStatusEl.classList.add("active");
+      }
+    } else if (phase === "afterglow") {
+      phaseStatusEl.textContent = "……気配が残る";
+      phaseStatusEl.classList.add("afterglow");
+    } else if (phase === "blackout") {
+      phaseStatusEl.textContent = "停電";
+    } else if (phase === "silence_gap") {
+      phaseStatusEl.textContent = "……";
+    }
+  }
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = appEl.clientWidth;
+    height = appEl.clientHeight;
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    if (raindrops.length === 0) {
+      for (let i = 0; i < 110; i++) {
+        raindrops.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          len: 12 + Math.random() * 18,
+          speed: 7 + Math.random() * 8
+        });
+      }
+    }
+    if (currentAnomaly) {
+      currentAnomaly.x = width * currentAnomaly.anomaly.xRatio;
+      currentAnomaly.y = height * currentAnomaly.anomaly.yRatio;
+    }
+    clampPan();
+  }
+
+  function showToast(msg, duration = 2200, isWarn = false) {
+    toastEl.textContent = msg;
+    toastEl.classList.toggle("warn", isWarn);
+    toastEl.classList.add("show");
+    clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => toastEl.classList.remove("show"), duration);
+  }
+
+  function triggerShake(type = "mild") {
+    appEl.classList.remove("shake-mild", "shake-door", "shake-heavy");
+    void appEl.offsetWidth;
+    appEl.classList.add(type === "heavy" ? "shake-heavy" : type === "door" ? "shake-door" : "shake-mild");
+  }
+
+  function clampPan() {
+    const maxOffsetW = width * (zoomLevel - 1);
+    const maxOffsetH = height * (zoomLevel - 1);
+    zoomOffsetX = Math.max(-maxOffsetW / 2, Math.min(maxOffsetW / 2, zoomOffsetX));
+    zoomOffsetY = Math.max(-maxOffsetH / 2, Math.min(maxOffsetH / 2, zoomOffsetY));
+  }
+
+  function showZoomIndicator() {
+    zoomIndicator.textContent = `ズーム: ${zoomLevel.toFixed(1)}x`;
+    zoomIndicator.classList.toggle("visible", zoomLevel > 1.02);
+  }
+
+  function screenToWorld(sx, sy) {
+    const cx = width / 2, cy = height / 2;
+    return {
+      x: (sx - cx - zoomOffsetX) / zoomLevel + cx,
+      y: (sy - cy - zoomOffsetY) / zoomLevel + cy
+    };
+  }
+
+  function drawSeamlessDarkVignette(strength = 0.72) {
+    const cx = width * 0.5;
+    const cy = height * 0.5;
+    const outerR = Math.hypot(cx, cy) * 1.05;
+    const grad = ctx.createRadialGradient(cx, cy * 0.92, outerR * 0.24, cx, cy, outerR);
+    grad.addColorStop(0, "rgba(2, 3, 5, 0)");
+    grad.addColorStop(0.68, `rgba(2, 3, 5, ${(strength * 0.45).toFixed(2)})`);
+    grad.addColorStop(1, `rgba(1, 1, 2, ${Math.min(0.96, strength).toFixed(2)})`);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, width, height);
+  }
+
+  function spawnNextAnomaly() {
+    if (!playing || isJumpscaring) return;
+
+    let candidates = ANOMALIES.filter(a => !a.penalty && (!currentAnomaly || a.id !== currentAnomaly.anomaly.id));
+    if (Math.random() < 0.08 && candidates.some(a => a.rare)) {
+      candidates = candidates.filter(a => a.rare);
+    } else {
+      const normalPool = candidates.filter(a => !a.rare);
+      if (normalPool.length > 0) candidates = normalPool;
+    }
+
+    const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+    if (!chosen) return;
+
+    currentAnomaly = {
+      anomaly: chosen,
+      x: width * chosen.xRatio,
+      y: height * chosen.yRatio,
+      r: chosen.radius
+    };
+    stareTimer = 0;
+    setPhase("anomaly", 0);
+
+    sound.playCreakAndDread();
+    if (chosen.dontLook) {
+      showToast("……長押しで、目を閉じてやり過ごせ。", 2500, true);
+    }
+    if (chosen.rare) {
+      triggerJumpscare("normal", chosen);
+    }
+  }
+
+  function triggerBlackoutEvent() {
+    setPhase("blackout", 1.25);
+    sound.playBlackoutStatic();
+    showToast("……電気が落ちた。", 1100);
+  }
+
+  function triggerJumpscare(mode = "normal", anomalyObj = null) {
+    if (isJumpscaring) return;
+    isJumpscaring = true;
+    jsMode = mode;
+    jsDuration = 2.05;
+    jsTimer = jsDuration;
+    jsImpactPlayed = false;
+    appEl.classList.remove("sign-tremor");
+    if (anomalyObj && !unlockedIds.has(anomalyObj.id)) {
+      unlockedIds.add(anomalyObj.id);
+      saveZukan();
+    }
+  }
+
+  function endJumpscare() {
+    isJumpscaring = false;
+    currentAnomaly = null;
+    afterglowAnomaly = null;
+    stareTimer = 0;
+    setPhase("rain_normal", 6.2);
+    showToast("……心臓が止まりかけた。雨の音だけが戻った。", 2600);
+  }
+
+  function handleTap(sx, sy) {
+    if (!playing || isJumpscaring || eyesClosed || phase === "blackout" || phase === "silence_gap") return;
+    sound.init();
+    if (phase !== "anomaly" || !currentAnomaly) return;
+
+    const world = screenToWorld(sx, sy);
+    const hitRadius = currentAnomaly.r * 1.35;
+
+    let hitOk = false;
+    if (currentAnomaly.anomaly.global) {
+      hitOk = isPointInGlass(world.x, world.y);
+    } else {
+      const d = Math.hypot(world.x - currentAnomaly.x, world.y - currentAnomaly.y);
+      hitOk = d <= hitRadius;
+    }
+    if (!hitOk) return;
+
+    const hit = currentAnomaly.anomaly;
+
+    if (hit.dontLook) {
+      if (!unlockedIds.has(hit.id)) {
+        unlockedIds.add(hit.id);
+        saveZukan();
+      }
+      showToast("……目が、合った。", 900, true);
+      setPhase("silence_gap", 0.38);
+      jsMode = "blackout_face";
+      return;
+    }
+
+    const isClose = hit.quality === "close";
+    afterglowAnomaly = hit;
+    currentAnomaly = null;
+    stareTimer = 0;
+
+    const isNew = !unlockedIds.has(hit.id);
+    if (isNew) {
+      unlockedIds.add(hit.id);
+      saveZukan();
+    }
+    sound.playRecordSound(isClose);
+    showToast(
+      `${isNew ? "【新規記録】" : "【確認済】"}${hit.name}${isClose ? " ……見られた気がする。" : ""}`,
+      2300
+    );
+
+    if (unlockedIds.size >= ANOMALIES.length && !completeShown) {
+      completeShown = true;
+      setTimeout(() => completeBanner.classList.remove("hidden"), 900);
+    }
+
+    setPhase("afterglow", isClose ? 1.9 : 1.3);
+  }
+
+  function draw() {
+    if (playing && (phase === "blackout" || phase === "silence_gap") && !isJumpscaring) {
+      ctx.fillStyle = "#010102";
+      ctx.fillRect(0, 0, width, height);
+      return;
+    }
+
+    ctx.fillStyle = "#050608";
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.save();
+    ctx.translate(width / 2 + zoomOffsetX, height / 2 + zoomOffsetY);
+    ctx.scale(zoomLevel, zoomLevel);
+    ctx.translate(-width / 2, -height / 2);
+
+    const baseImg = images["bg_base"];
+    if (baseImg && baseImg.complete && baseImg.naturalWidth > 0) {
+      ctx.drawImage(baseImg, 0, 0, width, height);
+    } else {
+      ctx.fillStyle = "#10131a";
+      ctx.fillRect(0, 0, width, height);
+    }
+
+    if (playing && phase === "anomaly" && currentAnomaly) {
+      const aImg = images[`anom${currentAnomaly.anomaly.id}`];
+      if (aImg && aImg.complete && aImg.naturalWidth > 0) {
+        const approach = currentAnomaly.anomaly.dontLook ? 1 + Math.min(0.18, stareTimer * 0.015) : 1;
+        ctx.save();
+        ctx.translate(width / 2, height / 2);
+        ctx.scale(approach, approach);
+        ctx.drawImage(aImg, -width / 2, -height / 2, width, height);
+        ctx.restore();
+      }
+    }
+
+    if (playing && phase === "afterglow" && afterglowAnomaly) {
+      const aImg = images[`anom${afterglowAnomaly.id}`];
+      if (aImg && aImg.complete && aImg.naturalWidth > 0) {
+        const fade = Math.max(0, Math.min(0.55, phaseTimer * 0.4));
+        ctx.save();
+        ctx.globalAlpha = fade;
+        ctx.drawImage(aImg, 0, 0, width, height);
+        ctx.restore();
+      }
+    }
+
+    const hasUpRain = playing && phase === "anomaly" && currentAnomaly && currentAnomaly.anomaly.id === 22;
+    const hasTimeStop = playing && phase === "anomaly" && currentAnomaly && currentAnomaly.anomaly.id === 23;
+    const hasRedRain = playing && phase === "anomaly" && currentAnomaly && currentAnomaly.anomaly.id === 21;
+
+    if (!hasTimeStop) {
+      ctx.save();
+      clipToWindowGlassOnly(ctx);
+      ctx.strokeStyle = hasRedRain
+        ? "rgba(210, 25, 35, 0.65)"
+        : playing && phase === "afterglow"
+          ? "rgba(205, 225, 245, 0.52)"
+          : "rgba(185, 210, 235, 0.38)";
+      ctx.lineWidth = playing && phase === "afterglow" ? 1.45 : 1.15;
+      raindrops.forEach(d => {
+        ctx.beginPath();
+        ctx.moveTo(d.x, d.y);
+        ctx.lineTo(d.x - (hasUpRain ? 1.5 : 2.5), d.y + (hasUpRain ? -d.len : d.len));
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+
+    ctx.restore();
+
+    if (playing && edgeHandsTimer > 0 && !isJumpscaring) {
+      const eImg = images["edge_hands"];
+      if (eImg && eImg.complete && eImg.naturalWidth > 0) {
+        const p = 1 - Math.max(0, edgeHandsTimer / 2.2);
+        const alpha = p < 0.25 ? p / 0.25 : p > 0.78 ? (1 - p) / 0.22 : 1;
+        const scale = 1.2;
+        const w = width * scale;
+        const h = height * scale;
+        const slideOffset = (1 - Math.min(1, p * 2.8)) * height * 0.14;
+        const dx = (width - w) * 0.5;
+        const dy = (height - h) * 0.5 + slideOffset;
+
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(0.86, alpha * 0.86));
+        ctx.drawImage(eImg, dx, dy, w, h);
+        drawSeamlessDarkVignette(0.78);
+        ctx.restore();
+      }
+    }
+
+    if (playing && ceilingTimer > 0 && !isJumpscaring) {
+      const cImg = images["ceiling_hands"];
+      if (cImg && cImg.complete && cImg.naturalWidth > 0) {
+        const p = 1 - Math.max(0, ceilingTimer / 2.6);
+        const alpha = p < 0.2 ? p / 0.2 : p > 0.8 ? (1 - p) / 0.2 : 1;
+        const scale = 1.18;
+        const w = width * scale;
+        const h = height * scale;
+        const dropOffset = -(1 - Math.min(1, p * 2.6)) * height * 0.12;
+        const dx = (width - w) * 0.5;
+        const dy = (height - h) * 0.5 + dropOffset;
+
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(0.94, alpha * 0.94));
+        ctx.drawImage(cImg, dx, dy, w, h);
+        drawSeamlessDarkVignette(0.68);
+        ctx.restore();
+      }
+    }
+
+    if (playing && isJumpscaring) {
+      const progress = 1 - Math.max(0, jsTimer / jsDuration);
+      const jsImg = jsMode === "blackout_face" && images["blackout_face"]
+        ? images["blackout_face"]
+        : images[`anom${currentAnomaly && currentAnomaly.anomaly.js ? currentAnomaly.anomaly.id : 29}`];
+
+      let lungeScale = 1.25;
+      let brightAlpha = 0.55;
+      let shakeX = 0, shakeY = 0;
+
+      if (progress < 0.28) {
+        lungeScale = 1.22 + progress * 0.25;
+        brightAlpha = 0.4 + progress * 0.65;
+        shakeX = (Math.random() - 0.5) * width * 0.015;
+        shakeY = (Math.random() - 0.5) * height * 0.015;
+      } else if (progress < 0.42) {
+        lungeScale = 1.29;
+        brightAlpha = 0.65;
+      } else {
+        const rush = (progress - 0.42) / 0.58;
+        const ease = 1 - Math.pow(1 - rush, 3);
+        lungeScale = 1.29 + ease * 0.72;
+        brightAlpha = 1.0;
+        shakeX = (Math.random() - 0.5) * width * (0.03 + ease * 0.12);
+        shakeY = (Math.random() - 0.5) * height * (0.03 + ease * 0.12);
+      }
+
+      ctx.fillStyle = "#020000";
+      ctx.fillRect(0, 0, width, height);
+
+      if (jsImg && jsImg.complete && jsImg.naturalWidth > 0) {
+        const w = width * lungeScale;
+        const h = height * lungeScale;
+        const dx = (width - w) * 0.5 + shakeX;
+        const dy = (height - h) * 0.5 + shakeY;
+
+        ctx.save();
+        ctx.globalAlpha = brightAlpha;
+        ctx.drawImage(jsImg, dx, dy, w, h);
+        drawSeamlessDarkVignette(progress < 0.42 ? 0.88 : 0.45);
+        ctx.restore();
+      }
+
+      if (progress >= 0.42 && progress < 0.56) {
+        const whiteA = Math.max(0, 1 - (progress - 0.42) / 0.14);
+        ctx.fillStyle = `rgba(255, 255, 255, ${whiteA * 0.92})`;
+        ctx.fillRect(0, 0, width, height);
+      }
+      if (progress >= 0.42) {
+        const rush = (progress - 0.42) / 0.58;
+        const redPulse = (0.28 + 0.32 * Math.abs(Math.sin(rush * Math.PI * 5))) * (1 - rush * 0.45);
+        ctx.fillStyle = `rgba(215, 10, 15, ${Math.max(0, redPulse)})`;
+        ctx.fillRect(0, 0, width, height);
+      }
+    }
+  }
+
+  let lastTime = performance.now();
+  function loop(now) {
+    const dt = Math.min((now - lastTime) / 1000, 0.1);
+    lastTime = now;
+
+    // タイトル画面中も雨粒だけは静かに降らせる
+    if (!playing) {
+      raindrops.forEach(d => {
+        d.y += d.speed * 0.85 * 60 * dt;
+        d.x -= 0.4 * 60 * dt;
+        if (d.y > height) { d.y = -d.len; d.x = Math.random() * width; }
+      });
+      draw();
+      requestAnimationFrame(loop);
+      return;
+    }
+
+    if (isJumpscaring) {
+      jsTimer -= dt;
+      const progress = 1 - Math.max(0, jsTimer / jsDuration);
+      if (!jsImpactPlayed && progress >= 0.42) {
+        jsImpactPlayed = true;
+        sound.playScreechJumpscare();
+        triggerShake("heavy");
+        if (navigator.vibrate) try { navigator.vibrate([160, 30, 280, 30, 320]); } catch (e) {}
+      }
+      if (jsTimer <= 0) endJumpscare();
+    } else {
+      if (ceilingTimer > 0) ceilingTimer -= dt;
+      if (edgeHandsTimer > 0) edgeHandsTimer -= dt;
+
+      if (zoomLevel >= 1.25 && !eyesClosed && phase !== "blackout" && phase !== "silence_gap") {
+        edgeHandsCooldown -= dt;
+        if (edgeHandsCooldown <= 0) {
+          edgeHandsCooldown = 22 + Math.random() * 14;
+          edgeHandsTimer = 2.2;
+          sound.playHandsRustle();
+          showToast("……視界の端から、何かが伸びてきた。", 2000, true);
+        }
+      }
+
+      if (eyesClosed) {
+        eyesClosedDuration += dt;
+        if (phase === "anomaly" && currentAnomaly && currentAnomaly.anomaly.dontLook && eyesClosedDuration >= 1.4) {
+          const passed = currentAnomaly.anomaly;
+          if (!unlockedIds.has(passed.id)) {
+            unlockedIds.add(passed.id);
+            saveZukan();
+          }
+          currentAnomaly = null;
+          stareTimer = 0;
+          eyesClosed = false;
+          eyesClosedDuration = 0;
+          eyeClosedOverlay.classList.remove("active");
+          sound.playRecordSound(true);
+          showToast(`【やり過ごした】${passed.name}`, 2300);
+          setPhase("rain_normal", 5.8);
+        }
+      } else {
+        eyesClosedDuration = 0;
+      }
+
+      if (phase === "rain_normal") {
+        phaseTimer -= dt;
+        doorCooldown -= dt;
+        laughCooldown -= dt;
+        ceilingCooldown -= dt;
+
+        if (doorCooldown <= 0) {
+          doorCooldown = 22 + Math.random() * 14;
+          sound.playDoorBang();
+          triggerShake("door");
+          if (navigator.vibrate) try { navigator.vibrate([80, 50, 80, 50, 110]); } catch (e) {}
+          showToast("……玄関のドアが、乱暴に叩かれた。", 2200);
+        }
+
+        if (laughCooldown <= 0) {
+          laughCooldown = 19 + Math.random() * 14;
+          sound.playEerieLaugh();
+          showToast("……雨音の裏で、誰かが笑った。", 2200);
+        }
+
+        if (ceilingCooldown <= 0 && !eyesClosed) {
+          ceilingCooldown = 32 + Math.random() * 18;
+          ceilingTimer = 2.6;
+          sound.playHandsRustle();
+          triggerShake("mild");
+          showToast("……頭上の天井が、ミシッと鳴った。", 2200, true);
+        }
+
+        if (phaseTimer <= 0) {
+          if (Math.random() < 0.2) {
+            triggerBlackoutEvent();
+          } else {
+            setPhase("sign", 2.2);
+          }
+        }
+      } else if (phase === "blackout") {
+        phaseTimer -= dt;
+        if (phaseTimer <= 0) {
+          setPhase("silence_gap", 0.5);
+          jsMode = "blackout_face";
+        }
+      } else if (phase === "silence_gap") {
+        phaseTimer -= dt;
+        if (phaseTimer <= 0) {
+          triggerJumpscare(jsMode, currentAnomaly ? currentAnomaly.anomaly : null);
+        }
+      } else if (phase === "afterglow") {
+        phaseTimer -= dt;
+        if (phaseTimer <= 0) {
+          afterglowAnomaly = null;
+          setPhase("rain_normal", 5.2 + Math.random() * 2.5);
+        }
+      } else if (phase === "sign") {
+        phaseTimer -= dt;
+        if (phaseTimer <= 0) spawnNextAnomaly();
+      } else if (phase === "anomaly") {
+        if (!eyesClosed) stareTimer += dt;
+        const limit = currentAnomaly && currentAnomaly.anomaly.dontLook ? 10.5 : 42;
+        if (stareTimer >= limit) {
+          const penaltyObj = ANOMALIES.find(a => a.penalty);
+          currentAnomaly = {
+            anomaly: penaltyObj,
+            x: width * penaltyObj.xRatio,
+            y: height * penaltyObj.yRatio,
+            r: penaltyObj.radius
+          };
+          jsMode = "blackout_face";
+          setPhase("silence_gap", 0.45);
+        }
+      }
+
+      const hasTimeStop = phase === "anomaly" && currentAnomaly && currentAnomaly.anomaly.id === 23;
+      const rainLevel = phase === "afterglow" ? 2 : (phase === "sign" || phase === "anomaly") ? 1 : 0;
+      const isMuted = hasTimeStop || phase === "blackout" || phase === "silence_gap";
+      sound.setRainIntensity(rainLevel, isMuted);
+
+      const hasUpRain = phase === "anomaly" && currentAnomaly && currentAnomaly.anomaly.id === 22;
+      if (!hasTimeStop) {
+        const mult = phase === "afterglow" ? 1.55 : 1.0;
+        raindrops.forEach(d => {
+          if (hasUpRain) {
+            d.y -= d.speed * 0.8 * 60 * dt;
+            if (d.y < 0) { d.y = height; d.x = Math.random() * width; }
+          } else {
+            d.y += d.speed * mult * 60 * dt;
+            d.x -= 0.45 * mult * 60 * dt;
+            if (d.y > height) { d.y = -d.len; d.x = Math.random() * width; }
+          }
+        });
+      }
+    }
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  let pointerDownTime = 0, pointerStartX = 0, pointerStartY = 0, isSwiping = false;
+  let longPressTimer = null;
+  let activePointers = {};
+  let initialPinchDistance = 0, initialZoom = 1.0;
+
+  canvas.addEventListener("pointerdown", e => {
+    if (!playing || isJumpscaring) return;
+    sound.init();
+    activePointers[e.pointerId] = e;
+    const pKeys = Object.keys(activePointers);
+    if (pKeys.length === 1) {
+      pointerDownTime = performance.now();
+      pointerStartX = e.clientX;
+      pointerStartY = e.clientY;
+      isSwiping = false;
+      clearTimeout(longPressTimer);
+      longPressTimer = setTimeout(() => {
+        if (!isSwiping && playing && !isJumpscaring && Object.keys(activePointers).length === 1) {
+          eyesClosed = true;
+          eyeClosedOverlay.classList.add("active");
+        }
+      }, 400);
+    } else if (pKeys.length === 2) {
+      clearTimeout(longPressTimer);
+      eyesClosed = false;
+      eyeClosedOverlay.classList.remove("active");
+      const p1 = activePointers[pKeys[0]], p2 = activePointers[pKeys[1]];
+      initialPinchDistance = Math.hypot(p1.clientX - p2.clientX, p1.clientY - p2.clientY);
+      initialZoom = zoomLevel;
+    }
+  });
+
+  canvas.addEventListener("pointermove", e => {
+    if (!playing || isJumpscaring || !activePointers[e.pointerId]) return;
+    activePointers[e.pointerId] = e;
+    const pKeys = Object.keys(activePointers);
+    if (pKeys.length === 1) {
+      const dx = e.clientX - pointerStartX, dy = e.clientY - pointerStartY;
+      if (Math.hypot(dx, dy) > 10) {
+        isSwiping = true;
+        clearTimeout(longPressTimer);
+        if (eyesClosed) { eyesClosed = false; eyeClosedOverlay.classList.remove("active"); }
+        if (zoomLevel > 1.02) {
+          zoomOffsetX += dx;
+          zoomOffsetY += dy;
+          clampPan();
+          pointerStartX = e.clientX;
+          pointerStartY = e.clientY;
+        }
+      }
+    } else if (pKeys.length === 2) {
+      const p1 = activePointers[pKeys[0]], p2 = activePointers[pKeys[1]];
+      const dist = Math.hypot(p1.clientX - p2.clientX, p1.clientY - p2.clientY);
+      if (initialPinchDistance > 10) {
+        zoomLevel = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, initialZoom * (dist / initialPinchDistance)));
+        clampPan();
+        showZoomIndicator();
+      }
+    }
+  });
+
+  function handlePointerUp(e) {
+    delete activePointers[e.pointerId];
+    clearTimeout(longPressTimer);
+    if (eyesClosed && Object.keys(activePointers).length === 0) {
+      eyesClosed = false;
+      eyeClosedOverlay.classList.remove("active");
+      if (phase === "rain_normal" && Math.random() < 0.3) {
+        ceilingTimer = 2.6;
+        sound.playHandsRustle();
+        showToast("……目を開けたら、天井から何かが垂れていた。", 2300, true);
+      } else if (phase === "rain_normal" && Math.random() < 0.35) {
+        setPhase("sign", 1.8);
+      }
+      return;
+    }
+    if (!playing || isJumpscaring) return;
+    if (Object.keys(activePointers).length === 0 && !isSwiping && performance.now() - pointerDownTime < 420) {
+      const rect = canvas.getBoundingClientRect();
+      handleTap(pointerStartX - rect.left, pointerStartY - rect.top);
+    }
+  }
+  canvas.addEventListener("pointerup", handlePointerUp);
+  canvas.addEventListener("pointercancel", handlePointerUp);
+  canvas.addEventListener("wheel", e => {
+    if (!playing || isJumpscaring) return;
+    e.preventDefault();
+    zoomLevel = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoomLevel * (e.deltaY < 0 ? 1.15 : 0.85)));
+    clampPan();
+    showZoomIndicator();
+  }, { passive: false });
+
+  function renderZukanList() {
+    zukanList.innerHTML = "";
+    const count = unlockedIds.size;
+
+    if (count < 8) {
+      memoHeaderNote.innerHTML = "窓の外で見つけた異変の記録。";
+    } else if (count < 18) {
+      memoHeaderNote.innerHTML = `最初はただの記録だったのに、<span class="red-text">なんだかこっちも見られている気がする。</span>`;
+    } else {
+      memoHeaderNote.innerHTML = `<span class="red-text jitter-text">もう でられない。めを あけたら すぐ うしろに いる。</span>`;
+    }
+
+    ANOMALIES.forEach(item => {
+      const unlocked = unlockedIds.has(item.id);
+      const card = document.createElement("div");
+
+      let corruptClass = "";
+      if (unlocked) {
+        if (count >= 18) corruptClass = " corrupt-high";
+        else if (count >= 8) corruptClass = " corrupt-mid";
+      }
+      card.className = "zukan-card" + (unlocked ? corruptClass : " locked");
+
+      const tilt = unlocked && count >= 12 ? ((item.id % 5) - 2) * 0.45 : 0;
+      if (tilt !== 0) card.style.transform = `rotate(${tilt}deg)`;
+
+      let descHtml = "";
+      let nameHtml = unlocked ? item.name : "？？？？？？";
+
+      if (!unlocked) {
+        descHtml = count >= 15
+          ? `<span class="red-text">まだ みつかっていない。どこに かくれてる？</span>`
+          : "窓の外をじっと見つめて、異変を探そう。";
+      } else if (count >= 18) {
+        nameHtml = `<span class="red-text jitter-text">${item.name}</span>`;
+        descHtml = `<span class="red-text">${item.corruptDesc}</span>`;
+      } else if (count >= 8 && (item.dontLook || item.id % 2 === 0)) {
+        descHtml = `${item.desc}<br><span class="red-text">${item.corruptDesc}</span>`;
+      } else {
+        descHtml = item.desc;
+      }
+
+      card.innerHTML = `
+        <div class="zukan-card-top">
+          <span>No.${String(item.id).padStart(2, "0")} ／ ${item.cat}${item.dontLook ? " ／ 凝視注意" : ""}</span>
+          <span>${unlocked ? (count >= 18 ? "<span class='red-text'>みてる</span>" : "記録済") : "未発見"}</span>
+        </div>
+        <div class="zukan-name">${nameHtml}</div>
+        <div class="zukan-desc">${descHtml}</div>
+      `;
+      zukanList.appendChild(card);
+    });
+  }
+
+  document.getElementById("startBtn").addEventListener("click", () => {
+    sound.init();
+    titleScreen.classList.add("hidden");
+    hudEl.classList.remove("hidden");
+    playing = true;
+    currentAnomaly = null;
+    afterglowAnomaly = null;
+    stareTimer = 0;
+    doorCooldown = 14 + Math.random() * 8;
+    laughCooldown = 14 + Math.random() * 8;
+    ceilingCooldown = 28 + Math.random() * 14;
+    edgeHandsCooldown = 10 + Math.random() * 8;
+    setPhase("rain_normal", 5.0);
+    showToast("雨の窓を見つめ始めた……", 2200);
+  });
+
+  soundToggleBtn.addEventListener("click", () => {
+    sound.init();
+    sound.setEnabled(!sound.enabled);
+    soundToggleBtn.textContent = sound.enabled ? "🔊 音ON" : "🔇 音OFF";
+  });
+
+  openZukanBtn.addEventListener("click", () => { renderZukanList(); zukanModal.classList.remove("hidden"); });
+  titleZukanBtn.addEventListener("click", () => { sound.init(); renderZukanList(); zukanModal.classList.remove("hidden"); });
+  closeZukanBtn.addEventListener("click", () => zukanModal.classList.add("hidden"));
+
+  document.getElementById("completeContinueBtn").addEventListener("click", () => completeBanner.classList.add("hidden"));
+  document.getElementById("completeResetBtn").addEventListener("click", () => {
+    unlockedIds.clear();
+    saveZukan();
+    currentAnomaly = null;
+    afterglowAnomaly = null;
+    stareTimer = 0;
+    completeShown = false;
+    setPhase("rain_normal", 5.0);
+    completeBanner.classList.add("hidden");
+    renderZukanList();
+    showToast("記録をリセットしました", 1800);
+  });
+
+  window.addEventListener("resize", resize);
+  updateZukanUI();
+  resize();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
