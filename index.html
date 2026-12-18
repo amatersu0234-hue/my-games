@@ -79,6 +79,22 @@
         inset 0 0 24px rgba(232, 121, 249, 0.18);
     }
 
+    .game-card-rain19 {
+      background: rgba(10, 14, 22, 0.94);
+      border: 1.5px solid rgba(148, 163, 184, 0.88);
+      box-shadow:
+        0 14px 44px rgba(0, 0, 0, 0.92),
+        0 0 34px rgba(100, 116, 139, 0.42),
+        inset 0 0 28px rgba(30, 41, 59, 0.48);
+    }
+    .game-card-rain19:hover {
+      border-color: rgba(248, 113, 113, 0.95);
+      box-shadow:
+        0 18px 52px rgba(0, 0, 0, 0.96),
+        0 0 42px rgba(225, 29, 72, 0.48),
+        inset 0 0 32px rgba(15, 23, 42, 0.58);
+    }
+
     .game-card-tv18 {
       background: rgba(24, 13, 8, 0.94);
       border: 1.5px solid rgba(251, 191, 36, 0.92);
@@ -334,6 +350,7 @@
       transition: transform 0.35s ease, filter 0.35s ease;
     }
 
+    .game-card-rain19:hover .thumb-wrap img,
     .game-card-tv18:hover .thumb-wrap .tv18-banner,
     .game-card-ushi17:hover .thumb-wrap img,
     .game-card-shonin16:hover .thumb-wrap img,
@@ -372,6 +389,20 @@
       box-shadow: 0 6px 22px rgba(232, 121, 249, 0.45);
     }
     .play-btn:active {
+      transform: scale(0.97);
+    }
+
+    .rain19-btn {
+      background: linear-gradient(135deg, #1e293b 0%, #475569 52%, #881337 100%);
+      border: 1px solid rgba(203, 213, 225, 0.78);
+      box-shadow: 0 4px 22px rgba(30, 41, 59, 0.65);
+      transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
+    }
+    .rain19-btn:hover {
+      filter: brightness(1.15);
+      box-shadow: 0 6px 28px rgba(225, 29, 72, 0.55);
+    }
+    .rain19-btn:active {
       transform: scale(0.97);
     }
 
@@ -700,16 +731,16 @@
     <main class="space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-400/25 pb-3">
         <span class="font-pixel text-sm sm:text-base text-cyan-200">SELECT STAGE / NEW FIRST</span>
-        <span id="visibleCountLabel" class="font-pixel text-xs text-slate-400">18 GAMES READY</span>
+        <span id="visibleCountLabel" class="font-pixel text-xs text-slate-400">19 GAMES READY</span>
       </div>
 
       <!-- ジャンル別タブ切り替え -->
       <div id="genreTabs" class="flex flex-wrap items-center gap-2" role="tablist" aria-label="ジャンル切り替え">
         <button type="button" data-genre="all" class="tab-btn is-active px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="true">
-          ✨ すべて (18)
+          ✨ すべて (19)
         </button>
         <button type="button" data-genre="horror" class="tab-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="false">
-          👻 ホラー・ノベル (5)
+          👻 ホラー・ノベル (6)
         </button>
         <button type="button" data-genre="puzzle" class="tab-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="false">
           🧩 パズル・3D (6)
@@ -721,12 +752,48 @@
 
       <div id="gamesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
 
+        <!-- ゲーム19（ただ、雨の窓を見つめるだけ） -->
+        <article data-genre="horror" class="game-card game-card-rain19 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-slate-800/80 border border-slate-300/85 text-slate-200">
+                ★ NEW / RAIN HORROR
+              </span>
+              <span class="text-2xl" aria-hidden="true">🌧️👁️</span>
+            </div>
+
+            <div class="thumb-wrap" style="background: radial-gradient(circle at center, #1e293b 0%, #090d16 100%); border-color: rgba(148, 163, 184, 0.72);">
+              <img
+                src="./game19/1797484390006.jpg"
+                alt="ただ、雨の窓を見つめるだけ"
+                style="object-position: center center;"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+              />
+              <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-slate-200/90 text-xs">
+                <span class="font-pixel text-sm mb-1">RAIN WINDOW WATCH</span>
+                <span class="text-[11px] text-slate-400">./game19/1797484390006.jpg を配置すると表示されます</span>
+              </div>
+              <div class="thumb-vignette"></div>
+            </div>
+
+            <h2 class="text-lg sm:text-xl font-black text-slate-100 leading-snug">
+              ただ、雨の窓を見つめるだけ
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              雨夜の窓の外に潜む全30種の異変を記録する観察ホラー。タップで記録、長押しで目を閉じてやり過ごし、ズームや音響とともに変質していく観察メモを辿ろう。
+            </p>
+          </div>
+          <a href="./game19/" class="play-btn rain19-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
+            ▶ あそぶ
+          </a>
+        </article>
+
         <!-- ゲーム18（バンッ！昭和テレビ叩き直し3D） -->
         <article data-genre="action" class="game-card game-card-tv18 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div class="space-y-3">
             <div class="flex items-center justify-between">
               <span class="px-3 py-1 rounded-full text-[11px] font-black bg-amber-500/30 border border-amber-300/90 text-amber-200">
-                ★ NEW / 3D ACTION
+                STAGE 18 / 3D ACTION
               </span>
               <span class="text-2xl" aria-hidden="true">📺💥</span>
             </div>
