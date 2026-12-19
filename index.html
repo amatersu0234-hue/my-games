@@ -11,11 +11,11 @@
 
   <style>
     :root {
-      --bg-deep: #060714;
-      --neon-cyan: #22d3ee;
-      --neon-magenta: #e879f9;
-      --neon-violet: #8b5cf6;
-      --neon-gold: #fbbf24;
+      --bg-deep: #060919;
+      --neon-cyan: #7dd3fc;
+      --neon-magenta: #f472b6;
+      --neon-violet: #a78bfa;
+      --neon-gold: #fde047;
     }
 
     * {
@@ -55,15 +55,76 @@
         to bottom,
         rgba(255, 255, 255, 0) 0px,
         rgba(255, 255, 255, 0) 3px,
-        rgba(6, 7, 20, 0.24) 4px
+        rgba(6, 9, 25, 0.2) 4px
       );
     }
 
+    /* クリスマス・イルミネーションガーランド */
+    .garland-bar {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      padding: 2px 0;
+    }
+    .garland-bulb {
+      width: 10px;
+      height: 10px;
+      border-radius: 9999px;
+      display: inline-block;
+      animation: bulbTwinkle 2.2s ease-in-out infinite;
+    }
+    .garland-bulb:nth-child(4n+1) { background: #fb7185; box-shadow: 0 0 12px #fb7185, 0 0 22px rgba(251,113,133,0.6); animation-delay: 0s; }
+    .garland-bulb:nth-child(4n+2) { background: #fde047; box-shadow: 0 0 12px #fde047, 0 0 22px rgba(253,224,71,0.6); animation-delay: 0.55s; }
+    .garland-bulb:nth-child(4n+3) { background: #34d399; box-shadow: 0 0 12px #34d399, 0 0 22px rgba(52,211,153,0.6); animation-delay: 1.1s; }
+    .garland-bulb:nth-child(4n+4) { background: #7dd3fc; box-shadow: 0 0 12px #7dd3fc, 0 0 22px rgba(125,211,252,0.6); animation-delay: 1.65s; }
+
+    @keyframes bulbTwinkle {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.82); }
+    }
+
+    /* プロフィールモーダル */
+    .profile-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(4, 7, 20, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s ease;
+    }
+    .profile-modal-backdrop.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .profile-modal-card {
+      width: 100%;
+      max-width: 430px;
+      border-radius: 1.75rem;
+      background: linear-gradient(155deg, rgba(16, 24, 52, 0.94) 0%, rgba(12, 16, 36, 0.96) 65%, rgba(28, 16, 38, 0.95) 100%);
+      border: 1.5px solid rgba(253, 224, 71, 0.55);
+      box-shadow:
+        0 20px 60px rgba(0, 0, 0, 0.8),
+        0 0 38px rgba(125, 211, 252, 0.28),
+        inset 0 0 28px rgba(251, 191, 36, 0.12);
+      transform: translateY(14px) scale(0.96);
+      transition: transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .profile-modal-backdrop.is-open .profile-modal-card {
+      transform: translateY(0) scale(1);
+    }
+
     .game-card {
-      background: rgba(13, 16, 38, 0.75);
+      background: rgba(13, 18, 42, 0.76);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(34, 211, 238, 0.28);
+      border: 1px solid rgba(125, 211, 252, 0.3);
       box-shadow:
         0 12px 32px rgba(0, 0, 0, 0.55),
         inset 0 0 20px rgba(139, 92, 246, 0.12);
@@ -72,11 +133,11 @@
 
     .game-card:hover {
       transform: translateY(-4px);
-      border-color: rgba(232, 121, 249, 0.78);
+      border-color: rgba(253, 224, 71, 0.8);
       box-shadow:
         0 16px 40px rgba(0, 0, 0, 0.68),
-        0 0 22px rgba(34, 211, 238, 0.3),
-        inset 0 0 24px rgba(232, 121, 249, 0.18);
+        0 0 22px rgba(125, 211, 252, 0.32),
+        inset 0 0 24px rgba(253, 224, 71, 0.14);
     }
 
     .game-card-rain19 {
@@ -396,194 +457,138 @@
       background: linear-gradient(135deg, #1e293b 0%, #475569 52%, #881337 100%);
       border: 1px solid rgba(203, 213, 225, 0.78);
       box-shadow: 0 4px 22px rgba(30, 41, 59, 0.65);
-      transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
     }
     .rain19-btn:hover {
       filter: brightness(1.15);
       box-shadow: 0 6px 28px rgba(225, 29, 72, 0.55);
-    }
-    .rain19-btn:active {
-      transform: scale(0.97);
     }
 
     .tv18-btn {
       background: linear-gradient(135deg, #d97706 0%, #ea580c 52%, #b91c1c 100%);
       border: 1px solid rgba(254, 240, 138, 0.85);
       box-shadow: 0 4px 22px rgba(249, 115, 22, 0.55);
-      transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
     }
     .tv18-btn:hover {
       filter: brightness(1.14);
       box-shadow: 0 6px 28px rgba(251, 191, 36, 0.75);
-    }
-    .tv18-btn:active {
-      transform: scale(0.97);
     }
 
     .ushi17-btn {
       background: linear-gradient(135deg, #4c0519 0%, #be123c 52%, #18181b 100%);
       border: 1px solid rgba(253, 164, 175, 0.8);
       box-shadow: 0 4px 22px rgba(190, 18, 60, 0.55);
-      transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
     }
     .ushi17-btn:hover {
       filter: brightness(1.15);
       box-shadow: 0 6px 28px rgba(244, 63, 94, 0.75);
-    }
-    .ushi17-btn:active {
-      transform: scale(0.97);
     }
 
     .shonin16-btn {
       background: linear-gradient(135deg, #7f1d1d 0%, #dc2626 52%, #18181b 100%);
       border: 1px solid rgba(252, 165, 165, 0.75);
       box-shadow: 0 4px 22px rgba(220, 38, 38, 0.52);
-      transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
     }
     .shonin16-btn:hover {
       filter: brightness(1.15);
       box-shadow: 0 6px 28px rgba(239, 68, 68, 0.72);
-    }
-    .shonin16-btn:active {
-      transform: scale(0.97);
     }
 
     .snow15-btn {
       background: linear-gradient(135deg, #38bdf8 0%, #c084fc 52%, #f472b6 100%);
       border: 1px solid rgba(253, 224, 71, 0.85);
       box-shadow: 0 4px 22px rgba(125, 211, 252, 0.5);
-      transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
     }
     .snow15-btn:hover {
       filter: brightness(1.12);
       box-shadow: 0 6px 28px rgba(251, 191, 36, 0.65);
-    }
-    .snow15-btn:active {
-      transform: scale(0.97);
     }
 
     .tower-btn {
       background: linear-gradient(135deg, #6d28d9 0%, #0284c7 55%, #d97706 100%);
       border: 1px solid rgba(216, 180, 254, 0.8);
       box-shadow: 0 4px 22px rgba(139, 92, 246, 0.5);
-      transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
     }
     .tower-btn:hover {
       filter: brightness(1.12);
       box-shadow: 0 6px 28px rgba(251, 191, 36, 0.65);
-    }
-    .tower-btn:active {
-      transform: scale(0.97);
     }
 
     .marmot-btn {
       background: linear-gradient(135deg, #0ea5e9 0%, #f472b6 52%, #fbbf24 100%);
       border: 1px solid rgba(253, 224, 71, 0.75);
       box-shadow: 0 4px 20px rgba(56, 189, 248, 0.45);
-      transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
     }
     .marmot-btn:hover {
       filter: brightness(1.12);
       box-shadow: 0 6px 26px rgba(251, 191, 36, 0.65);
-    }
-    .marmot-btn:active {
-      transform: scale(0.97);
     }
 
     .abyss-btn {
       background: linear-gradient(135deg, #9f1239 0%, #7e22ce 52%, #d97706 100%);
       border: 1px solid rgba(253, 224, 71, 0.65);
       box-shadow: 0 4px 20px rgba(217, 119, 6, 0.45);
-      transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
     }
     .abyss-btn:hover {
       filter: brightness(1.12);
       box-shadow: 0 6px 26px rgba(251, 191, 36, 0.65);
-    }
-    .abyss-btn:active {
-      transform: scale(0.97);
     }
 
     .space-btn {
       background: linear-gradient(135deg, #2563eb 0%, #7c3aed 52%, #ec4899 100%);
       border: 1px solid rgba(165, 243, 252, 0.55);
       box-shadow: 0 4px 20px rgba(124, 58, 237, 0.5);
-      transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
     }
     .space-btn:hover {
       filter: brightness(1.12);
       box-shadow: 0 6px 26px rgba(56, 189, 248, 0.65);
-    }
-    .space-btn:active {
-      transform: scale(0.97);
     }
 
     .crush-btn {
       background: linear-gradient(135deg, #f97316 0%, #ef4444 52%, #fbbf24 100%);
       border: 1px solid rgba(254, 240, 138, 0.5);
       box-shadow: 0 4px 20px rgba(239, 68, 68, 0.45);
-      transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
     }
     .crush-btn:hover {
       filter: brightness(1.12);
       box-shadow: 0 6px 26px rgba(251, 191, 36, 0.6);
-    }
-    .crush-btn:active {
-      transform: scale(0.97);
     }
 
     .xmas-btn {
       background: linear-gradient(135deg, #e11d48 0%, #10b981 55%, #f59e0b 100%);
       border: 1px solid rgba(253, 224, 71, 0.45);
       box-shadow: 0 4px 18px rgba(16, 185, 129, 0.4);
-      transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
     }
     .xmas-btn:hover {
       filter: brightness(1.12);
       box-shadow: 0 6px 24px rgba(251, 191, 36, 0.55);
-    }
-    .xmas-btn:active {
-      transform: scale(0.97);
     }
 
     .horror-btn {
       background: linear-gradient(135deg, #9f1239 0%, #e11d48 55%, #4c0519 100%);
       border: 1px solid rgba(253, 164, 175, 0.4);
       box-shadow: 0 4px 18px rgba(225, 29, 72, 0.4);
-      transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
     }
     .horror-btn:hover {
       filter: brightness(1.15);
       box-shadow: 0 6px 24px rgba(244, 63, 94, 0.6);
     }
-    .horror-btn:active {
-      transform: scale(0.97);
-    }
 
     .featured-btn {
       background: linear-gradient(135deg, #f59e0b 0%, #ec4899 50%, #8b5cf6 100%);
       box-shadow: 0 4px 18px rgba(251, 191, 36, 0.35);
-      transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
     }
     .featured-btn:hover {
       filter: brightness(1.12);
       box-shadow: 0 6px 24px rgba(251, 191, 36, 0.5);
     }
-    .featured-btn:active {
-      transform: scale(0.97);
-    }
 
     .new5-btn {
       background: linear-gradient(135deg, #22d3ee 0%, #3b82f6 55%, #e879f9 100%);
       box-shadow: 0 4px 18px rgba(34, 211, 238, 0.38);
-      transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
     }
     .new5-btn:hover {
       filter: brightness(1.12);
       box-shadow: 0 6px 24px rgba(232, 121, 249, 0.5);
-    }
-    .new5-btn:active {
-      transform: scale(0.97);
     }
 
     .tab-btn {
@@ -593,21 +598,22 @@
       transition: all 0.18s ease;
     }
     .tab-btn:hover {
-      border-color: rgba(34, 211, 238, 0.6);
+      border-color: rgba(125, 211, 252, 0.7);
       color: #ffffff;
       transform: translateY(-1px);
     }
     .tab-btn.is-active {
-      background: linear-gradient(135deg, rgba(34, 211, 238, 0.25), rgba(232, 121, 249, 0.25));
-      border-color: rgba(232, 121, 249, 0.85);
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.28), rgba(251, 191, 36, 0.26), rgba(244, 63, 94, 0.24));
+      border-color: rgba(253, 224, 71, 0.85);
       color: #ffffff;
-      box-shadow: 0 0 18px rgba(34, 211, 238, 0.25);
+      box-shadow: 0 0 18px rgba(253, 224, 71, 0.25);
     }
 
     .text-neon-glow {
       text-shadow:
-        0 0 10px rgba(34, 211, 238, 0.7),
-        0 0 24px rgba(232, 121, 249, 0.5);
+        0 0 12px rgba(253, 224, 71, 0.65),
+        0 0 26px rgba(125, 211, 252, 0.55),
+        0 0 38px rgba(251, 113, 133, 0.35);
     }
 
     @keyframes pulseBeacon {
@@ -661,7 +667,7 @@
       -webkit-tap-highlight-color: transparent;
       touch-action: manipulation;
       transition: left 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
-      filter: drop-shadow(0 8px 16px rgba(232, 121, 249, 0.42));
+      filter: drop-shadow(0 8px 16px rgba(253, 224, 71, 0.35));
     }
 
     .animal-body {
@@ -697,7 +703,7 @@
     }
   </style>
 </head>
-<body class="relative flex flex-col min-h-dvh selection:bg-fuchsia-500 selection:text-white">
+<body class="relative flex flex-col min-h-dvh selection:bg-amber-400 selection:text-slate-900">
 
   <canvas id="neonGridCanvas" aria-hidden="true"></canvas>
   <div class="crt-scanlines" aria-hidden="true"></div>
@@ -705,33 +711,48 @@
   <div class="relative z-10 flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-10 sm:py-14 flex flex-col justify-between gap-10">
 
     <header class="text-center space-y-4 pt-2 sm:pt-4">
-      <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-cyan-950/75 border border-cyan-400/40 shadow-[0_0_15px_rgba(34,211,238,0.25)]">
-        <span class="w-2.5 h-2.5 bg-cyan-400 beacon-dot inline-block"></span>
-        <span class="font-pixel text-xs sm:text-sm text-cyan-300">MY GAME ARCADE</span>
+      <!-- イルミネーションライト -->
+      <div class="garland-bar" aria-hidden="true">
+        <span class="garland-bulb"></span>
+        <span class="garland-bulb"></span>
+        <span class="garland-bulb"></span>
+        <span class="garland-bulb"></span>
+        <span class="garland-bulb"></span>
+        <span class="garland-bulb"></span>
+        <span class="garland-bulb"></span>
+        <span class="garland-bulb"></span>
+      </div>
+
+      <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-slate-900/75 border border-amber-300/45 shadow-[0_0_18px_rgba(253,224,71,0.22)]">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 beacon-dot inline-block"></span>
+        <span class="font-pixel text-xs sm:text-sm text-amber-200">❄️ WINTER ILLUMINATION ARCADE 🎄</span>
       </div>
 
       <h1 class="font-pixel text-3xl sm:text-5xl text-white text-neon-glow leading-tight">
         🎮 作ったゲーム一覧
       </h1>
 
-      <p class="text-xs sm:text-base text-slate-300 font-medium">
+      <p class="text-xs sm:text-base text-sky-100/90 font-medium">
         ブラウザですぐに遊べます（新着順で並び替え中✨）
       </p>
 
       <div class="flex flex-wrap items-center justify-center gap-2.5 pt-2">
-        <button id="btnBoostPulse" type="button" class="px-4 py-2 rounded-2xl bg-white/10 hover:bg-cyan-500/25 border border-cyan-300/35 text-xs font-bold text-cyan-200 transition active:scale-95">
-          ⚡ ネオンパルス
+        <button id="btnOpenProfile" type="button" class="px-4 py-2 rounded-2xl bg-gradient-to-r from-rose-500/85 via-amber-400/85 to-emerald-500/85 hover:brightness-110 border border-amber-200/70 text-xs font-black text-white shadow-[0_0_18px_rgba(251,191,36,0.35)] transition active:scale-95">
+          👤 プロフィール
         </button>
-        <button id="btnPaletteShift" type="button" class="px-4 py-2 rounded-2xl bg-white/10 hover:bg-fuchsia-500/25 border border-fuchsia-300/35 text-xs font-bold text-fuchsia-200 transition active:scale-95">
+        <button id="btnBoostPulse" type="button" class="px-4 py-2 rounded-2xl bg-white/10 hover:bg-sky-500/25 border border-sky-300/40 text-xs font-bold text-sky-200 transition active:scale-95">
+          ❄️ イルミパルス
+        </button>
+        <button id="btnPaletteShift" type="button" class="px-4 py-2 rounded-2xl bg-white/10 hover:bg-amber-500/25 border border-amber-300/40 text-xs font-bold text-amber-200 transition active:scale-95">
           🎨 カラー切替
         </button>
       </div>
     </header>
 
     <main class="space-y-5">
-      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-400/25 pb-3">
-        <span class="font-pixel text-sm sm:text-base text-cyan-200">SELECT STAGE / NEW FIRST</span>
-        <span id="visibleCountLabel" class="font-pixel text-xs text-slate-400">19 GAMES READY</span>
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-300/30 pb-3">
+        <span class="font-pixel text-sm sm:text-base text-amber-200">SELECT STAGE / NEW FIRST</span>
+        <span id="visibleCountLabel" class="font-pixel text-xs text-sky-200/80">19 GAMES READY</span>
       </div>
 
       <!-- ジャンル別タブ切り替え -->
@@ -1367,24 +1388,66 @@
       </div>
     </main>
 
-    <footer class="text-center space-y-2 pt-4 border-t border-white/10 text-xs text-slate-400">
-      <p class="font-pixel text-[11px] text-slate-500">
-        RETRO PIXEL &amp; NEON GRID — MY GAME COLLECTION
+    <footer class="text-center space-y-2 pt-4 border-t border-amber-200/15 text-xs text-slate-400">
+      <p class="font-pixel text-[11px] text-amber-200/70">
+        © 2026 アメノウズメ — WINTER ILLUMINATION EDITION
       </p>
     </footer>
   </div>
 
-  <!-- ぴょこぴょこ動くちびアニマル（うさ耳＆しっぽ付きネオンアニマル） -->
+  <!-- プロフィールモーダル -->
+  <div id="profileModal" class="profile-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="profileTitle">
+    <div class="profile-modal-card p-6 space-y-5 relative">
+      <button id="btnCloseProfile" type="button" aria-label="閉じる" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-slate-200 font-black flex items-center justify-center transition">
+        ×
+      </button>
+
+      <div class="flex items-center gap-3.5 pr-8">
+        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-rose-400 via-amber-300 to-sky-400 p-[2px] shadow-[0_0_20px_rgba(253,224,71,0.4)] shrink-0">
+          <div class="w-full h-full rounded-[14px] bg-slate-900 flex items-center justify-center text-2xl">
+            ❄️
+          </div>
+        </div>
+        <div>
+          <p class="font-pixel text-[11px] text-amber-300">CREATOR PROFILE</p>
+          <h2 id="profileTitle" class="text-xl font-black text-white leading-tight">アメノウズメ</h2>
+          <p class="text-xs text-sky-300 font-bold">@TwinAngle002034</p>
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-slate-950/65 border border-sky-300/25 p-4 text-sm text-slate-200 leading-relaxed space-y-2">
+        <p>Geminiと作った様々なジャンルを載せてます。ぜひプレイしてみてね😄</p>
+        <p>不定期ですが、できるだけ毎日投稿を目指してます🩷</p>
+        <p class="text-amber-200 font-bold text-xs pt-1">🕒 更新時間は夕方〜夜の予定です✨</p>
+      </div>
+
+      <div class="flex flex-col gap-2.5">
+        <a
+          href="https://x.com/TwinAngle002034"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-sky-500 via-indigo-500 to-fuchsia-500 hover:brightness-110 border border-white/30 text-center text-sm font-black text-white shadow-[0_6px_22px_rgba(56,189,248,0.35)] transition active:scale-95 block"
+        >
+          𝕏 でフォローする (@TwinAngle002034)
+        </a>
+        <button id="btnCloseProfileBottom" type="button" class="w-full py-2.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/20 text-xs font-bold text-slate-200 transition">
+          とじる
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ぴょこぴょこ動くちびアニマル（うさ耳＆しっぽ付き） -->
   <button id="animalBtn" type="button" class="animal-mover" aria-label="ぴょこぴょこアニマルをなでる">
     <span class="animal-body">
       <svg width="74" height="74" viewBox="0 0 74 74" fill="none" xmlns="http://www.w3.org/2000/svg">
         <circle cx="58" cy="52" r="8" fill="#fbcfe8" stroke="#f472b6" stroke-width="2"/>
-        <ellipse cx="25" cy="18" rx="6.5" ry="15" transform="rotate(-10 25 18)" fill="#f8fafc" stroke="#22d3ee" stroke-width="2.2"/>
+        <ellipse cx="25" cy="18" rx="6.5" ry="15" transform="rotate(-10 25 18)" fill="#f8fafc" stroke="#7dd3fc" stroke-width="2.2"/>
         <ellipse cx="25.5" cy="19" rx="3.2" ry="10" transform="rotate(-10 25.5 19)" fill="#f472b6"/>
-        <ellipse cx="47" cy="18" rx="6.5" ry="15" transform="rotate(10 47 18)" fill="#f8fafc" stroke="#e879f9" stroke-width="2.2"/>
+        <ellipse cx="47" cy="18" rx="6.5" ry="15" transform="rotate(10 47 18)" fill="#f8fafc" stroke="#fde047" stroke-width="2.2"/>
         <ellipse cx="46.5" cy="19" rx="3.2" ry="10" transform="rotate(10 46.5 19)" fill="#f472b6"/>
-        <ellipse cx="27" cy="61" rx="7" ry="4.5" fill="#fbcfe8" stroke="#e879f9" stroke-width="1.8"/>
-        <ellipse cx="45" cy="61" rx="7" ry="4.5" fill="#fbcfe8" stroke="#22d3ee" stroke-width="1.8"/>
+        <ellipse cx="27" cy="61" rx="7" ry="4.5" fill="#fbcfe8" stroke="#fde047" stroke-width="1.8"/>
+        <ellipse cx="45" cy="61" rx="7" ry="4.5" fill="#fbcfe8" stroke="#7dd3fc" stroke-width="1.8"/>
         <ellipse cx="36" cy="43" rx="20" ry="17" fill="url(#bunnyGrad)" stroke="#ffffff" stroke-width="2"/>
         <ellipse cx="25" cy="32" rx="5.5" ry="3" transform="rotate(-20 25 32)" fill="#ffffff" fill-opacity="0.7"/>
         <ellipse cx="22" cy="46" rx="4.2" ry="2.5" fill="#fb7185" fill-opacity="0.75"/>
@@ -1397,15 +1460,15 @@
         <defs>
           <linearGradient id="bunnyGrad" x1="16" y1="26" x2="56" y2="60" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stop-color="#ffffff"/>
-            <stop offset="55%" stop-color="#f5d0fe"/>
-            <stop offset="100%" stop-color="#a5f3fc"/>
+            <stop offset="55%" stop-color="#fef3c7"/>
+            <stop offset="100%" stop-color="#bae6fd"/>
           </linearGradient>
         </defs>
       </svg>
     </span>
   </button>
 
-  <div id="noticeBox" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-2xl bg-slate-900/95 border border-cyan-400/50 text-xs font-bold text-cyan-100 shadow-2xl text-center max-w-sm"></div>
+  <div id="noticeBox" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-2xl bg-slate-900/95 border border-amber-300/60 text-xs font-bold text-amber-100 shadow-2xl text-center max-w-sm"></div>
 
   <script>
     (function () {
@@ -1415,6 +1478,25 @@
       const tabButtons = document.querySelectorAll('#genreTabs .tab-btn');
       const gameCards = document.querySelectorAll('#gamesGrid > article');
       const countLabel = document.getElementById('visibleCountLabel');
+
+      /* プロフィールモーダル */
+      const profileModal = document.getElementById('profileModal');
+      const openProfile = () => {
+        profileModal?.classList.add('is-open');
+        spawnLightStreak(3);
+      };
+      const closeProfile = () => {
+        profileModal?.classList.remove('is-open');
+      };
+      document.getElementById('btnOpenProfile')?.addEventListener('click', openProfile);
+      document.getElementById('btnCloseProfile')?.addEventListener('click', closeProfile);
+      document.getElementById('btnCloseProfileBottom')?.addEventListener('click', closeProfile);
+      profileModal?.addEventListener('click', (e) => {
+        if (e.target === profileModal) closeProfile();
+      });
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeProfile();
+      });
 
       let noticeTimer = null;
       function showNotice(message) {
@@ -1456,31 +1538,34 @@
 
       const PALETTES = [
         {
+          name: 'クリスマス・イルミネーション',
+          bg: '#060a1d',
+          grid: 'rgba(125, 211, 252, 0.13)',
+          gridMajor: 'rgba(253, 224, 71, 0.22)',
+          aurora1: 'rgba(16, 185, 129, 0.18)',
+          aurora2: 'rgba(251, 113, 133, 0.17)',
+          aurora3: 'rgba(253, 224, 71, 0.16)',
+          streaks: ['#fde047', '#fb7185', '#34d399', '#7dd3fc']
+        },
+        {
+          name: 'アイスホワイト＆冬オーロラ',
+          bg: '#071124',
+          grid: 'rgba(186, 230, 253, 0.14)',
+          gridMajor: 'rgba(196, 181, 253, 0.22)',
+          aurora1: 'rgba(56, 189, 248, 0.20)',
+          aurora2: 'rgba(167, 139, 250, 0.17)',
+          aurora3: 'rgba(224, 242, 254, 0.14)',
+          streaks: ['#e0f2fe', '#7dd3fc', '#c4b5fd', '#67e8f9']
+        },
+        {
           name: 'サイバーシアン＆マゼンタ',
+          bg: '#060714',
           grid: 'rgba(34, 211, 238, 0.16)',
           gridMajor: 'rgba(232, 121, 249, 0.25)',
           aurora1: 'rgba(34, 211, 238, 0.17)',
           aurora2: 'rgba(232, 121, 249, 0.16)',
           aurora3: 'rgba(139, 92, 246, 0.18)',
           streaks: ['#22d3ee', '#e879f9', '#fbbf24', '#a855f7']
-        },
-        {
-          name: '魔術師バイオレット＆ゴールド',
-          grid: 'rgba(168, 85, 247, 0.18)',
-          gridMajor: 'rgba(251, 191, 36, 0.24)',
-          aurora1: 'rgba(139, 92, 246, 0.20)',
-          aurora2: 'rgba(251, 191, 36, 0.14)',
-          aurora3: 'rgba(236, 72, 153, 0.15)',
-          streaks: ['#fbbf24', '#c084fc', '#f472b6', '#38bdf8']
-        },
-        {
-          name: '深海エメラルド＆クリムゾン',
-          grid: 'rgba(52, 211, 153, 0.16)',
-          gridMajor: 'rgba(56, 189, 248, 0.24)',
-          aurora1: 'rgba(16, 185, 129, 0.17)',
-          aurora2: 'rgba(59, 130, 246, 0.18)',
-          aurora3: 'rgba(244, 63, 94, 0.13)',
-          streaks: ['#34d399', '#38bdf8', '#fb7185', '#fde047']
         }
       ];
 
@@ -1490,6 +1575,7 @@
       const GRID_SIZE = 48;
 
       const pixelStars = [];
+      const snowflakes = [];
       const lightStreaks = [];
       const cursorParticles = [];
       const tapRipples = [];
@@ -1498,21 +1584,40 @@
         width = canvas.width = window.innerWidth;
         height = canvas.height = window.innerHeight;
         initPixelStars();
+        initSnowflakes();
       }
 
       function initPixelStars() {
         pixelStars.length = 0;
-        const count = Math.min(105, Math.floor((width * height) / 13000));
+        const count = Math.min(90, Math.floor((width * height) / 14500));
         const pal = PALETTES[paletteIdx];
         for (let i = 0; i < count; i++) {
           pixelStars.push({
             x: Math.floor(Math.random() * width),
             y: Math.floor(Math.random() * height),
-            size: Math.random() < 0.28 ? 4 : 2,
+            size: Math.random() < 0.3 ? 4 : 2,
             phase: Math.random() * Math.PI * 2,
-            speed: 0.015 + Math.random() * 0.032,
+            speed: 0.015 + Math.random() * 0.03,
             color: pal.streaks[i % pal.streaks.length],
-            cross: Math.random() < 0.24
+            cross: Math.random() < 0.3
+          });
+        }
+      }
+
+      function initSnowflakes() {
+        snowflakes.length = 0;
+        const count = Math.min(95, Math.floor((width * height) / 12000));
+        for (let i = 0; i < count; i++) {
+          snowflakes.push({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            r: 1.2 + Math.random() * 2.8,
+            vy: 0.55 + Math.random() * 1.25,
+            swayAmp: 0.3 + Math.random() * 0.9,
+            swaySpeed: 0.012 + Math.random() * 0.02,
+            phase: Math.random() * Math.PI * 2,
+            alpha: 0.45 + Math.random() * 0.5,
+            sparkle: Math.random() < 0.22
           });
         }
       }
@@ -1580,8 +1685,8 @@
       }
 
       function spawnTapPopBurst(x, y) {
-        const icons = ['✦', '★', '♥', '✧', '♪'];
-        const colors = ['#22d3ee', '#e879f9', '#fbbf24', '#f472b6', '#38bdf8'];
+        const icons = ['❄', '✦', '★', '♥', '✧'];
+        const colors = ['#fde047', '#fb7185', '#34d399', '#7dd3fc', '#ffffff'];
         const count = 7;
         for (let i = 0; i < count; i++) {
           const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
@@ -1625,13 +1730,13 @@
       animalBtn?.addEventListener('click', (e) => {
         e.stopPropagation();
         reactAnimal(true);
-        showNotice('ぴょこっ！うさみみアニマルが跳ねたよ💕');
+        showNotice('ぴょこっ！雪の中でうさみみアニマルが跳ねたよ❄️💕');
       });
 
       animalBtn?.addEventListener('touchstart', (e) => {
         e.stopPropagation();
         reactAnimal(true);
-        showNotice('ぴょこっ！うさみみアニマルが跳ねたよ💕');
+        showNotice('ぴょこっ！雪の中でうさみみアニマルが跳ねたよ❄️💕');
       }, { passive: true });
 
       window.addEventListener('pointermove', (e) => {
@@ -1641,6 +1746,7 @@
       });
 
       window.addEventListener('pointerdown', (e) => {
+        if (profileModal?.classList.contains('is-open')) return;
         spawnCursorDust(e.clientX, e.clientY, 12);
         spawnTapRipple(e.clientX, e.clientY);
         spawnTapPopBurst(e.clientX, e.clientY);
@@ -1651,7 +1757,7 @@
         spawnLightStreak(7);
         spawnTapRipple(width * 0.5, height * 0.35);
         reactAnimal(false);
-        showNotice('⚡ ネオンパルスを放ちました！');
+        showNotice('❄️ イルミネーションパルスを放ちました！');
       });
 
       document.getElementById('btnPaletteShift')?.addEventListener('click', () => {
@@ -1666,20 +1772,20 @@
         const t = now * 0.001;
         const pal = PALETTES[paletteIdx];
 
-        ctx.fillStyle = '#060714';
+        ctx.fillStyle = pal.bg;
         ctx.fillRect(0, 0, width, height);
 
         const a1x = width * 0.2 + Math.sin(t * 0.45) * 75;
         const a1y = height * 0.24 + Math.cos(t * 0.35) * 55;
-        const g1 = ctx.createRadialGradient(a1x, a1y, 10, a1x, a1y, Math.max(width, height) * 0.5);
+        const g1 = ctx.createRadialGradient(a1x, a1y, 10, a1x, a1y, Math.max(width, height) * 0.52);
         g1.addColorStop(0, pal.aurora1);
         g1.addColorStop(1, 'transparent');
         ctx.fillStyle = g1;
         ctx.fillRect(0, 0, width, height);
 
         const a2x = width * 0.8 + Math.cos(t * 0.4) * 80;
-        const a2y = height * 0.62 + Math.sin(t * 0.5) * 60;
-        const g2 = ctx.createRadialGradient(a2x, a2y, 10, a2x, a2y, Math.max(width, height) * 0.5);
+        const a2y = height * 0.58 + Math.sin(t * 0.5) * 60;
+        const g2 = ctx.createRadialGradient(a2x, a2y, 10, a2x, a2y, Math.max(width, height) * 0.52);
         g2.addColorStop(0, pal.aurora2);
         g2.addColorStop(1, 'transparent');
         ctx.fillStyle = g2;
@@ -1718,6 +1824,7 @@
         }
         ctx.restore();
 
+        /* イルミネーション星 */
         for (let i = 0; i < pixelStars.length; i++) {
           const s = pixelStars[i];
           s.phase += s.speed;
@@ -1730,6 +1837,31 @@
             ctx.fillRect(s.x - s.size, s.y + s.size * 0.5 - 1, s.size * 3, 2);
             ctx.fillRect(s.x + s.size * 0.5 - 1, s.y - s.size, 2, s.size * 3);
           }
+          ctx.restore();
+        }
+
+        /* 降る雪の演出 */
+        for (let i = 0; i < snowflakes.length; i++) {
+          const f = snowflakes[i];
+          f.phase += f.swaySpeed;
+          f.y += f.vy;
+          f.x += Math.sin(f.phase) * f.swayAmp;
+
+          if (f.y > height + 8) {
+            f.y = -8;
+            f.x = Math.random() * width;
+          }
+          if (f.x < -8) f.x = width + 8;
+          if (f.x > width + 8) f.x = -8;
+
+          ctx.save();
+          ctx.globalAlpha = f.alpha;
+          ctx.fillStyle = '#ffffff';
+          ctx.shadowBlur = f.sparkle ? 8 : 4;
+          ctx.shadowColor = f.sparkle ? '#bae6fd' : '#ffffff';
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fill();
           ctx.restore();
         }
 
