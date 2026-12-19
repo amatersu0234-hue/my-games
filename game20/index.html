@@ -1,0 +1,1729 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>BLUE HORIZON - リアル立体水族館</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-scalable: none; -webkit-user-select: none; }
+  body {
+    background: #020617;
+    color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+    overflow: hidden;
+    height: 100dvh;
+    width: 100vw;
+  }
+  #app {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+  canvas#world {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* エントランス（入口画面） */
+  #entrance-screen {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 25%, rgba(14, 116, 144, 0.72), rgba(3, 7, 18, 0.96) 75%);
+    backdrop-filter: blur(6px);
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 24px;
+    transition: opacity 0.5s ease;
+  }
+  .ent-sub { font-size: 11px; letter-spacing: 4px; color: #7dd3fc; margin-bottom: 8px; }
+  .ent-title {
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    background: linear-gradient(180deg, #ffffff 0%, #bae6fd 60%, #38bdf8 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 12px;
+  }
+  .ent-desc { font-size: 13px; color: #cbd5e1; line-height: 1.7; max-width: 320px; margin-bottom: 24px; }
+  .ent-btn-group { display: flex; flex-direction: column; gap: 11px; width: 100%; max-width: 265px; }
+  .btn-primary {
+    padding: 14px 24px; font-size: 16px; font-weight: bold; color: #fff;
+    background: linear-gradient(135deg, #0284c7, #1d4ed8);
+    border: 1px solid rgba(255,255,255,0.4); border-radius: 30px;
+    box-shadow: 0 6px 22px rgba(2, 132, 199, 0.5); cursor: pointer;
+  }
+  .btn-secondary {
+    padding: 12px 24px; font-size: 14px; font-weight: bold; color: #e0f2fe;
+    background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(125, 211, 252, 0.45);
+    border-radius: 30px; cursor: pointer; text-decoration: none; display: block;
+  }
+  .credit-footer {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: rgba(255, 255, 255, 0.45);
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  /* 上部HUD */
+  #hud-top {
+    position: absolute;
+    top: 10px; left: 10px; right: 10px;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    z-index: 20; pointer-events: none; transition: opacity 0.3s;
+  }
+  .tank-badge {
+    background: rgba(6, 15, 28, 0.78);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(125, 211, 252, 0.35);
+    border-radius: 12px;
+    padding: 7px 12px;
+    pointer-events: auto;
+    max-width: 50%;
+  }
+  .tank-num { font-size: 9px; color: #7dd3fc; letter-spacing: 1px; display: block; }
+  .tank-name { font-size: 12.5px; font-weight: bold; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tank-sub { font-size: 10px; color: #fde68a; margin-top: 2px; }
+  .coin-badge {
+    background: rgba(6, 15, 28, 0.85);
+    border: 1px solid rgba(251, 191, 36, 0.65);
+    border-radius: 10px;
+    padding: 5px 9px;
+    font-size: 12px;
+    font-weight: bold;
+    color: #fde68a;
+    pointer-events: auto;
+  }
+  .top-actions {
+    display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 5px; pointer-events: auto;
+  }
+  .icon-btn {
+    background: rgba(6, 15, 28, 0.82);
+    backdrop-filter: blur(8px);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 9px;
+    padding: 6px 9px;
+    font-size: 11px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .icon-btn:active { transform: scale(0.95); }
+
+  /* 館内歩行コントローラー */
+  #walk-controls {
+    position: absolute;
+    bottom: 68px; left: 14px;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    z-index: 20; transition: opacity 0.3s;
+  }
+  .walk-row { display: flex; gap: 4px; }
+  .walk-btn {
+    width: 44px; height: 40px;
+    background: rgba(8, 18, 34, 0.72);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(125, 211, 252, 0.38);
+    border-radius: 10px;
+    color: #e0f2fe;
+    font-size: 14px; font-weight: bold;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+  }
+  .walk-btn:active { background: rgba(14, 165, 233, 0.55); transform: scale(0.94); }
+  .walk-label {
+    font-size: 9px; color: #bae6fd; background: rgba(0,0,0,0.55);
+    padding: 2px 8px; border-radius: 8px;
+  }
+
+  /* 距離＆スタンプインジケーター */
+  #dist-indicator {
+    position: absolute;
+    bottom: 68px; right: 14px;
+    background: rgba(6, 15, 28, 0.72);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 10px;
+    padding: 6px 10px;
+    font-size: 11px; color: #bae6fd;
+    z-index: 20; pointer-events: none; transition: opacity 0.3s;
+    text-align: right; line-height: 1.4;
+  }
+
+  /* 下部アクションバー */
+  #hud-bottom {
+    position: absolute;
+    bottom: 14px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 5px;
+    background: rgba(6, 15, 28, 0.86);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    padding: 7px 10px; border-radius: 24px;
+    z-index: 20; transition: opacity 0.3s; white-space: nowrap;
+  }
+  .bar-btn {
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff; border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 16px; padding: 6px 9px; font-size: 11px; font-weight: bold; cursor: pointer;
+  }
+  .bar-btn:active { background: rgba(56, 189, 248, 0.4); }
+  .bar-btn-gacha {
+    background: linear-gradient(135deg, #f59e0b, #ea580c);
+    border-color: #fde68a;
+  }
+
+  /* 生き物・看板解説パネル */
+  #info-panel {
+    position: absolute;
+    top: 76px; left: 50%; transform: translateX(-50%);
+    width: 90%; max-width: 380px;
+    background: rgba(6, 16, 30, 0.94);
+    backdrop-filter: blur(10px);
+    border: 1px solid #38bdf8;
+    border-radius: 14px;
+    padding: 12px 14px;
+    z-index: 25; display: none;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.75);
+  }
+  .info-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .info-title { font-size: 16px; font-weight: bold; color: #7dd3fc; }
+  .info-sub { font-size: 11px; color: #94a3b8; margin-bottom: 5px; }
+  .info-desc { font-size: 12px; color: #e2e8f0; line-height: 1.5; }
+
+  /* フォトモード */
+  #photo-ui { position: absolute; inset: 0; pointer-events: none; z-index: 40; display: none; }
+  .viewfinder { position: absolute; inset: 16px; border: 1px solid rgba(255, 255, 255, 0.45); border-radius: 8px; }
+  .photo-controls {
+    position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 14px;
+    background: rgba(0, 0, 0, 0.7); padding: 9px 18px; border-radius: 30px; pointer-events: auto;
+  }
+  #shutter-btn {
+    width: 52px; height: 52px; border-radius: 50%; background: #fff;
+    border: 4px solid #38bdf8; cursor: pointer; box-shadow: 0 0 15px rgba(255,255,255,0.6);
+  }
+  #flash-overlay {
+    position: absolute; inset: 0; background: #fff; opacity: 0;
+    pointer-events: none; z-index: 90; transition: opacity 0.25s ease-out;
+  }
+
+  /* モーダル共通 */
+  .modal {
+    position: absolute; inset: 0;
+    background: rgba(4, 10, 20, 0.95);
+    backdrop-filter: blur(10px);
+    z-index: 60; display: none; flex-direction: column; padding: 16px;
+  }
+  .modal-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.2); margin-bottom: 10px;
+  }
+  .modal-title { font-size: 16px; font-weight: bold; color: #7dd3fc; }
+  .modal-body { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-bottom: 28px; }
+
+  .card-item {
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(125, 211, 252, 0.25);
+    border-radius: 12px; padding: 12px;
+  }
+  .card-item.active { border-color: #38bdf8; background: rgba(14, 165, 233, 0.2); }
+  .creature-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+  .c-tag {
+    font-size: 10.5px; background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(255,255,255,0.18); padding: 2px 7px; border-radius: 6px; color: #bae6fd;
+  }
+
+  /* ガチャモーダル＆演出 */
+  #gacha-box {
+    background: radial-gradient(circle at 50% 20%, #1e3a5f, #091322 75%);
+    border: 2px solid #fbbf24;
+    border-radius: 20px;
+    padding: 20px;
+    width: 94%; max-width: 390px;
+    margin: auto;
+    text-align: center;
+    box-shadow: 0 0 35px rgba(251, 191, 36, 0.28);
+  }
+  #capsule-stage {
+    height: 180px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    margin: 12px 0;
+  }
+  .capsule {
+    width: 96px; height: 96px;
+    border-radius: 50%;
+    background: linear-gradient(180deg, #38bdf8 0%, #38bdf8 48%, #f8fafc 52%, #e2e8f0 100%);
+    border: 4px solid #fff;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.6), inset -8px -8px 16px rgba(0,0,0,0.18);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 32px;
+  }
+  .capsule.shake { animation: shakeCap 0.7s ease-in-out infinite; }
+  @keyframes shakeCap {
+    0%, 100% { transform: translate(0, 0) rotate(0deg); }
+    20% { transform: translate(-8px, -4px) rotate(-12deg); }
+    40% { transform: translate(8px, 2px) rotate(12deg); }
+    60% { transform: translate(-6px, 4px) rotate(-8deg); }
+    80% { transform: translate(6px, -6px) rotate(8deg); }
+  }
+
+  /* 4タイプのグッズ表現 */
+  .goods-card {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 8px; animation: popIn 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
+  }
+  @keyframes popIn {
+    from { transform: scale(0.4); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .goods-visual { position: relative; display: flex; align-items: center; justify-content: center; }
+  .goods-badge {
+    width: 112px; height: 112px; border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #e0f2fe, #0284c7 65%, #0f172a 100%);
+    border: 5px solid #e2e8f0;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.55), inset 0 0 12px rgba(255,255,255,0.5);
+    overflow: hidden;
+  }
+  .goods-stand {
+    width: 116px; height: 112px; border-radius: 16px;
+    background: rgba(255,255,255,0.16);
+    border: 3px solid rgba(224,242,254,0.85);
+    box-shadow: 0 8px 18px rgba(0,0,0,0.45);
+    margin-bottom: 10px;
+  }
+  .goods-stand::after {
+    content: ""; position: absolute; bottom: -14px; left: 50%; transform: translateX(-50%);
+    width: 82px; height: 12px; border-radius: 50%;
+    background: linear-gradient(180deg, rgba(186,230,253,0.9), rgba(56,189,248,0.55));
+    border: 1.5px solid #fff;
+  }
+  .goods-acryl {
+    width: 114px; height: 96px; border-radius: 26px;
+    background: linear-gradient(135deg, rgba(255,255,255,0.38), rgba(186,230,253,0.18));
+    border: 3.5px solid rgba(255,255,255,0.92);
+    box-shadow: 0 6px 16px rgba(56,189,248,0.35);
+  }
+  .goods-plush {
+    width: 116px; height: 106px; border-radius: 42% 42% 48% 48%;
+    background: radial-gradient(circle at 35% 30%, #fef9c3, #fde68a 60%, #f59e0b 100%);
+    border: 4px dashed rgba(255,255,255,0.9);
+    box-shadow: 0 8px 20px rgba(245,158,11,0.45);
+  }
+  .goods-visual img { max-width: 86%; max-height: 82%; object-fit: contain; pointer-events: none; }
+  .goods-emoji { font-size: 46px; }
+  .goods-type-pill {
+    font-size: 11px; font-weight: bold; padding: 3px 10px; border-radius: 12px;
+    background: rgba(251,191,36,0.22); border: 1px solid #fbbf24; color: #fde68a;
+  }
+
+  /* 図鑑グリッド */
+  .zukan-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .zukan-cell {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 10px; padding: 8px 4px; text-align: center; min-height: 92px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  }
+  .zukan-cell.got { border-color: rgba(56, 189, 248, 0.55); background: rgba(14, 165, 233, 0.14); }
+  .zukan-cell img { width: 48px; height: 38px; object-fit: contain; }
+  .zukan-name { font-size: 9.5px; color: #e2e8f0; line-height: 1.2; }
+  .zukan-type { font-size: 8.5px; color: #7dd3fc; }
+  .zukan-lock { font-size: 20px; color: #475569; }
+  .filter-tabs { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+  .filter-tab {
+    font-size: 10.5px; padding: 4px 10px; border-radius: 14px;
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2);
+    color: #cbd5e1; cursor: pointer;
+  }
+  .filter-tab.active { background: #0284c7; border-color: #7dd3fc; color: #fff; font-weight: bold; }
+
+  #toast {
+    position: absolute; top: 72px; left: 50%; transform: translateX(-50%);
+    background: rgba(14, 165, 233, 0.95); color: #fff;
+    padding: 6px 15px; border-radius: 20px; font-size: 12px; font-weight: bold;
+    opacity: 0; pointer-events: none; z-index: 80; transition: opacity 0.3s; white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <canvas id="world"></canvas>
+  <div id="flash-overlay"></div>
+  <div id="toast"></div>
+
+  <!-- 1. エントランス -->
+  <div id="entrance-screen">
+    <div class="ent-sub">REALISTIC AQUARIUM</div>
+    <h1 class="ent-title">BLUE HORIZON</h1>
+    <p class="ent-desc">
+      全24種の海の生き物・11種の展示パーツ•売店<br>
+      エサやり・観察・撮影でコインを貯めて、<br>
+      お土産コーナーの全96種ガチャをコンプリートしよう✨
+    </p>
+    <div class="ent-btn-group">
+      <button class="btn-primary" onclick="enterAquarium(0)">入館する（大水槽へ）</button>
+      <button class="btn-secondary" onclick="enterWithMap()">🗺️ 館内マップから選ぶ</button>
+      <a class="btn-secondary" href="./">🏠 マイゲーム作品集へ戻る</a>
+    </div>
+    <div class="credit-footer">© 2026 アメノウズメ / All Rights Reserved.</div>
+  </div>
+
+  <!-- 2. 上部HUD -->
+  <div id="hud-top">
+    <div class="tank-badge" onclick="openMapModal()">
+      <span class="tank-num" id="hud-tank-num">AREA 01 / 08</span>
+      <span class="tank-name" id="hud-tank-name">黒潮・大洋の巨大パノラマ水槽</span>
+      <div class="tank-sub" id="hud-tank-sub">未観察: --種</div>
+    </div>
+    <div class="top-actions">
+      <div class="coin-badge">🪙 <span id="coin-count">10</span></div>
+      <button class="icon-btn" onclick="openMapModal()">🗺️ マップ</button>
+      <button class="icon-btn" onclick="returnEntrance()">🚪 入口</button>
+    </div>
+  </div>
+
+  <!-- 3. 館内歩行コントローラー -->
+  <div id="walk-controls">
+    <button class="walk-btn" id="btn-forward" title="水槽に近寄る">▲</button>
+    <div class="walk-row">
+      <button class="walk-btn" id="btn-left" title="左へ歩く">◀</button>
+      <button class="walk-btn" id="btn-back" title="水槽から離れる">▼</button>
+      <button class="walk-btn" id="btn-right" title="右へ歩く">▶</button>
+    </div>
+    <div class="walk-label">▲で近づく</div>
+  </div>
+
+  <!-- 距離＆スタンプラリー表示 -->
+  <div id="dist-indicator">
+    <div id="dist-line">距離: <span id="dist-val">標準</span></div>
+    <div style="color:#fde68a; font-size:10px;">🚩 スタンプ: <span id="stamp-count">0</span>/8</div>
+  </div>
+
+  <!-- 4. 生き物＆看板解説パネル -->
+  <div id="info-panel">
+    <div class="info-header">
+      <span class="info-title" id="info-name">ジンベエザメ</span>
+      <button class="icon-btn" style="padding:3px 8px;" onclick="clearFocus()">✕ 解除</button>
+    </div>
+    <div class="info-sub" id="info-meta">テンジクザメ目 / 体長: 約10〜12m</div>
+    <div class="info-desc" id="info-desc">解説文</div>
+  </div>
+
+  <!-- 5. 下部アクションバー -->
+  <div id="hud-bottom">
+    <button class="bar-btn" id="btn-feed" onclick="dropFood()">🐟 エサやり</button>
+    <button class="bar-btn bar-btn-gacha" id="btn-gacha-main" style="display:none;" onclick="openGachaModal()">🎰 ガチャ</button>
+    <button class="bar-btn" onclick="openZukanModal()">🎁 図鑑:<span id="zukan-count-mini">0</span>/96</button>
+    <button class="bar-btn" onclick="cycleLighting()">💡 <span id="light-label">昼</span></button>
+    <button class="bar-btn" onclick="enterPhotoMode()">📸 撮影</button>
+    <button class="bar-btn" onclick="toggleAudio()" id="audio-btn">🔊</button>
+  </div>
+
+  <!-- 6. フォトモードUI -->
+  <div id="photo-ui">
+    <div class="viewfinder"></div>
+    <div class="photo-controls">
+      <button class="icon-btn" onclick="exitPhotoMode()">戻る</button>
+      <input type="range" id="zoom-slider" min="1" max="2.2" step="0.05" value="1" style="width:110px;">
+      <button id="shutter-btn" onclick="takePhoto()" title="撮影"></button>
+    </div>
+  </div>
+
+  <!-- 7. 館内マップモーダル -->
+  <div id="map-modal" class="modal">
+    <div class="modal-header">
+      <span class="modal-title">🗺️ 館内フロアマップ（全8エリア）</span>
+      <button class="icon-btn" onclick="closeModal('map-modal')">閉じる</button>
+    </div>
+    <div class="modal-body" id="map-list"></div>
+  </div>
+
+  <!-- 8. ガチャモーダル -->
+  <div id="gacha-modal" class="modal" style="justify-content:center; align-items:center;">
+    <div id="gacha-box">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-size:16px; font-weight:bold; color:#fde68a;">🎰 水族館お土産ガチャ</span>
+        <span style="font-size:12px; color:#fde68a;">🪙 <span id="gacha-coins">10</span></span>
+      </div>
+      <div style="font-size:11px; color:#cbd5e1; margin-top:4px;">1回 🪙1枚 / 全24種 × 4タイプ（計96種）</div>
+      <div id="capsule-stage"><div class="capsule" id="gacha-capsule">🎁</div></div>
+      <div id="gacha-result-text" style="min-height:36px; font-size:13px; color:#e2e8f0; margin-bottom:12px;">
+        ハンドルをタップしてガチャを回そう！
+      </div>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <button class="btn-primary" id="spin-btn" onclick="spinGacha()" style="background:linear-gradient(135deg,#f59e0b,#d97706);">🎰 回す（🪙1枚）</button>
+        <div style="display:flex; gap:8px; justify-content:center;">
+          <button class="btn-secondary" style="font-size:12px; padding:8px 14px;" onclick="closeModal('gacha-modal'); openZukanModal();">🎁 図鑑を見る</button>
+          <button class="btn-secondary" style="font-size:12px; padding:8px 14px;" onclick="closeModal('gacha-modal')">閉じる</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 9. お土産コレクション図鑑モーダル（全96種） -->
+  <div id="zukan-modal" class="modal">
+    <div class="modal-header">
+      <span class="modal-title">🎁 お土産図鑑（<span id="zukan-progress">0</span> / 96）</span>
+      <button class="icon-btn" onclick="closeModal('zukan-modal')">閉じる</button>
+    </div>
+    <div class="filter-tabs" id="zukan-filters"></div>
+    <div class="modal-body"><div class="zukan-grid" id="zukan-grid"></div></div>
+  </div>
+
+  <!-- 10. 写真プレビュー＆保存モーダル -->
+  <div id="photo-modal" class="modal" style="justify-content:center; align-items:center;">
+    <div style="background:#0b172a; border:2px solid #38bdf8; border-radius:16px; padding:16px; width:92%; max-width:400px; text-align:center;">
+      <div style="font-weight:bold; color:#7dd3fc; margin-bottom:10px;">📸 撮影完了！（🪙+2コイン！）</div>
+      <img id="captured-img" style="width:100%; border-radius:10px; border:1px solid rgba(255,255,255,0.2); margin-bottom:12px;" />
+      <div style="display:flex; gap:10px; justify-content:center;">
+        <a id="download-link" download="aquarium_photo.png" class="btn-primary" style="text-decoration:none; font-size:14px; padding:10px 18px;">💾 画像を保存</a>
+        <button class="btn-secondary" style="font-size:14px; padding:10px 18px;" onclick="closeModal('photo-modal')">閉じる</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// =========================================================================
+// ▼▼▼ 【画像ファイル名設定リスト（GitHub公開用）】 ▼▼▼
+// =========================================================================
+const CREATURE_IMAGES = {
+  "ジンベエザメ": "1797394155368.png",
+  "マンタ": "1797394171259.png",
+  "マンボウ": "17973943091949.png",
+  "ホホジロザメ": "1797394261479.png",
+  "コバンザメ": "1797394281067.png",
+  "ザトウクジラ": "1797394193075.png",
+  "バンドウイルカ": "1797397243511.png",
+  "シャチ": "1797462702713.png",
+  "ゴマフアザラシ": "1797397258340.png",
+  "オットセイ": "1797397306575.png",
+  "オットセイ_陸上": "1797467289014.png",
+  "ペンギン": "1797462717157.png",
+  "ペンギン_陸上": "1797467273688.png",
+  "マダイ": "1797592906745.png",
+  "クロマグロ": "1797472277531.png",
+  "カンパチ": "1797472297070.png",
+  "スズキ": "179747231921.png",
+  "アオリイカ": "1797472496290.png",
+  "アオウミガメ": "1797462735165.png",
+  "カクレクマノミ": "1797472429028.png",
+  "ナンヨウハギ": "1797472446702.png",
+  "ミノカサゴ": "1797472469085.png",
+  "リュウグウノツカイ": "1797472694281.png",
+  "ミズクラゲ": "1797472715416.png",
+  "メンダコ": "1797472738780.png",
+  "タチウオ": "1797472765033.png"
+};
+
+const DECO_IMAGES = {
+  "海底岩礁": "1797399877446.png",
+  "大型海岩": "1797462320770.png",
+  "海底流木": "1797462335927.png",
+  "沈没船": "1797462426526.png",
+  "海底遺跡": "1797462365053.png",
+  "サンゴ礁": "1797399894225.png",
+  "イソギンチャク＆サンゴ": "1797462442787.png",
+  "海藻ケルプ": "1797399917440.png",
+  "雪氷の岩場": "1797473015877.png",
+  "流氷・氷山": "1797472994509.png",
+  "雪山の氷壁": "1797472975898.png"
+};
+
+const BG_IMAGES = {
+  "黒潮・大洋背景": "1797507462933.png",
+  "クジラ＆イルカ背景": "179750747130.jpg",
+  "日本の海・岩場と藻場背景": "1797510566210.jpg",
+  "サンゴ礁トロピカル背景": "1797507488681.png",
+  "深海ブルーゾーン背景": "1797507502575.png",
+  "売店（お土産・ガチャ）背景": "1797578908687.jpg"
+};
+
+const FACILITY_IMAGES = {
+  "解説ボード": "1797485287662.png",
+  "木製ベンチ": "1797485304990.png",
+  "館内アーチ柱": "1797485329492.png",
+  "お土産＆ガチャ": "1797578908687.jpg"
+};
+// =========================================================================
+
+const loadedImages = {};
+const loadedDecos = {};
+const loadedBgs = {};
+const loadedFacilities = {};
+
+function registerImg(name, file, store) {
+  if (file && file.trim() !== "") {
+    const img = new Image();
+    img.src = `./${file.trim()}`;
+    img.onload = () => { store[name] = img; };
+  }
+}
+Object.entries(CREATURE_IMAGES).forEach(([k, v]) => registerImg(k, v, loadedImages));
+Object.entries(DECO_IMAGES).forEach(([k, v]) => registerImg(k, v, loadedDecos));
+Object.entries(BG_IMAGES).forEach(([k, v]) => registerImg(k, v, loadedBgs));
+Object.entries(FACILITY_IMAGES).forEach(([k, v]) => registerImg(k, v, loadedFacilities));
+
+function drawImageCover(c, img, x, y, w, h) {
+  const imgRatio = img.width / img.height;
+  const boxRatio = w / h;
+  let dw = w, dh = h, dx = x, dy = y;
+  if (imgRatio > boxRatio) {
+    dh = h; dw = h * imgRatio; dx = x + (w - dw) * 0.5;
+  } else {
+    dw = w; dh = w / imgRatio; dy = y + (h - dh) * 0.5;
+  }
+  c.drawImage(img, dx, dy, dw, dh);
+}
+
+// ==========================================
+// コイン＆全96種お土産コレクション＆スタンプラリー
+// ==========================================
+const GOODS_SPECIES = [
+  "ジンベエザメ", "マンタ", "マンボウ", "ホホジロザメ", "コバンザメ",
+  "ザトウクジラ", "バンドウイルカ", "シャチ",
+  "ゴマフアザラシ", "オットセイ", "ペンギン",
+  "マダイ", "クロマグロ", "カンパチ", "スズキ", "アオリイカ",
+  "アオウミガメ", "カクレクマノミ", "ナンヨウハギ", "ミノカサゴ",
+  "リュウグウノツカイ", "ミズクラゲ", "メンダコ", "タチウオ"
+];
+const GOODS_TYPES = [
+  { id: "badge", label: "缶バッジ", cls: "goods-badge" },
+  { id: "stand", label: "アクスタ", cls: "goods-stand" },
+  { id: "acryl", label: "アクバ", cls: "goods-acryl" },
+  { id: "plush", label: "ぬいぐるみ", cls: "goods-plush" }
+];
+
+let coins = 10;
+let collectedGoods = {};
+let observedSpecies = {};
+let visitedAreas = {};
+let stampBonusClaimed = false;
+
+try {
+  const saved = JSON.parse(localStorage.getItem("blue_horizon_save_v2") || "{}");
+  if (typeof saved.coins === "number") coins = saved.coins;
+  if (saved.collectedGoods) collectedGoods = saved.collectedGoods;
+  if (saved.observedSpecies) observedSpecies = saved.observedSpecies;
+  if (saved.visitedAreas) visitedAreas = saved.visitedAreas;
+  if (saved.stampBonusClaimed) stampBonusClaimed = !!saved.stampBonusClaimed;
+} catch (e) {}
+
+function saveProgress() {
+  try {
+    localStorage.setItem("blue_horizon_save_v2", JSON.stringify({
+      coins, collectedGoods, observedSpecies, visitedAreas, stampBonusClaimed
+    }));
+  } catch (e) {}
+  updateCoinUI();
+}
+function addCoins(n, msg) {
+  coins += n; saveProgress();
+  if (msg) showToast(msg);
+}
+function updateCoinUI() {
+  document.getElementById("coin-count").textContent = coins;
+  document.getElementById("gacha-coins").textContent = coins;
+  const totalGot = Object.keys(collectedGoods).length;
+  document.getElementById("zukan-count-mini").textContent = totalGot;
+  document.getElementById("zukan-progress").textContent = totalGot;
+  document.getElementById("stamp-count").textContent = Object.keys(visitedAreas).length;
+}
+
+// ==========================================
+// 全8エリアデータ
+// ==========================================
+const TANKS = [
+  {
+    id: 0, name: "黒潮・大洋の巨大パノラマ水槽",
+    desc: "ジンベエザメやマンタ、マンボウ、サメ＆コバンザメが沈没船や遺跡の上を回遊するメイン大水槽。",
+    bgKey: "黒潮・大洋背景", bgTop: "#0d4d78", bgBot: "#021224", rayColor: "rgba(186, 230, 253, 0.17)",
+    bgmType: "ocean", hasLand: false, isShop: false, hasBench: true, benchSide: "right",
+    creatures: [
+      "ジンベエザメ", "マンタ", "マンタ", "マンタ", "マンボウ", "マンボウ",
+      "ホホジロザメ", "ホホジロザメ", "コバンザメ", "コバンザメ", "コバンザメ", "コバンザメ",
+      "マダイ", "マダイ", "マダイ", "マダイ", "クロマグロ", "クロマグロ", "クロマグロ", "クロマグロ",
+      "カンパチ", "カンパチ", "カンパチ", "スズキ", "スズキ", "スズキ", "アオリイカ", "アオリイカ"
+    ],
+    decos: [
+      { type: "海底遺跡", x: -340, y: 0.85, z: 0.42, scale: 0.92 },
+      { type: "沈没船", x: 310, y: 0.86, z: 0.48, scale: 0.95 },
+      { type: "大型海岩", x: -80, y: 0.88, z: 0.62, scale: 0.85 },
+      { type: "海底岩礁", x: 140, y: 0.89, z: 0.72, scale: 0.82 },
+      { type: "海藻ケルプ", x: -450, y: 0.84, z: 0.58, scale: 0.82 }
+    ],
+    aerators: [-340, -140, 180, 380]
+  },
+  {
+    id: 1, name: "クジラ＆イルカのオーシャンホール",
+    desc: "ザトウクジラやバンドウイルカ、シャチがダイナミックに泳ぎ回る外洋ホール。",
+    bgKey: "クジラ＆イルカ背景", bgTop: "#0a5685", bgBot: "#03152b", rayColor: "rgba(224, 242, 254, 0.19)",
+    bgmType: "ocean", hasLand: false, isShop: false, hasBench: false,
+    creatures: [
+      "ザトウクジラ", "ザトウクジラ",
+      "バンドウイルカ", "バンドウイルカ", "バンドウイルカ", "バンドウイルカ", "バンドウイルカ", "バンドウイルカ", "バンドウイルカ",
+      "シャチ", "シャチ"
+    ],
+    decos: [
+      { type: "大型海岩", x: -420, y: 0.87, z: 0.42, scale: 0.95 },
+      { type: "海底遺跡", x: 20, y: 0.88, z: 0.40, scale: 0.85 },
+      { type: "海底岩礁", x: 400, y: 0.87, z: 0.50, scale: 0.88 },
+      { type: "海底流木", x: -180, y: 0.89, z: 0.62, scale: 0.75 },
+      { type: "海藻ケルプ", x: 260, y: 0.86, z: 0.55, scale: 0.78 }
+    ],
+    aerators: [-280, 0, 260]
+  },
+  {
+    id: 2, name: "ゴマフアザラシの流氷＆円柱水槽",
+    desc: "上は雪氷の岩場と流氷、下はクリアな水中！ゴマ模様のアザラシが悠々と泳ぎます。",
+    bgKey: null, bgTop: "#0c5a80", bgBot: "#031c30", rayColor: "rgba(204, 251, 241, 0.20)",
+    bgmType: "arctic", hasLand: true, isShop: false, hasBench: true, benchSide: "left",
+    waterlineRatio: 0.44, backdrop: "雪山の氷壁",
+    creatures: ["ゴマフアザラシ", "ゴマフアザラシ", "ゴマフアザラシ", "ゴマフアザラシ", "ゴマフアザラシ"],
+    landCreatures: [],
+    decos: [
+      { type: "雪氷の岩場", x: -135, y: 0.41, z: 0.48, scale: 0.92, isLand: true },
+      { type: "流氷・氷山", x: 135, y: 0.43, z: 0.46, scale: 0.82, isLand: true },
+      { type: "大型海岩", x: -160, y: 0.88, z: 0.60, scale: 0.86 },
+      { type: "海底岩礁", x: 165, y: 0.89, z: 0.68, scale: 0.88 },
+      { type: "海藻ケルプ", x: 0, y: 0.86, z: 0.52, scale: 0.72 }
+    ],
+    aerators: [-130, 135]
+  },
+  {
+    id: 3, name: "オットセイ＆ペンギン 極地トンネル",
+    desc: "上は雪氷の岩場で休む姿、下は水中を弾丸のように泳ぐ姿！陸と水が一体化した特別展示。",
+    bgKey: null, bgTop: "#0c5a80", bgBot: "#041a2e", rayColor: "rgba(224, 242, 254, 0.20)",
+    bgmType: "arctic", hasLand: true, isShop: false, hasBench: false,
+    waterlineRatio: 0.44, backdrop: "雪山の氷壁",
+    creatures: [
+      "オットセイ", "オットセイ", "オットセイ", "オットセイ",
+      "ペンギン", "ペンギン", "ペンギン", "ペンギン", "ペンギン", "ペンギン", "ペンギン"
+    ],
+    landCreatures: [
+      { name: "ペンギン_陸上", x: -165, y: 0.35, scale: 0.84, dir: 1 },
+      { name: "ペンギン_陸上", x: -95, y: 0.37, scale: 0.78, dir: -1 },
+      { name: "オットセイ_陸上", x: 115, y: 0.37, scale: 0.92, dir: -1 },
+      { name: "ペンギン_陸上", x: 190, y: 0.35, scale: 0.78, dir: -1 }
+    ],
+    decos: [
+      { type: "雪氷の岩場", x: -145, y: 0.41, z: 0.48, scale: 0.92, isLand: true },
+      { type: "雪氷の岩場", x: 145, y: 0.42, z: 0.50, scale: 0.90, isLand: true },
+      { type: "流氷・氷山", x: 0, y: 0.44, z: 0.42, scale: 0.76, isLand: true },
+      { type: "大型海岩", x: -175, y: 0.88, z: 0.58, scale: 0.86 },
+      { type: "海底岩礁", x: 175, y: 0.88, z: 0.64, scale: 0.88 }
+    ],
+    aerators: [-160, 0, 160]
+  },
+  {
+    id: 4, name: "日本の海・回遊魚水槽",
+    desc: "マダイや銀色に輝くクロマグロ、カンパチ、スズキ、アオリイカが泳ぐ日本の豊かな海。",
+    bgKey: "日本の海・岩場と藻場背景", bgTop: "#094f73", bgBot: "#031424", rayColor: "rgba(186, 230, 253, 0.16)",
+    bgmType: "ocean", hasLand: false, isShop: false, hasBench: true, benchSide: "right",
+    creatures: [
+      "マダイ", "マダイ", "マダイ", "マダイ", "マダイ",
+      "クロマグロ", "クロマグロ", "クロマグロ", "クロマグロ", "クロマグロ",
+      "カンパチ", "カンパチ", "カンパチ", "カンパチ",
+      "スズキ", "スズキ", "スズキ", "スズキ",
+      "アオリイカ", "アオリイカ", "アオリイカ", "アオリイカ", "アオリイカ"
+    ],
+    decos: [
+      { type: "大型海岩", x: -310, y: 0.87, z: 0.52, scale: 0.92 },
+      { type: "海底流木", x: -60, y: 0.88, z: 0.64, scale: 0.88 },
+      { type: "海底岩礁", x: 280, y: 0.87, z: 0.55, scale: 0.85 },
+      { type: "海藻ケルプ", x: -180, y: 0.84, z: 0.48, scale: 0.82 },
+      { type: "海藻ケルプ", x: 170, y: 0.85, z: 0.68, scale: 0.85 }
+    ],
+    aerators: [-210, 180]
+  },
+  {
+    id: 5, name: "サンゴ礁のトロピカル水槽",
+    desc: "太陽光が降り注ぐ南国のサンゴ礁。ウミガメとカラフルな熱帯魚たちの楽園。",
+    bgKey: "サンゴ礁トロピカル背景", bgTop: "#0284c7", bgBot: "#053452", rayColor: "rgba(254, 249, 195, 0.24)",
+    bgmType: "tropical", hasLand: false, isShop: false, hasBench: false,
+    creatures: [
+      "アオウミガメ", "アオウミガメ", "アオウミガメ",
+      "カクレクマノミ", "カクレクマノミ", "カクレクマノミ", "カクレクマノミ", "カクレクマノミ", "カクレクマノミ",
+      "ナンヨウハギ", "ナンヨウハギ", "ナンヨウハギ", "ナンヨウハギ", "ナンヨウハギ",
+      "ミノカサゴ", "ミノカサゴ", "ミノカサゴ",
+      "アオリイカ", "アオリイカ", "アオリイカ"
+    ],
+    decos: [
+      { type: "サンゴ礁", x: -290, y: 0.86, z: 0.62, scale: 1.05 },
+      { type: "イソギンチャク＆サンゴ", x: -50, y: 0.88, z: 0.72, scale: 0.98 },
+      { type: "サンゴ礁", x: 240, y: 0.85, z: 0.55, scale: 1.00 },
+      { type: "イソギンチャク＆サンゴ", x: 390, y: 0.89, z: 0.68, scale: 0.85 },
+      { type: "海底岩礁", x: -420, y: 0.89, z: 0.50, scale: 0.80 }
+    ],
+    aerators: [-240, -60, 120, 310]
+  },
+  {
+    id: 6, name: "深海・神秘のブルーゾーン",
+    desc: "光届かぬ深海の世界。沈没船や古代遺跡のそばをリュウグウノツカイやクラゲが漂います。",
+    bgKey: "深海ブルーゾーン背景", bgTop: "#08122d", bgBot: "#01030a", rayColor: "rgba(129, 140, 248, 0.13)",
+    bgmType: "deep", hasLand: false, isShop: false, hasBench: true, benchSide: "left",
+    creatures: [
+      "リュウグウノツカイ", "リュウグウノツカイ", "リュウグウノツカイ",
+      "ミズクラゲ", "ミズクラゲ", "ミズクラゲ", "ミズクラゲ", "ミズクラゲ", "ミズクラゲ", "ミズクラゲ", "ミズクラゲ", "ミズクラゲ",
+      "メンダコ", "メンダコ", "メンダコ", "メンダコ", "メンダコ",
+      "タチウオ", "タチウオ", "タチウオ", "タチウオ"
+    ],
+    decos: [
+      { type: "沈没船", x: -260, y: 0.85, z: 0.45, scale: 0.92 },
+      { type: "海底遺跡", x: 240, y: 0.85, z: 0.48, scale: 0.90 },
+      { type: "大型海岩", x: 0, y: 0.90, z: 0.62, scale: 0.82 },
+      { type: "海底岩礁", x: -400, y: 0.91, z: 0.55, scale: 0.78 },
+      { type: "海底流木", x: 390, y: 0.90, z: 0.60, scale: 0.76 }
+    ],
+    aerators: [-150, 150]
+  },
+  {
+    id: 7, name: "お土産・ガチャコーナー",
+    desc: "水槽めぐりの後はここでひと息。コインを使って全96種（24種×4タイプ）の水族館グッズガチャを回そう！",
+    bgKey: "売店（お土産・ガチャ）背景", bgTop: "#132a47", bgBot: "#071120", rayColor: "rgba(253, 230, 138, 0.14)",
+    bgmType: "shop", hasLand: false, isShop: true, hasBench: false,
+    creatures: [], decos: [], aerators: []
+  }
+];
+
+const CREATURE_INFO = {
+  "ジンベエザメ": { meta: "テンジクザメ目 / 体長: 約10〜12m", w: 255, h: 108, speed: 29, swim: "cruise", color: "#3b6e8c", desc: "世界最大の魚類。大きな口で海水ごとプランクトンや小魚を吸い込んで食べます。" },
+  "マンタ": { meta: "トビエイ目 / 体幅: 約4〜5m", w: 168, h: 84, speed: 43, swim: "flap", color: "#1e293b", desc: "まるで空を飛ぶように大きな胸びれを羽ばたかせて泳ぐエイの仲間。" },
+  "マンボウ": { meta: "フグ目マンボウ科 / 体長: 約2〜3m", w: 125, h: 130, speed: 22, swim: "wobble", color: "#94a3b8", desc: "独特の平べったい体と上下に伸びたヒレが特徴。のんびり漂います。" },
+  "ホホジロザメ": { meta: "ネズミザメ目 / 体長: 約4.5〜6m", w: 195, h: 84, speed: 58, swim: "cruise", color: "#475569", desc: "流線型の美しい体を持つ海の頂点捕食者。常に回遊しています。" },
+  "コバンザメ": { meta: "スズキ目コバンザメ科 / 体長: 約60〜80cm", w: 72, h: 28, speed: 60, swim: "remora", color: "#64748b", desc: "頭の吸盤でサメやマンタにくっついて移動するおこぼれ上手。" },
+  "ザトウクジラ": { meta: "ヒゲクジラ亜目 / 体長: 約13〜15m", w: 295, h: 118, speed: 27, swim: "whale", color: "#1e3a5f", desc: "長い胸びれと美しい歌声が特徴の大型クジラ。優雅に尾びれを動かして進みます。" },
+  "バンドウイルカ": { meta: "ハクジラ亜目 / 体長: 約2.5〜3.5m", w: 132, h: 56, speed: 70, swim: "dolphin", color: "#64748b", desc: "好奇心旺盛で知能が高いイルカ。スピードを上げて泳ぎ回ります。" },
+  "シャチ": { meta: "マイルカ科 / 体長: 約6〜8m", w: 195, h: 86, speed: 56, swim: "dolphin", color: "#0f172a", desc: "白と黒のコントラストが美しい海の王者。" },
+  "ゴマフアザラシ": { meta: "ネコ目アザラシ科 / 体長: 約1.5m", w: 105, h: 52, speed: 44, swim: "seal", color: "#cbd5e1", desc: "ゴマ模様の丸々とした体が愛らしい海獣。後ろヒレを左右に振って泳ぎます。" },
+  "オットセイ": { meta: "ネコ目アシカ科 / 体長: 約1.8m", w: 112, h: 54, speed: 64, swim: "seal", color: "#57534e", desc: "大きな前ヒレを使って水中を飛ぶように素早く泳ぐことができます。" },
+  "オットセイ_陸上": { meta: "ネコ目アシカ科（陸上休息）", w: 118, h: 88, speed: 0, swim: "land", color: "#57534e", desc: "岩の上で体を起こして日向ぼっこや休憩をしています。" },
+  "ペンギン": { meta: "ペンギン目 / 体長: 約60〜70cm", w: 72, h: 36, speed: 75, swim: "dolphin", color: "#1e293b", desc: "水中に入ると翼（フリッパー）で弾丸のように高速遊泳します。" },
+  "ペンギン_陸上": { meta: "ペンギン目（陸上歩行）", w: 78, h: 82, speed: 0, swim: "land", color: "#1e293b", desc: "雪や岩の上でちょこんと立って周囲を観察しています。" },
+  "マダイ": { meta: "スズキ目タイ科 / 体長: 約50〜80cm", w: 98, h: 52, speed: 40, swim: "cruise", color: "#e11d48", desc: "桜色の体と青い斑点が美しい魚の王様。" },
+  "クロマグロ": { meta: "スズキ目サバ科 / 体長: 約2m", w: 142, h: 60, speed: 78, swim: "cruise", color: "#1e3a8a", desc: "「黒いダイヤ」と呼ばれる高速回遊魚。" },
+  "カンパチ": { meta: "スズキ目アジ科 / 体長: 約1m", w: 102, h: 44, speed: 55, swim: "cruise", color: "#ca8a04", desc: "目の上の斜めの帯模様が漢字の「八」に見えることが名前の由来。" },
+  "スズキ": { meta: "スズキ目スズキ科 / 体長: 約80cm", w: 96, h: 40, speed: 45, swim: "cruise", color: "#94a3b8", desc: "銀白色のスマートな体で群れを作って泳ぎます。" },
+  "アオリイカ": { meta: "ツツイカ目 / 体長: 約40cm", w: 78, h: 38, speed: 36, swim: "squid", color: "#e2e8f0", desc: "「イカの王様」と呼ばれる美しいイカ。ヒレを波打たせて泳ぎます。" },
+  "アオウミガメ": { meta: "カメ目ウミガメ科 / 甲長: 約1m", w: 112, h: 60, speed: 33, swim: "flap", color: "#3f6212", desc: "オールのような前足でゆったりと海を旅するウミガメ。" },
+  "カクレクマノミ": { meta: "スズキ目スズメダイ科 / 体長: 約8cm", w: 50, h: 28, speed: 32, swim: "wobble", color: "#f97316", desc: "オレンジ色に白い3本の帯がかわいい人気者。" },
+  "ナンヨウハギ": { meta: "スズキ目ニザダイ科 / 体長: 約25cm", w: 60, h: 32, speed: 40, swim: "cruise", color: "#2563eb", desc: "鮮やかなロイヤルブルーと黄色い尾びれが目を引く熱帯魚。" },
+  "ミノカサゴ": { meta: "カサゴ目フサカサゴ科 / 体長: 約30cm", w: 80, h: 58, speed: 21, swim: "wobble", color: "#dc2626", desc: "羽衣のように長く美しいヒレを広げて優雅に漂う魚。" },
+  "リュウグウノツカイ": { meta: "アカマンボウ目 / 体長: 約3〜5m", w: 220, h: 48, speed: 26, swim: "ribbon", color: "#cbd5e1", desc: "銀色の長い体と赤い背びれを持つ神秘の深海魚。" },
+  "ミズクラゲ": { meta: "旗口クラゲ目 / 傘径: 約20cm", w: 64, h: 64, speed: 14, swim: "jelly", color: "#a5f3fc", desc: "半透明の傘に4つのクローバー模様があるクラゲ。" },
+  "メンダコ": { meta: "八腕形目メンダコ科 / 体長: 約20cm", w: 58, h: 48, speed: 19, swim: "jelly", color: "#fb7185", desc: "耳のようなヒレと平たい姿が「深海のアイドル」として人気のタコの仲間。" },
+  "タチウオ": { meta: "スズキ目タチウオ科 / 体長: 約1.2m", w: 138, h: 26, speed: 38, swim: "ribbon", color: "#e2e8f0", desc: "刀のように銀色に輝く細長い魚。" }
+};
+
+// ==========================================
+// Web Audio API（リアル寄りアンビエント＆残響BGM＆SE）
+// ==========================================
+let audioCtx = null;
+let audioEnabled = true;
+let ambientGain = null;
+let delayNode = null;
+let delayFeedback = null;
+let bgmTimer = null;
+let bgmStep = 0;
+
+const BGM_SCALES = {
+  ocean:    [261.63, 329.63, 392.00, 493.88, 523.25, 659.25],
+  tropical: [293.66, 369.99, 440.00, 554.37, 587.33, 739.99],
+  arctic:   [329.63, 392.00, 493.88, 587.33, 659.25, 783.99],
+  deep:     [196.00, 246.94, 293.66, 329.63, 392.00],
+  shop:     [523.25, 659.25, 783.99, 987.77, 1046.50, 1318.51]
+};
+
+function createNoiseBuffer(ctx, seconds, mode = "brown") {
+  const len = ctx.sampleRate * seconds;
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < len; i++) {
+    const w = Math.random() * 2 - 1;
+    if (mode === "brown") {
+      last = (last + 0.022 * w) / 1.022;
+      d[i] = last * 2.4;
+    } else {
+      d[i] = w * 0.45;
+    }
+  }
+  return buf;
+}
+
+function initAudio() {
+  if (audioCtx) {
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    return;
+  }
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+  const noiseSrc = audioCtx.createBufferSource();
+  noiseSrc.buffer = createNoiseBuffer(audioCtx, 5, "brown");
+  noiseSrc.loop = true;
+
+  const lfo = audioCtx.createOscillator();
+  const lfoGain = audioCtx.createGain();
+  lfo.frequency.value = 0.14;
+  lfoGain.gain.value = 75;
+
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = "lowpass";
+  filter.frequency.value = 195;
+  lfo.connect(lfoGain); lfoGain.connect(filter.frequency);
+
+  ambientGain = audioCtx.createGain();
+  ambientGain.gain.value = audioEnabled ? 0.16 : 0;
+
+  noiseSrc.connect(filter); filter.connect(ambientGain); ambientGain.connect(audioCtx.destination);
+  noiseSrc.start(); lfo.start();
+
+  delayNode = audioCtx.createDelay(1.0);
+  delayNode.delayTime.value = 0.34;
+  delayFeedback = audioCtx.createGain();
+  delayFeedback.gain.value = 0.28;
+  const delayFilter = audioCtx.createBiquadFilter();
+  delayFilter.type = "lowpass";
+  delayFilter.frequency.value = 1800;
+
+  delayNode.connect(delayFilter);
+  delayFilter.connect(delayFeedback);
+  delayFeedback.connect(delayNode);
+  delayFilter.connect(audioCtx.destination);
+
+  if (!bgmTimer) {
+    bgmTimer = setInterval(() => {
+      if (!audioEnabled || !audioCtx || audioCtx.state !== "running") return;
+      const tank = TANKS[currentTankIdx];
+      const scale = BGM_SCALES[tank.bgmType] || BGM_SCALES.ocean;
+      const freq = scale[(bgmStep + Math.floor(Math.random() * 2)) % scale.length];
+      bgmStep++;
+
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const overtone = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      const og = audioCtx.createGain();
+
+      if (tank.bgmType === "shop") {
+        osc.type = "sine"; overtone.type = "triangle";
+        osc.frequency.setValueAtTime(freq, now);
+        overtone.frequency.setValueAtTime(freq * 2, now);
+        g.gain.setValueAtTime(0.0008, now);
+        g.gain.linearRampToValueAtTime(0.036, now + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0004, now + 1.35);
+        og.gain.setValueAtTime(0.008, now);
+        og.gain.exponentialRampToValueAtTime(0.0002, now + 0.55);
+      } else if (tank.bgmType === "deep") {
+        osc.type = "sine"; overtone.type = "sine";
+        osc.frequency.setValueAtTime(freq * 0.5, now);
+        overtone.frequency.setValueAtTime(freq * 1.5, now);
+        g.gain.setValueAtTime(0.0008, now);
+        g.gain.linearRampToValueAtTime(0.048, now + 0.9);
+        g.gain.exponentialRampToValueAtTime(0.0004, now + 3.8);
+        og.gain.setValueAtTime(0.012, now);
+        og.gain.exponentialRampToValueAtTime(0.0003, now + 2.6);
+      } else {
+        osc.type = "sine"; overtone.type = "triangle";
+        osc.frequency.setValueAtTime(freq, now);
+        overtone.frequency.setValueAtTime(freq * 1.003, now);
+        g.gain.setValueAtTime(0.0008, now);
+        g.gain.linearRampToValueAtTime(0.038, now + 0.45);
+        g.gain.exponentialRampToValueAtTime(0.0004, now + 2.9);
+        og.gain.setValueAtTime(0.012, now);
+        og.gain.exponentialRampToValueAtTime(0.0002, now + 1.8);
+      }
+
+      osc.connect(g); overtone.connect(og);
+      g.connect(audioCtx.destination); g.connect(delayNode);
+      og.connect(delayNode);
+
+      osc.start(now); overtone.start(now);
+      osc.stop(now + 3.9); overtone.stop(now + 3.9);
+    }, 1550);
+  }
+}
+
+function toggleAudio() {
+  initAudio();
+  audioEnabled = !audioEnabled;
+  if (ambientGain) ambientGain.gain.value = audioEnabled ? 0.16 : 0;
+  document.getElementById("audio-btn").textContent = audioEnabled ? "🔊" : "🔇";
+  showToast(audioEnabled ? "🔊 館内サウンドON" : "🔇 館内サウンドOFF");
+}
+
+function playSplashSound() {
+  if (!audioCtx || !audioEnabled) return;
+  const now = audioCtx.currentTime;
+  const n = audioCtx.createBufferSource();
+  n.buffer = createNoiseBuffer(audioCtx, 0.35, "white");
+  const hp = audioCtx.createBiquadFilter();
+  hp.type = "bandpass"; hp.frequency.value = 3200; hp.Q.value = 1.4;
+  const ng = audioCtx.createGain();
+  ng.gain.setValueAtTime(0.09, now);
+  ng.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+  n.connect(hp); hp.connect(ng); ng.connect(audioCtx.destination);
+  n.start(now); n.stop(now + 0.34);
+
+  [0, 0.08, 0.17].forEach((off, idx) => {
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(420 + idx * 90, now + off);
+    osc.frequency.exponentialRampToValueAtTime(190, now + off + 0.12);
+    g.gain.setValueAtTime(0.11, now + off);
+    g.gain.exponentialRampToValueAtTime(0.001, now + off + 0.13);
+    osc.connect(g); g.connect(audioCtx.destination);
+    osc.start(now + off); osc.stop(now + off + 0.14);
+  });
+}
+
+function playGlassTapSound() {
+  if (!audioCtx || !audioEnabled) return;
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  osc.type = "triangle";
+  osc.frequency.setValueAtTime(1180, now);
+  osc.frequency.exponentialRampToValueAtTime(510, now + 0.07);
+  g.gain.setValueAtTime(0.14, now);
+  g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+  osc.connect(g); g.connect(audioCtx.destination);
+  if (delayNode) g.connect(delayNode);
+  osc.start(now); osc.stop(now + 0.1);
+}
+
+function playShutterSound() {
+  if (!audioCtx || !audioEnabled) return;
+  const now = audioCtx.currentTime;
+  const n = audioCtx.createBufferSource();
+  n.buffer = createNoiseBuffer(audioCtx, 0.09, "white");
+  const bp = audioCtx.createBiquadFilter();
+  bp.type = "bandpass"; bp.frequency.value = 2100;
+  const ng = audioCtx.createGain();
+  ng.gain.setValueAtTime(0.26, now);
+  ng.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+  n.connect(bp); bp.connect(ng); ng.connect(audioCtx.destination);
+  n.start(now); n.stop(now + 0.09);
+
+  const osc = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  osc.type = "triangle";
+  osc.frequency.setValueAtTime(980, now + 0.02);
+  osc.frequency.exponentialRampToValueAtTime(220, now + 0.09);
+  g.gain.setValueAtTime(0.18, now + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.001, now + 0.10);
+  osc.connect(g); g.connect(audioCtx.destination);
+  osc.start(now + 0.02); osc.stop(now + 0.11);
+}
+
+function playGachaSound() {
+  if (!audioCtx || !audioEnabled) return;
+  const now = audioCtx.currentTime;
+  [0, 0.11, 0.22, 0.34, 0.56, 0.67].forEach((off, i) => {
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    if (i < 4) {
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(340 + (i % 2) * 120, now + off);
+      g.gain.setValueAtTime(0.09, now + off);
+      g.gain.exponentialRampToValueAtTime(0.001, now + off + 0.07);
+    } else {
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(i === 4 ? 580 : 860, now + off);
+      g.gain.setValueAtTime(0.12, now + off);
+      g.gain.exponentialRampToValueAtTime(0.001, now + off + 0.22);
+    }
+    osc.connect(g); g.connect(audioCtx.destination);
+    osc.start(now + off); osc.stop(now + off + 0.24);
+  });
+}
+
+// ==========================================
+// Canvas＆立体疑似2.5D館内空間エンジン
+// ==========================================
+const canvas = document.getElementById("world");
+const ctx = canvas.getContext("2d");
+let W = 0, H = 0;
+
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  W = window.innerWidth; H = window.innerHeight;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener("resize", resize);
+resize();
+
+let currentTankIdx = 0;
+let entities = [], landEntities = [], bubbles = [], foods = [], ripples = [], nightParticles = [];
+let focusedEntity = null, boardHitRect = null, shopHitRect = null;
+let playerApproach = 0.25, playerWalkX = 0.0, walkStepPhase = 0;
+
+const keysPressed = { forward: false, back: false, left: false, right: false };
+function bindHoldBtn(id, key) {
+  const el = document.getElementById(id);
+  el.addEventListener("pointerdown", (e) => { e.stopPropagation(); keysPressed[key] = true; });
+  el.addEventListener("pointerup", () => { keysPressed[key] = false; });
+  el.addEventListener("pointerleave", () => { keysPressed[key] = false; });
+}
+bindHoldBtn("btn-forward", "forward");
+bindHoldBtn("btn-back", "back");
+bindHoldBtn("btn-left", "left");
+bindHoldBtn("btn-right", "right");
+
+let lightMode = 0;
+const LIGHT_MODES = [
+  { name: "昼", tint: "rgba(0,0,0,0)" },
+  { name: "夕暮れ", tint: "rgba(180, 70, 30, 0.20)" },
+  { name: "ナイト", tint: "rgba(4, 12, 38, 0.46)" }
+];
+
+let isPhotoMode = false, cameraZoom = 1.0, camOffsetX = 0, camOffsetY = 0;
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.style.opacity = 1;
+  clearTimeout(t._tm);
+  t._tm = setTimeout(() => { t.style.opacity = 0; }, 2100);
+}
+
+function updateAreaObservationUI() {
+  const tank = TANKS[currentTankIdx];
+  const subEl = document.getElementById("hud-tank-sub");
+  if (tank.isShop) { subEl.textContent = "🎰 お土産＆ガチャコーナー"; return; }
+  const uniqueSpecies = [...new Set(tank.creatures)];
+  const unseenCount = uniqueSpecies.filter(sp => !observedSpecies[sp]).length;
+  subEl.textContent = unseenCount > 0
+    ? `🔍 未観察: ${unseenCount}種（タップで観察！）`
+    : `✅ このエリアの全${uniqueSpecies.length}種を観察済み！`;
+}
+
+function setupTank(idx) {
+  currentTankIdx = (idx + TANKS.length) % TANKS.length;
+  const tank = TANKS[currentTankIdx];
+  clearFocus();
+  foods = []; ripples = [];
+  playerApproach = 0.25; playerWalkX = 0.0;
+
+  if (!visitedAreas[currentTankIdx]) {
+    visitedAreas[currentTankIdx] = true;
+    const cnt = Object.keys(visitedAreas).length;
+    if (cnt >= TANKS.length && !stampBonusClaimed) {
+      stampBonusClaimed = true; coins += 5;
+      showToast("🚩 全8エリア巡回達成！ 🪙+5コイン！");
+    } else {
+      showToast(`🚩 エリアスタンプGET！（${cnt}/${TANKS.length}）`);
+    }
+    saveProgress();
+  }
+
+  document.getElementById("hud-tank-num").textContent = `AREA 0${currentTankIdx + 1} / 0${TANKS.length}`;
+  document.getElementById("hud-tank-name").textContent = tank.name;
+  updateAreaObservationUI();
+
+  document.getElementById("btn-feed").style.display = tank.isShop ? "none" : "inline-block";
+  document.getElementById("btn-gacha-main").style.display = tank.isShop ? "inline-block" : "none";
+  document.getElementById("walk-controls").style.display = tank.isShop ? "none" : "flex";
+  document.getElementById("dist-line").style.display = tank.isShop ? "none" : "block";
+
+  entities = []; landEntities = [];
+  let sharkEntity = null;
+  const tankWorldW = W * 1.7;
+  const minWaterY = tank.hasLand ? H * (tank.waterlineRatio + 0.06) : H * 0.20;
+  const maxWaterY = H * 0.70;
+
+  tank.creatures.forEach((name, i) => {
+    const info = CREATURE_INFO[name];
+    const z = 0.38 + ((i * 0.09) % 0.65);
+    const dir = i % 2 === 0 ? 1 : -1;
+    const ent = {
+      id: `${name}_${i}`, name, info, worldW: tankWorldW,
+      x: (Math.random() - 0.5) * tankWorldW * 0.84,
+      y: minWaterY + Math.random() * (maxWaterY - minWaterY),
+      z, dir, phase: Math.random() * Math.PI * 2,
+      targetY: minWaterY + Math.random() * (maxWaterY - minWaterY),
+      minY: minWaterY, maxY: maxWaterY,
+      turnPhase: 0, turnDir: 0, host: null, scareTimer: 0
+    };
+    if (name === "ホホジロザメ" && !sharkEntity) sharkEntity = ent;
+    entities.push(ent);
+  });
+
+  entities.forEach(e => {
+    if (e.name === "コバンザメ" && sharkEntity) {
+      e.host = sharkEntity; e.z = sharkEntity.z + 0.015;
+    }
+  });
+
+  if (tank.landCreatures) {
+    tank.landCreatures.forEach((lc, i) => {
+      landEntities.push({
+        id: `land_${i}`, name: lc.name, info: CREATURE_INFO[lc.name],
+        x: lc.x, y: H * lc.y, scale: lc.scale, dir: lc.dir, phase: Math.random() * Math.PI * 2
+      });
+    });
+  }
+
+  bubbles = []; nightParticles = [];
+  if (!tank.isShop) {
+    for (let i = 0; i < 45; i++) {
+      bubbles.push({
+        x: (Math.random() - 0.5) * tankWorldW,
+        y: minWaterY + Math.random() * (maxWaterY - minWaterY),
+        z: 0.32 + Math.random() * 0.78, r: 1.0 + Math.random() * 2.6, spd: 24 + Math.random() * 24, type: "ambient"
+      });
+    }
+    for (let i = 0; i < 36; i++) {
+      nightParticles.push({
+        x: (Math.random() - 0.5) * tankWorldW,
+        y: minWaterY + Math.random() * (maxWaterY - minWaterY),
+        r: 1.5 + Math.random() * 2.5, phase: Math.random() * Math.PI * 2,
+        spdX: (Math.random() - 0.5) * 10, spdY: -5 - Math.random() * 7
+      });
+    }
+  }
+}
+
+function drawFallbackCreature(c, ent) {
+  const { info, phase } = ent;
+  const w = info.w, h = info.h, wiggle = Math.sin(phase) * (h * 0.14);
+  c.save();
+  if (info.swim === "jelly") {
+    const pulse = 1 + Math.sin(phase) * 0.08;
+    c.scale(pulse, 2 - pulse); c.fillStyle = info.color; c.globalAlpha *= 0.85;
+    c.beginPath(); c.arc(0, 0, w * 0.45, Math.PI, 0);
+    c.quadraticCurveTo(w * 0.45, h * 0.2, 0, h * 0.15);
+    c.quadraticCurveTo(-w * 0.45, h * 0.2, -w * 0.45, 0); c.fill();
+    c.restore(); return;
+  }
+  if (info.swim === "land") {
+    c.fillStyle = info.color; c.beginPath(); c.ellipse(0, 0, w * 0.42, h * 0.46, 0, 0, Math.PI * 2); c.fill();
+    c.restore(); return;
+  }
+  c.fillStyle = info.color;
+  c.beginPath(); c.moveTo(-w * 0.38, 0); c.lineTo(-w * 0.54, -h * 0.38 + wiggle);
+  c.lineTo(-w * 0.46, wiggle * 0.3); c.lineTo(-w * 0.54, h * 0.38 + wiggle); c.closePath(); c.fill();
+  c.beginPath(); c.ellipse(0, 0, w * 0.44, h * 0.38, 0, 0, Math.PI * 2); c.fill();
+  c.restore();
+}
+
+let lastTime = performance.now();
+
+function update(dt, time) {
+  const tank = TANKS[currentTankIdx];
+  const waterTopY = tank.hasLand ? H * tank.waterlineRatio : 30;
+
+  if (!tank.isShop) {
+    let isWalking = false;
+    if (keysPressed.forward) { playerApproach = Math.min(1.0, playerApproach + 0.65 * dt); isWalking = true; }
+    if (keysPressed.back) { playerApproach = Math.max(0.0, playerApproach - 0.65 * dt); isWalking = true; }
+    if (keysPressed.left) { playerWalkX = Math.max(-1.0, playerWalkX - 0.85 * dt); isWalking = true; }
+    if (keysPressed.right) { playerWalkX = Math.min(1.0, playerWalkX + 0.85 * dt); isWalking = true; }
+
+    if (isWalking) { walkStepPhase += dt * 11; clearFocus(); } else { walkStepPhase *= 0.85; }
+
+    const distEl = document.getElementById("dist-val");
+    distEl.textContent = playerApproach > 0.78 ? "密着" : playerApproach > 0.42 ? "間近" : "通路";
+  }
+
+  ripples.forEach(r => { r.r += 110 * dt; r.alpha -= 1.4 * dt; });
+  ripples = ripples.filter(r => r.alpha > 0);
+
+  nightParticles.forEach(p => {
+    p.phase += dt * 2.8; p.x += p.spdX * dt; p.y += p.spdY * dt;
+    if (p.y < waterTopY) p.y = H * 0.74;
+  });
+
+  foods.forEach(f => {
+    f.y += f.fallSpeed * dt; f.phase += dt * 5; f.x += Math.sin(f.phase) * 18 * dt; f.life -= dt;
+  });
+  foods = foods.filter(f => f.life > 0 && f.y < H * 0.76);
+
+  bubbles.forEach(b => {
+    b.y -= b.spd * b.z * dt; b.x += Math.sin(time * 0.002 + b.y * 0.03) * 9 * dt;
+    if (b.y < waterTopY && b.type === "ambient") { b.y = H * 0.75; b.x = (Math.random() - 0.5) * W * 1.5; }
+  });
+  bubbles = bubbles.filter(b => b.y > waterTopY);
+
+  if (tank.aerators && Math.random() < 0.28) {
+    tank.aerators.forEach(ax => {
+      bubbles.push({
+        x: ax + (Math.random() - 0.5) * 18, y: H * 0.73, z: 0.4 + Math.random() * 0.5,
+        r: 1.0 + Math.random() * 2.2, spd: 38 + Math.random() * 22, type: "aerator"
+      });
+    });
+  }
+
+  landEntities.forEach(le => { le.phase += dt * 2.5; });
+
+  entities.forEach(ent => {
+    ent.phase += dt * (ent.info.speed * 0.16);
+    if (ent.scareTimer > 0) ent.scareTimer -= dt;
+
+    if (Math.random() < 0.08) {
+      bubbles.push({
+        x: ent.x - ent.dir * ent.info.w * 0.35, y: ent.y + (Math.random() - 0.5) * 12,
+        z: ent.z, r: 0.9 + Math.random() * 1.8, spd: 20 + Math.random() * 16, type: "wake"
+      });
+    }
+    if (ent.host) {
+      const h = ent.host;
+      ent.dir = h.turnPhase > 0 ? h.dir * Math.cos(h.turnPhase) : h.dir;
+      ent.x += ((h.x - h.dir * 32) - ent.x) * dt * 4.2;
+      ent.y += ((h.y + 26 + Math.sin(ent.phase) * 5) - ent.y) * dt * 4.2;
+      ent.z = h.z + 0.015; return;
+    }
+    if (ent.turnPhase > 0) {
+      ent.turnPhase -= dt * 2.8;
+      if (ent.turnPhase <= 0) { ent.turnPhase = 0; ent.dir = ent.turnDir; }
+      ent.x += ent.dir * ent.info.speed * 0.35 * ent.z * dt; return;
+    }
+
+    let nearestFood = null, minDist = 290;
+    foods.forEach(f => {
+      const d = Math.hypot(f.x - ent.x, f.y - ent.y);
+      if (d < minDist) { minDist = d; nearestFood = f; }
+    });
+    if (nearestFood) {
+      const dx = nearestFood.x - ent.x, dy = nearestFood.y - ent.y;
+      if (Math.abs(dx) > 12) {
+        const nextDir = dx > 0 ? 1 : -1;
+        if (nextDir !== ent.dir) { ent.turnPhase = Math.PI; ent.turnDir = nextDir; }
+      }
+      ent.x += Math.sign(dx) * ent.info.speed * 1.65 * ent.z * dt;
+      ent.y += Math.sign(dy) * ent.info.speed * 1.25 * ent.z * dt;
+      if (minDist < 28) nearestFood.life = 0;
+    } else {
+      const spdMult = ent.scareTimer > 0 ? 2.4 : 1.0;
+      let wave = 0;
+      if (ent.info.swim === "whale" || ent.info.swim === "dolphin") wave = Math.sin(ent.phase * 0.85) * 28 * dt;
+      else if (ent.info.swim === "wobble" || ent.info.swim === "jelly") wave = Math.sin(ent.phase * 1.3) * 16 * dt;
+      ent.x += ent.dir * ent.info.speed * spdMult * ent.z * dt;
+      ent.y += (ent.targetY - ent.y) * dt * 0.72 + wave;
+      if (Math.random() < 0.018) ent.targetY = ent.minY + Math.random() * (ent.maxY - ent.minY);
+
+      const bound = ent.worldW * 0.52;
+      if (ent.x > bound && ent.dir === 1) {
+        ent.turnPhase = Math.PI; ent.turnDir = -1; ent.z = 0.45 + Math.random() * 0.62;
+      } else if (ent.x < -bound && ent.dir === -1) {
+        ent.turnPhase = Math.PI; ent.turnDir = 1; ent.z = 0.45 + Math.random() * 0.62;
+      }
+    }
+  });
+
+  if (focusedEntity) {
+    const targetZoom = 1.45;
+    cameraZoom += (targetZoom - cameraZoom) * dt * 4;
+    const screenEntX = W * 0.5 + (focusedEntity.x - playerWalkX * W * 0.35);
+    camOffsetX += ((W * 0.5 - screenEntX * cameraZoom) - camOffsetX) * dt * 4;
+    camOffsetY += ((H * 0.45 - focusedEntity.y * cameraZoom) - camOffsetY) * dt * 4;
+  } else if (!isPhotoMode) {
+    cameraZoom += (1.0 - cameraZoom) * dt * 5;
+    camOffsetX += (0 - camOffsetX) * dt * 5;
+    camOffsetY += (0 - camOffsetY) * dt * 5;
+  }
+}
+
+function render(time) {
+  const tank = TANKS[currentTankIdx];
+  const light = LIGHT_MODES[lightMode];
+  boardHitRect = null; shopHitRect = null;
+
+  ctx.save();
+  if (isPhotoMode) {
+    const z = parseFloat(document.getElementById("zoom-slider").value);
+    ctx.translate(W * 0.5, H * 0.5); ctx.scale(z, z); ctx.translate(-W * 0.5, -H * 0.5);
+  } else {
+    ctx.translate(camOffsetX, camOffsetY); ctx.scale(cameraZoom, cameraZoom);
+  }
+
+  if (tank.isShop) {
+    const shopImg = loadedBgs[tank.bgKey] || loadedFacilities["お土産＆ガチャ"];
+    if (shopImg) drawImageCover(ctx, shopImg, 0, 0, W, H);
+    else {
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+      bgGrad.addColorStop(0, tank.bgTop); bgGrad.addColorStop(1, tank.bgBot);
+      ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, W, H);
+    }
+    shopHitRect = { x: 0, y: 0, w: W, h: H };
+    if (!isPhotoMode) {
+      const pulseY = Math.sin(time * 0.004) * 4;
+      ctx.save();
+      ctx.fillStyle = "rgba(245, 158, 11, 0.94)"; ctx.strokeStyle = "#fef3c7"; ctx.lineWidth = 2.5;
+      const bx = W * 0.5, by = H - 118 + pulseY;
+      ctx.beginPath(); ctx.roundRect(bx - 104, by - 18, 208, 36, 18); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#fff"; ctx.font = "bold 13px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("🎰 タップしてガチャを回す", bx, by + 5);
+      ctx.restore();
+    }
+    if (light.tint !== "rgba(0,0,0,0)") { ctx.fillStyle = light.tint; ctx.fillRect(-100, -100, W + 200, H + 200); }
+    ctx.restore(); return;
+  }
+
+  const headBob = Math.sin(walkStepPhase) * 3.2;
+  const marginX = (1 - playerApproach) * (W * 0.08);
+  const topY = (1 - playerApproach) * (H * 0.09) + headBob;
+  const botY = H - (1 - playerApproach) * (H * 0.22) + headBob;
+  const approachYOffset = playerApproach * (H * 0.12);
+  const tankScale = 0.86 + playerApproach * 0.28;
+  const panX = -playerWalkX * (W * 0.35);
+
+  ctx.fillStyle = "#030712"; ctx.fillRect(-100, -100, W + 200, H + 200);
+  ctx.save(); ctx.beginPath(); ctx.rect(marginX, topY, W - marginX * 2, botY - topY); ctx.clip();
+
+  const bgGrad = ctx.createLinearGradient(0, topY, 0, botY);
+  bgGrad.addColorStop(0, tank.bgTop); bgGrad.addColorStop(1, tank.bgBot);
+  ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, W, H);
+
+  ctx.save();
+  ctx.translate(W * 0.5 + panX, (topY + botY) * 0.5 - approachYOffset * 0.35);
+  ctx.scale(tankScale, tankScale);
+  ctx.translate(-W * 0.5, -H * 0.45);
+
+  const tankBg = tank.bgKey ? loadedBgs[tank.bgKey] : null;
+  if (tankBg) {
+    ctx.save(); ctx.globalAlpha = lightMode === 2 ? 0.65 : 0.88;
+    ctx.drawImage(tankBg, W * 0.5 - W * 0.675, H * 0.10, W * 1.35, H * 0.68);
+    ctx.restore();
+  } else if (tank.backdrop && loadedDecos[tank.backdrop]) {
+    ctx.save(); ctx.globalAlpha = tank.hasLand ? 0.92 : 0.42;
+    ctx.drawImage(loadedDecos[tank.backdrop], W * 0.5 - W * 0.71, H * 0.03, W * 1.42, H * 0.44);
+    ctx.restore();
+  }
+
+  if (tank.hasLand) {
+    tank.decos.filter(d => d.isLand).forEach(d => {
+      const img = loadedDecos[d.type];
+      ctx.save(); ctx.translate(W * 0.5 + d.x, H * d.y); ctx.scale(d.scale, d.scale);
+      if (img) ctx.drawImage(img, -170, -110, 340, 155);
+      ctx.restore();
+    });
+    landEntities.forEach(le => {
+      const img = loadedImages[le.name];
+      ctx.save(); ctx.translate(W * 0.5 + le.x, le.y + Math.sin(le.phase) * 1.5);
+      ctx.scale(le.scale * le.dir, le.scale);
+      if (img) ctx.drawImage(img, -le.info.w * 0.5, -le.info.h * 0.5, le.info.w, le.info.h);
+      else drawFallbackCreature(ctx, le);
+      ctx.restore();
+    });
+  }
+
+  const renderList = [];
+  tank.decos.filter(d => !d.isLand).forEach(d => renderList.push({ type: "deco", z: d.z, d }));
+  entities.forEach(ent => renderList.push({ type: "creature", z: ent.z, ent }));
+  renderList.sort((a, b) => a.z - b.z);
+
+  renderList.forEach(item => {
+    if (item.type === "deco") {
+      const d = item.d, img = loadedDecos[d.type];
+      ctx.save(); ctx.translate(W * 0.5 + d.x, H * d.y - approachYOffset * (1 - d.z * 0.3));
+      ctx.scale(d.scale * d.z * 1.1, d.scale * d.z * 1.1);
+      ctx.globalAlpha = Math.max(0.42, Math.min(1.0, 0.25 + d.z * 0.75));
+      if (img) ctx.drawImage(img, -180, -115, 360, 175);
+      ctx.restore();
+    } else {
+      const ent = item.ent;
+      ctx.save(); ctx.translate(W * 0.5 + ent.x, ent.y);
+      let scaleX = ent.z * ent.dir;
+      if (ent.turnPhase > 0) scaleX = ent.z * Math.cos(ent.turnPhase) * ent.turnDir;
+      ctx.scale(scaleX, ent.z);
+      ctx.globalAlpha = Math.max(0.45, Math.min(1.0, 0.35 + ent.z * 0.65));
+      if (lightMode === 2 && (ent.info.swim === "jelly" || tank.bgmType === "deep")) {
+        ctx.fillStyle = "rgba(56, 189, 248, 0.22)";
+        ctx.beginPath(); ctx.arc(0, 0, Math.max(ent.info.w, ent.info.h) * 0.45, 0, Math.PI * 2); ctx.fill();
+      }
+      const customImg = loadedImages[ent.name];
+      if (customImg) {
+        ctx.rotate(Math.sin(ent.phase) * 0.042);
+        ctx.drawImage(customImg, -ent.info.w * 0.5, -ent.info.h * 0.5, ent.info.w, ent.info.h);
+      } else drawFallbackCreature(ctx, ent);
+      ctx.restore();
+    }
+  });
+
+  if (lightMode === 2) {
+    nightParticles.forEach(p => {
+      const glow = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(p.phase));
+      ctx.fillStyle = `rgba(125, 211, 252, ${glow})`;
+      ctx.beginPath(); ctx.arc(W * 0.5 + p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+    });
+  }
+
+  foods.forEach(f => {
+    ctx.save(); ctx.translate(W * 0.5 + f.x, f.y); ctx.fillStyle = f.color;
+    ctx.beginPath(); ctx.ellipse(0, 0, 8, 3.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  });
+
+  bubbles.forEach(b => {
+    const alpha = 0.22 + b.z * 0.35;
+    ctx.strokeStyle = `rgba(224, 242, 254, ${alpha})`; ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.arc(W * 0.5 + b.x, b.y, b.r * b.z, 0, Math.PI * 2); ctx.stroke();
+  });
+
+  ripples.forEach(r => {
+    ctx.strokeStyle = `rgba(186, 230, 253, ${Math.max(0, r.alpha)})`; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(W * 0.5 + r.x, r.y, r.r, 0, Math.PI * 2); ctx.stroke();
+  });
+
+  ctx.restore(); ctx.restore();
+
+  ctx.strokeStyle = "#080e1a"; ctx.lineWidth = 10;
+  ctx.strokeRect(marginX, topY, W - marginX * 2, botY - topY);
+
+  const archImg = loadedFacilities["館内アーチ柱"];
+  if (archImg && playerApproach < 0.88) {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, 1.0 - Math.max(0, playerApproach - 0.55) * 2.8);
+    const aw = W * 1.12 * (1.0 + playerApproach * 0.48);
+    const ah = (botY - topY + 40) * (1.0 + playerApproach * 0.48);
+    ctx.drawImage(archImg, W * 0.5 - aw * 0.5, topY - 12, aw, ah);
+    ctx.restore();
+  }
+
+  if (botY < H) {
+    const floorGrad = ctx.createLinearGradient(0, botY, 0, H);
+    floorGrad.addColorStop(0, "#08101c"); floorGrad.addColorStop(1, "#142238");
+    ctx.fillStyle = floorGrad; ctx.fillRect(0, botY, W, H - botY);
+
+    if (tank.hasBench && playerApproach < 0.65) {
+      const benchImg = loadedFacilities["木製ベンチ"];
+      const bw = 115 * Math.max(0.55, 0.85 - playerApproach * 0.4), bh = 64 * Math.max(0.55, 0.85 - playerApproach * 0.4);
+      const bx = tank.benchSide === "right" ? W - marginX - bw - 20 + panX * 0.25 : marginX + 20 + panX * 0.25;
+      if (benchImg) {
+        ctx.save(); ctx.globalAlpha = Math.max(0, 1.0 - playerApproach * 1.5);
+        ctx.drawImage(benchImg, bx, botY - bh * 0.12 + 8, bw, bh); ctx.restore();
+      }
+    }
+
+    const boardImg = loadedFacilities["解説ボード"];
+    const bw = 62, bh = 78;
+    const bx = tank.hasBench && tank.benchSide === "right" ? marginX + 16 : W - marginX - bw - 10;
+    const by = botY - bh + 22;
+    if (boardImg) ctx.drawImage(boardImg, bx, by, bw, bh);
+    boardHitRect = { x: bx - 6, y: by, w: bw + 12, h: bh };
+  }
+
+  if (light.tint !== "rgba(0,0,0,0)") { ctx.fillStyle = light.tint; ctx.fillRect(-100, -100, W + 200, H + 200); }
+  ctx.restore();
+}
+
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now; update(dt, now); render(now);
+  requestAnimationFrame(loop);
+}
+
+function enterAquarium(tankIdx) {
+  initAudio(); setupTank(tankIdx); updateCoinUI();
+  const ent = document.getElementById("entrance-screen");
+  ent.style.opacity = 0; setTimeout(() => { ent.style.display = "none"; }, 500);
+}
+function enterWithMap() {
+  initAudio(); updateCoinUI();
+  document.getElementById("entrance-screen").style.display = "none"; openMapModal();
+}
+function returnEntrance() {
+  clearFocus();
+  const ent = document.getElementById("entrance-screen");
+  ent.style.display = "flex"; setTimeout(() => { ent.style.opacity = 1; }, 10);
+}
+
+function dropFood() {
+  if (TANKS[currentTankIdx].isShop) return;
+  initAudio(); playSplashSound();
+  const tank = TANKS[currentTankIdx];
+  const startY = tank.hasLand ? H * tank.waterlineRatio + 10 : 35;
+  for (let i = 0; i < 14; i++) {
+    foods.push({
+      id: Math.random(), x: (playerWalkX * W * 0.35) + (Math.random() - 0.5) * W * 0.5,
+      y: startY + Math.random() * 25, fallSpeed: 32 + Math.random() * 18,
+      phase: Math.random() * Math.PI * 2, color: Math.random() < 0.5 ? "#cbd5e1" : "#94a3b8", life: 14
+    });
+  }
+  addCoins(1, "🐟 エサやり完了！ 🪙+1コイン");
+}
+
+function cycleLighting() {
+  lightMode = (lightMode + 1) % LIGHT_MODES.length;
+  document.getElementById("light-label").textContent = LIGHT_MODES[lightMode].name;
+  showToast(lightMode === 2 ? "🌙 ナイトアクアリウム演出ON！" : `💡 照明を「${LIGHT_MODES[lightMode].name}」に変更`);
+}
+
+canvas.addEventListener("pointerdown", (e) => {
+  if (isPhotoMode) return;
+  initAudio();
+  const rect = canvas.getBoundingClientRect();
+  const clickX = e.clientX - rect.left, clickY = e.clientY - rect.top;
+
+  if (TANKS[currentTankIdx].isShop && shopHitRect) {
+    if (clickX >= shopHitRect.x && clickX <= shopHitRect.x + shopHitRect.w &&
+        clickY >= shopHitRect.y && clickY <= shopHitRect.y + shopHitRect.h) { openGachaModal(); return; }
+  }
+  if (boardHitRect && clickX >= boardHitRect.x && clickX <= boardHitRect.x + boardHitRect.w &&
+      clickY >= boardHitRect.y && clickY <= boardHitRect.y + boardHitRect.h) {
+    const t = TANKS[currentTankIdx]; focusedEntity = null;
+    document.getElementById("info-name").textContent = `📋 ${t.name}`;
+    document.getElementById("info-meta").textContent = `AREA 0${t.id + 1} 案内ボード`;
+    document.getElementById("info-desc").textContent = t.desc;
+    document.getElementById("info-panel").style.display = "block"; return;
+  }
+  if (TANKS[currentTankIdx].isShop) return;
+
+  const approachYOffset = playerApproach * (H * 0.12), tankScale = 0.86 + playerApproach * 0.28, panX = -playerWalkX * (W * 0.35);
+  const topY = (1 - playerApproach) * (H * 0.09), botY = H - (1 - playerApproach) * (H * 0.22);
+  const invX = ((clickX - camOffsetX) / cameraZoom - (W * 0.5 + panX)) / tankScale + W * 0.5;
+  const invY = ((clickY - camOffsetY) / cameraZoom - (topY + botY) * 0.5 + approachYOffset * 0.35) / tankScale + H * 0.45;
+
+  const sorted = [...entities].sort((a, b) => b.z - a.z);
+  let hit = null;
+  for (const ent of sorted) {
+    const drawX = W * 0.5 + ent.x;
+    if (Math.abs(invX - drawX) <= (ent.info.w * ent.z) * 0.55 && Math.abs(invY - ent.y) <= (ent.info.h * ent.z) * 0.55) { hit = ent; break; }
+  }
+
+  if (hit) {
+    focusedEntity = hit;
+    document.getElementById("info-name").textContent = hit.name;
+    document.getElementById("info-meta").textContent = hit.info.meta;
+    document.getElementById("info-desc").textContent = hit.info.desc;
+    document.getElementById("info-panel").style.display = "block";
+    if (!observedSpecies[hit.name]) {
+      observedSpecies[hit.name] = true; updateAreaObservationUI();
+      addCoins(1, `✨ 初観察！「${hit.name}」🪙+1コイン`);
+    }
+  } else {
+    if (focusedEntity) clearFocus();
+    playGlassTapSound();
+    ripples.push({ x: invX - W * 0.5, y: invY, r: 4, alpha: 0.85 });
+    entities.forEach(ent => {
+      if (Math.hypot(ent.x - (invX - W * 0.5), ent.y - invY) < 165 && !ent.host) {
+        ent.scareTimer = 1.9;
+        if (Math.random() < 0.72) {
+          const awayDir = ent.x < (invX - W * 0.5) ? -1 : 1;
+          if (awayDir !== ent.dir && ent.turnPhase <= 0) { ent.turnPhase = Math.PI; ent.turnDir = awayDir; }
+        }
+      }
+    });
+  }
+});
+
+function clearFocus() { focusedEntity = null; document.getElementById("info-panel").style.display = "none"; }
+function enterPhotoMode() {
+  clearFocus(); isPhotoMode = true; document.getElementById("zoom-slider").value = 1;
+  ["hud-top", "hud-bottom", "walk-controls", "dist-indicator"].forEach(id => document.getElementById(id).style.opacity = 0);
+  document.getElementById("photo-ui").style.display = "block";
+}
+function exitPhotoMode() {
+  isPhotoMode = false;
+  ["hud-top", "hud-bottom", "walk-controls", "dist-indicator"].forEach(id => document.getElementById(id).style.opacity = 1);
+  document.getElementById("photo-ui").style.display = "none";
+}
+function takePhoto() {
+  playShutterSound();
+  const flash = document.getElementById("flash-overlay");
+  flash.style.opacity = 0.9; setTimeout(() => { flash.style.opacity = 0; }, 120);
+  setTimeout(() => {
+    const dataUrl = canvas.toDataURL("image/png");
+    document.getElementById("captured-img").src = dataUrl;
+    document.getElementById("download-link").href = dataUrl;
+    document.getElementById("photo-modal").style.display = "flex";
+    addCoins(2, "📸 撮影ボーナス！ 🪙+2コイン");
+  }, 150);
+}
+
+let isSpinning = false;
+function openGachaModal() {
+  updateCoinUI();
+  document.getElementById("capsule-stage").innerHTML = `<div class="capsule" id="gacha-capsule">🎁</div>`;
+  document.getElementById("gacha-result-text").innerHTML = `ハンドルをタップしてガチャを回そう！`;
+  document.getElementById("gacha-modal").style.display = "flex";
+}
+function spinGacha() {
+  if (isSpinning) return;
+  if (coins < 1) { showToast("🪙 コインが足りません！"); return; }
+  initAudio(); isSpinning = true; coins -= 1; saveProgress();
+  document.getElementById("capsule-stage").innerHTML = `<div class="capsule shake">🎁</div>`;
+  document.getElementById("gacha-result-text").textContent = "ガチャガチャ…";
+  playGachaSound();
+  setTimeout(() => {
+    const species = GOODS_SPECIES[Math.floor(Math.random() * GOODS_SPECIES.length)];
+    const r = Math.random();
+    const type = r < 0.20 ? GOODS_TYPES[3] : r < 0.48 ? GOODS_TYPES[2] : r < 0.74 ? GOODS_TYPES[1] : GOODS_TYPES[0];
+    const key = `${species}_${type.id}`, isNew = !collectedGoods[key];
+    collectedGoods[key] = true; saveProgress();
+    const img = loadedImages[species];
+    const inner = img ? `<img src="${img.src}" alt="${species}" />` : `<div class="goods-emoji">🐟</div>`;
+    document.getElementById("capsule-stage").innerHTML = `
+      <div class="goods-card"><div class="goods-visual ${type.cls}">${inner}</div>
+      <div class="goods-type-pill">${type.label}${type.id === "plush" ? " ★レア" : ""}</div></div>`;
+    document.getElementById("gacha-result-text").innerHTML = `<strong style="color:#fde68a;">${species}（${type.label}）</strong><br>${isNew ? "🎉 NEW! 図鑑に登録されたよ！" : "コレクション済みのグッズだよ"}`;
+    isSpinning = false;
+  }, 850);
+}
+
+let currentZukanFilter = "all";
+function openZukanModal() {
+  updateCoinUI();
+  const filters = document.getElementById("zukan-filters"); filters.innerHTML = "";
+  [{ id: "all", label: "すべて(96)" }, ...GOODS_TYPES.map(t => ({ id: t.id, label: `${t.label}(24)` }))].forEach(f => {
+    const btn = document.createElement("button");
+    btn.className = `filter-tab ${currentZukanFilter === f.id ? "active" : ""}`;
+    btn.textContent = f.label;
+    btn.onclick = () => { currentZukanFilter = f.id; renderZukanGrid(); openZukanModal(); };
+    filters.appendChild(btn);
+  });
+  renderZukanGrid(); document.getElementById("zukan-modal").style.display = "flex";
+}
+function renderZukanGrid() {
+  const grid = document.getElementById("zukan-grid"); grid.innerHTML = "";
+  GOODS_SPECIES.forEach(sp => GOODS_TYPES.forEach(t => {
+    if (currentZukanFilter !== "all" && currentZukanFilter !== t.id) return;
+    const got = !!collectedGoods[`${sp}_${t.id}`];
+    const cell = document.createElement("div"); cell.className = `zukan-cell ${got ? "got" : ""}`;
+    if (got) {
+      const img = loadedImages[sp];
+      cell.innerHTML = `${img ? `<img src="${img.src}" alt="${sp}" />` : `<div style="font-size:24px;">🐟</div>`}<div class="zukan-name">${sp}</div><div class="zukan-type">${t.label}</div>`;
+    } else cell.innerHTML = `<div class="zukan-lock">？</div><div class="zukan-type">${t.label}</div>`;
+    grid.appendChild(cell);
+  }));
+}
+
+function openMapModal() {
+  const list = document.getElementById("map-list"); list.innerHTML = "";
+  TANKS.forEach((t, idx) => {
+    const uniqueNames = [...new Set(t.creatures)], stamped = !!visitedAreas[idx];
+    const div = document.createElement("div");
+    div.className = `card-item ${idx === currentTankIdx ? "active" : ""}`; div.style.cursor = "pointer";
+    div.onclick = () => { setupTank(idx); closeModal("map-modal"); };
+    div.innerHTML = `<div style="font-size:11px; color:#7dd3fc;">AREA 0${idx + 1} ${stamped ? "🚩 訪問済み" : ""}</div>
+      <div style="font-size:15px; font-weight:bold; margin:2px 0 4px;">${t.name}</div>
+      <div style="font-size:12px; color:#cbd5e1; line-height:1.4;">${t.desc}</div>
+      ${t.isShop ? `<div class="creature-tags"><span class="c-tag">🎰 96種ガチャ</span><span class="c-tag">🎁 お土産図鑑</span></div>`
+        : `<div class="creature-tags">${uniqueNames.map(n => `<span class="c-tag">${n}</span>`).join("")}</div>`}`;
+    list.appendChild(div);
+  });
+  document.getElementById("map-modal").style.display = "flex";
+}
+
+function closeModal(id) { document.getElementById(id).style.display = "none"; }
+
+setupTank(0);
+updateCoinUI();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
