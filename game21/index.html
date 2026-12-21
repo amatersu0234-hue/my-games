@@ -1260,8 +1260,36 @@
         pinModal: document.getElementById('pin-modal'),
         pinInput: document.getElementById('pin-input'),
         battleLogBox: document.getElementById('battle-log-box'),
-        battleLogPrompt: document.getElementById('battle-log-prompt')
+        battleLogPrompt: document.getElementById('battle-log-prompt'),
+        cutinBox: document.getElementById('cutin-box'),
+        damagePopup: document.getElementById('damage-popup')
       };
+
+      function resetBattleFx() {
+        el.cutinBox.classList.remove('cutin-anim');
+        el.cutinBox.classList.add('hidden');
+        el.damagePopup.classList.remove('dmg-anim');
+        el.damagePopup.classList.add('hidden');
+        document.getElementById('damage-crit').classList.add('hidden');
+        document.getElementById('enemy-sprite-wrap').classList.remove('hit-flash');
+        document.getElementById('battle-stage').classList.remove('shake');
+        el.glitchOverlay.classList.remove('flex', 'glitch-active');
+        el.glitchOverlay.classList.add('hidden');
+        const sweep = document.getElementById('shadow-sweep');
+        sweep.classList.remove('shadow-sweep-anim');
+        sweep.classList.add('hidden');
+      }
+
+      el.cutinBox.addEventListener('animationend', () => {
+        el.cutinBox.classList.remove('cutin-anim');
+        el.cutinBox.classList.add('hidden');
+      });
+
+      el.damagePopup.addEventListener('animationend', () => {
+        el.damagePopup.classList.remove('dmg-anim');
+        el.damagePopup.classList.add('hidden');
+        document.getElementById('damage-crit').classList.add('hidden');
+      });
 
       const ctx = el.mapCanvas.getContext('2d');
       const keysDown = { up: false, down: false, left: false, right: false };
@@ -1674,10 +1702,14 @@
       let battleEndAction = null;
 
       function startBattle(enemyId, isBoss = false) {
+        clearTimeout(battleTurnTimer);
+        battleEndAction = null;
+        el.battleLogPrompt.classList.add('hidden');
         clearKeys();
         msgQueue = [];
         msgOnComplete = null;
         el.msgBox.classList.add('hidden');
+        resetBattleFx();
         if (state.mode === 'battle' || currentBattle) return;
         const base = ENEMIES[enemyId];
         if (!base) return;
@@ -1706,7 +1738,6 @@
           finished: false
         };
 
-        battleEndAction = null;
         state.mode = 'battle';
         AudioEngine.setMode('battle');
         el.exploreScreen.classList.add('hidden');
@@ -1806,7 +1837,7 @@
       }
 
       function showCutin(labelText) {
-        const box = document.getElementById('cutin-box');
+        const box = el.cutinBox;
         document.getElementById('cutin-label').textContent = labelText;
         box.classList.remove('hidden', 'cutin-anim');
         void box.offsetWidth;
@@ -1814,7 +1845,7 @@
       }
 
       function showDamagePop(val, isCrit = false) {
-        const pop = document.getElementById('damage-popup');
+        const pop = el.damagePopup;
         document.getElementById('damage-val').textContent = `-${val}`;
         document.getElementById('damage-crit').classList.toggle('hidden', !isCrit);
         pop.classList.remove('hidden', 'dmg-anim');
@@ -2005,6 +2036,7 @@
         clearTimeout(battleTurnTimer);
         battleEndAction = null;
         el.battleLogPrompt.classList.add('hidden');
+        resetBattleFx();
         clearKeys();
         msgQueue = [];
         msgOnComplete = null;
@@ -2375,9 +2407,7 @@
               loadedExternal.add(key);
             }
           };
-          img.onerror = () => {
-            // 未配置・パス違い時はフォールバックのままにする
-          };
+          img.onerror = () => {};
           img.src = src;
         });
       }
