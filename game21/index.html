@@ -158,7 +158,7 @@
         <div class="w-40 h-[1px] mx-auto mt-4 bg-gradient-to-r from-transparent via-red-700 to-transparent"></div>
       </div>
 
-      <div class="w-full max-w-xs retro-box rounded-xl p-5 flex flex-col gap-4">
+      <div class="w-full max-w-xs retro-box rounded-xl p-5 flex flex-col gap-3.5">
         <div>
           <label for="player-name-input" class="block text-xs text-gray-300 mb-1.5 tracking-wider">主人公の名前（自由入力）</label>
           <input id="player-name-input" type="text" maxlength="10" placeholder="名前を入力" class="w-full px-3.5 py-2.5 rounded-lg bg-black/75 border border-gray-600 focus:border-red-500 focus:outline-none text-white text-center text-base tracking-widest" />
@@ -172,6 +172,10 @@
         <button id="btn-continue-game" class="w-full py-2.5 rounded-lg bg-gray-900/90 border border-gray-600 hover:border-gray-400 text-gray-200 text-sm font-semibold tracking-widest active:scale-[0.98] transition">
           続きから（ロード）
         </button>
+
+        <a href="https://amatersu0234-hue.github.io/my-games/" class="w-full py-2.5 rounded-lg bg-black/75 border border-gray-700 hover:border-gray-400 text-gray-300 text-xs font-semibold tracking-widest text-center active:scale-[0.98] transition">
+          トップページへ戻る
+        </a>
       </div>
 
       <footer class="text-[11px] text-gray-500 tracking-wider text-center">
@@ -455,6 +459,10 @@
           <button id="btn-menu-save" class="py-2.5 rounded-lg bg-blue-950 border border-blue-500 font-bold text-blue-100">セーブする</button>
           <button id="btn-menu-load" class="py-2.5 rounded-lg bg-indigo-950 border border-indigo-500 font-bold text-indigo-100">ロードする</button>
         </div>
+
+        <button id="btn-menu-title" class="w-full py-2.5 rounded-lg bg-red-950/90 border border-red-600/80 font-bold text-red-100">
+          タイトル画面へ戻る
+        </button>
       </div>
     </div>
 
@@ -1527,8 +1535,8 @@
       function triggerAnomaly() {
         const is2F = state.room === 'ward2f';
         const msgs = is2F
-          ? ['……ｳｼﾛ……ﾐﾙﾅ……', '♪ ピンポーン（誰もいないナースコール）', 'ドンドン……（トイレからのノック音）', '……ア……ケ……テ……']
-          : ['……ｳｼﾛ……ﾐﾙﾅ……', '……カエシテ……', 'トントン……（背後の足音）', '……ア……ケ……テ……'];
+          ? ['……ｳｼﾛ……ﾐﾙﾅ……', '♪ ピンポーン', 'ドンドン……', '……ア……ケ……テ……']
+          : ['……ｳｼﾛ……ﾐﾙﾅ……', '……カエシテ……', 'トントン……', '……ア……ケ……テ……'];
         el.anomalyToast.textContent = msgs[Math.floor(Math.random() * msgs.length)];
         el.anomalyToast.classList.remove('hidden');
         el.horrorOverlay.classList.add('red-flash');
@@ -2086,7 +2094,7 @@
         }
 
         escapeLines = [
-          { speaker: '', text: '3階から階段へ飛び出し、無我夢中で駆け下りる！', fx: 'steps' },
+          { speaker: '', text: '3階から階段へ飛び出し、無我夢中で駆け下りた！', fx: 'steps' },
           { speaker: state.playerName, text: '「はぁ、はぁ……っ！！」', fx: 'steps' },
           { speaker: '', text: '（振り返るな。立ち止まるな。ただ、前だけを見て下りろ――！）', fx: 'red' },
           { speaker: '', text: 'ドガラガラ……！\n背後で瓦礫が崩れ落ちる音が響く。', fx: 'rumble' },
@@ -2147,7 +2155,7 @@
 
         endingLines = [
           '錆びた鉄扉を全身で押し開け、外の夜気へと飛び出した――',
-          'しかし――目の前に広がっていたのは、見慣れた街の夜景ではなかった。'
+          'しかし――目の前に広がっていたのは、見慣れた街の夜景じゃなかった。'
         ];
         endingIdx = 0;
         document.getElementById('ending-subtitle-text').textContent = endingLines[0];
@@ -2190,12 +2198,27 @@
       }
 
       function returnToTitle() {
+        clearTimeout(battleTurnTimer);
+        battleEndAction = null;
+        currentBattle = null;
+        msgQueue = [];
+        msgOnComplete = null;
+        el.msgBox.classList.add('hidden');
+        el.vendingModal.classList.add('hidden');
+        el.valveModal.classList.add('hidden');
+        el.pinModal.classList.add('hidden');
+        el.gameMenuModal.classList.add('hidden');
+        resetBattleFx();
+
         el.endingScreen.classList.add('hidden');
         el.escapeStairsScreen.classList.add('hidden');
+        el.battleScreen.classList.add('hidden');
+        el.prologueScreen.classList.add('hidden');
         el.exploreScreen.classList.add('hidden');
         el.topBar.classList.add('hidden');
         el.titleScreen.classList.remove('hidden');
         state.mode = 'title';
+        AudioEngine.setMode('explore');
         state.room = 'waiting';
         state.px = 0.5;
         state.py = 0.78;
@@ -2263,7 +2286,7 @@
         AudioEngine.coin();
         updateMiniHud();
         el.vendingModal.classList.add('hidden');
-        showMsg('ガコン！\n【ジュース🧃】を購入した！（所持：' + state.hero.juices + '本）', '自販機');
+        showMsg('【ジュース🧃】を購入した！（所持：' + state.hero.juices + '本）', '自販機');
       });
       document.getElementById('btn-vending-close').addEventListener('click', () => el.vendingModal.classList.add('hidden'));
 
@@ -2350,6 +2373,10 @@
       });
       document.getElementById('btn-menu-save').addEventListener('click', () => { el.gameMenuModal.classList.add('hidden'); saveGame(); });
       document.getElementById('btn-menu-load').addEventListener('click', () => { el.gameMenuModal.classList.add('hidden'); loadGame(); });
+      document.getElementById('btn-menu-title').addEventListener('click', () => {
+        clearKeys();
+        returnToTitle();
+      });
 
       const syncAudioBtn = () => {
         document.getElementById('btn-audio-quick').textContent = AudioEngine.enabled ? '🔊' : '🔇';
