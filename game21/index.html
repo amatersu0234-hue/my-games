@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>喰人病棟 </title>
+  <title>喰人病棟</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@500;700;900&family=Inter:wght@400;600;700;900&display=swap');
@@ -137,10 +137,6 @@
       <div id="glitch-text" class="serif text-4xl sm:text-5xl font-black text-red-500 tracking-widest drop-shadow-[0_0_20px_rgba(255,0,0,0.95)]">あけて</div>
     </div>
 
-    <div id="coord-badge" class="hidden absolute top-14 right-3 z-40 px-2.5 py-1 rounded bg-black/90 border border-emerald-500/80 text-emerald-300 text-xs font-mono shadow-lg">
-      x: 0.00, y: 0.00
-    </div>
-
     <header id="top-bar" class="hidden relative z-30 flex items-center justify-between px-2.5 py-1.5 bg-gradient-to-b from-black/95 to-black/75 border-b border-gray-800/90 text-[11px]">
       <div class="flex items-center gap-1.5 min-w-0">
         <span id="location-label" class="serif font-bold text-red-200 tracking-wider truncate">1F 待合室・受付</span>
@@ -150,7 +146,6 @@
       <div class="flex items-center gap-1 shrink-0">
         <button id="btn-audio-quick" class="px-2 py-1 rounded bg-gray-900/90 border border-gray-700 hover:border-gray-400" title="BGM・SE切替">🔊</button>
         <button id="btn-open-menu" class="px-2 py-1 rounded bg-gray-900/90 border border-amber-500/70 hover:border-amber-300 text-amber-200 font-semibold">メニュー</button>
-        <button id="btn-open-panel" class="px-2 py-1 rounded bg-gray-900/90 border border-gray-600 hover:border-red-400 font-semibold">設定</button>
       </div>
     </header>
 
@@ -161,7 +156,6 @@
           喰人病棟
         </h1>
         <div class="w-40 h-[1px] mx-auto mt-4 bg-gradient-to-r from-transparent via-red-700 to-transparent"></div>
-        <p class="text-[10px] tracking-[0.35em] text-gray-500 mt-2">v9.6</p>
       </div>
 
       <div class="w-full max-w-xs retro-box rounded-xl p-5 flex flex-col gap-4">
@@ -464,67 +458,39 @@
       </div>
     </div>
 
-    <div id="settings-panel" class="hidden absolute inset-0 z-50 bg-black/85 flex items-center justify-center p-3">
-      <div class="retro-box rounded-xl w-full max-w-md max-h-[88dvh] overflow-y-auto p-4 flex flex-col gap-3 text-xs">
-        <div class="flex items-center justify-between border-b border-gray-700 pb-2">
-          <h2 class="serif font-bold text-base text-white">持ち物・設定・デバッグ</h2>
-          <button id="btn-close-panel" class="px-2.5 py-1 rounded bg-gray-800 border border-gray-600 text-gray-200">✕ 閉じる</button>
-        </div>
-
-        <div class="p-2.5 rounded bg-black/60 border border-gray-700 flex flex-col gap-1">
-          <div>👛 財布：<span id="inv-money" class="text-amber-300 font-bold">300円</span></div>
-          <div>🗡 武器：<span id="inv-weapon" class="text-gray-100 font-bold">鉄パイプ</span></div>
-          <div>⚡ スタンガン：<span id="inv-stungun" class="text-sky-300 font-bold">未所持</span></div>
-          <div>🩹 包帯：<span id="inv-bandages">2個</span>　／　🧃 ジュース：<span id="inv-juice">0本</span></div>
-          <div>🔑 進行：<span id="inv-keys" class="text-emerald-300">なし</span></div>
-        </div>
-
-        <div class="grid grid-cols-2 gap-2">
-          <button id="btn-toggle-coord" class="py-2 rounded bg-gray-900 border border-gray-600 font-semibold text-gray-200">座標: OFF</button>
-          <button id="btn-toggle-audio" class="py-2 rounded bg-gray-900 border border-gray-600 font-semibold text-emerald-300">BGM・SE: ON</button>
-          <button id="btn-save-game" class="py-2 rounded bg-blue-950 border border-blue-600 font-semibold text-blue-100">セーブ</button>
-          <button id="btn-load-game" class="py-2 rounded bg-indigo-950 border border-indigo-600 font-semibold text-indigo-100">ロード</button>
-        </div>
-
-        <button id="btn-test-battle" class="mt-1 py-2 rounded bg-red-950 border border-red-700 text-red-200 font-semibold">
-          テスト戦闘を開く
-        </button>
-      </div>
-    </div>
-
   </div>
 
   <script>
     (() => {
-      // ★ GitHub Pages 用：画像ファイル指定テーブル（ここを実際のファイル名・パスに書き換える）
+      // game21 リポジトリ直下（./）の画像ファイル指定テーブル
       const ASSET_PATHS = {
-        hero_down: './assets/hero_down.png',
-        hero_left: './assets/hero_left.png',
-        hero_right: './assets/hero_right.png',
-        hero_up: './assets/hero_up.png',
-        hero_back: './assets/hero_back.png',
-        damage_cutin: './assets/damage_cutin.png',
+        hero_down: './1797681146096.png',
+        hero_left: './1797681157859.png',
+        hero_right: './1797681170378.png',
+        hero_up: './1797681186090.png',
+        hero_back: './1797676565739.png',
+        damage_cutin: './1797676571496.png',
 
-        enemy_patient: './assets/enemy_patient.png',
-        enemy_nurse: './assets/enemy_nurse.png',
-        enemy_burned_patient: './assets/enemy_burned_patient.png',
-        enemy_boiler_anomaly: './assets/enemy_boiler_anomaly.png',
-        enemy_frozen_dead: './assets/enemy_frozen_dead.png',
-        enemy_morgue_anomaly: './assets/enemy_morgue_anomaly.png',
-        enemy_director: './assets/enemy_director.png',
+        enemy_patient: './1797675449785.jpg',
+        enemy_nurse: './1797675454248.jpg',
+        enemy_burned_patient: './1797767507062.jpg',
+        enemy_boiler_anomaly: './1797675457768.jpg',
+        enemy_frozen_dead: './1797767494449.jpg',
+        enemy_morgue_anomaly: './1797675462879.jpg',
+        enemy_director: './1797833553838.jpg',
 
-        bg_waiting: './assets/bg_waiting.jpg',
-        bg_nurse: './assets/bg_nurse.jpg',
-        bg_exam: './assets/bg_exam.jpg',
-        bg_shop: './assets/bg_shop.jpg',
-        bg_boiler: './assets/bg_boiler.jpg',
-        bg_morgue: './assets/bg_morgue.jpg',
-        bg_2f_ward: './assets/bg_2f_ward.jpg',
-        bg_3f_corridor: './assets/bg_3f_corridor.jpg',
-        bg_director_room: './assets/bg_director_room.jpg',
+        bg_waiting: './1797669540549.jpg',
+        bg_nurse: './1797669849815.jpg',
+        bg_exam: './1797677303526.jpg',
+        bg_shop: './1797682417686.jpg',
+        bg_boiler: './1797717252335.jpg',
+        bg_morgue: './1797717261930.jpg',
+        bg_2f_ward: './1797771643852.jpg',
+        bg_3f_corridor: './1797833189047.jpg',
+        bg_director_room: './1797830208530.jpg',
 
-        escape_stairs_illust: './assets/escape_stairs_illust.jpg',
-        ending_illust: './assets/ending_illust.jpg'
+        escape_stairs_illust: './1797836141687.jpg',
+        ending_illust: './1797830218754.jpg'
       };
 
       const AudioEngine = {
@@ -773,7 +739,6 @@
         walkTimer: 0,
         stepsSinceBattle: 0,
         stepsSinceAnomaly: 0,
-        coordDebug: false,
         hero: {
           lv: 1, exp: 0, nextExp: 28,
           hp: 120, maxHp: 120,
@@ -1288,9 +1253,7 @@
         anomalyToast: document.getElementById('anomaly-toast'),
         glitchOverlay: document.getElementById('glitch-overlay'),
         glitchText: document.getElementById('glitch-text'),
-        coordBadge: document.getElementById('coord-badge'),
         gameMenuModal: document.getElementById('game-menu-modal'),
-        settingsPanel: document.getElementById('settings-panel'),
         vendingModal: document.getElementById('vending-modal'),
         valveModal: document.getElementById('valve-modal'),
         valveSeqDisplay: document.getElementById('valve-seq-display'),
@@ -1428,18 +1391,12 @@
       function updateMiniHud() {
         el.hudHpMini.textContent = `HP ${state.hero.hp}/${state.hero.maxHp}`;
         el.hudMoneyMini.textContent = `👛${state.hero.money}円`;
-        document.getElementById('inv-money').textContent = `${state.hero.money}円`;
-        document.getElementById('inv-weapon').textContent = WEAPONS[state.hero.weaponIdx].name;
-        document.getElementById('inv-stungun').textContent = state.flags.hasStunGun ? '所持（スキル使用可）' : '未所持';
-        document.getElementById('inv-bandages').textContent = `${state.hero.bandages}個`;
-        document.getElementById('inv-juice').textContent = `${state.hero.juices}本`;
         const keys = [];
         if (state.flags.hasMorgueKey) keys.push('霊安室の鍵');
         if (state.flags.hasIncineratorLog) keys.push('焼却記録');
         if (state.flags.has2FCardKey) keys.push('2Fカードキー');
         if (state.flags.has3FCardKey) keys.push('3F院長室キー');
         const keysText = keys.length ? keys.join(' / ') : 'なし';
-        document.getElementById('inv-keys').textContent = keysText;
         document.getElementById('btn-cmd-skill').textContent = state.flags.hasStunGun ? '　 スタン' : '　 スキル';
 
         document.getElementById('menu-hero-name').textContent = state.playerName;
@@ -1580,8 +1537,7 @@
           !el.valveModal.classList.contains('hidden') ||
           !el.pinModal.classList.contains('hidden') ||
           !el.vendingModal.classList.contains('hidden') ||
-          !el.gameMenuModal.classList.contains('hidden') ||
-          !el.settingsPanel.classList.contains('hidden')
+          !el.gameMenuModal.classList.contains('hidden')
         ) {
           return;
         }
@@ -2315,12 +2271,6 @@
         if (e.key === 'ArrowRight' || e.key === 'd') keysDown.right = false;
       });
 
-      el.mapCanvas.addEventListener('click', (e) => {
-        if (!state.coordDebug) return;
-        const rectBox = el.mapCanvas.getBoundingClientRect();
-        el.coordBadge.textContent = `x: ${((e.clientX - rectBox.left) / rectBox.width).toFixed(2)}, y: ${((e.clientY - rectBox.top) / rectBox.height).toFixed(2)}`;
-      });
-
       document.getElementById('btn-valve-blue').addEventListener('click', () => pressValve('blue'));
       document.getElementById('btn-valve-red').addEventListener('click', () => pressValve('red'));
       document.getElementById('btn-valve-close').addEventListener('click', () => el.valveModal.classList.add('hidden'));
@@ -2369,28 +2319,10 @@
       document.getElementById('btn-menu-save').addEventListener('click', () => { el.gameMenuModal.classList.add('hidden'); saveGame(); });
       document.getElementById('btn-menu-load').addEventListener('click', () => { el.gameMenuModal.classList.add('hidden'); loadGame(); });
 
-      document.getElementById('btn-open-panel').addEventListener('click', () => { clearKeys(); updateMiniHud(); el.settingsPanel.classList.remove('hidden'); });
-      document.getElementById('btn-close-panel').addEventListener('click', () => el.settingsPanel.classList.add('hidden'));
-      document.getElementById('btn-toggle-coord').addEventListener('click', (e) => {
-        state.coordDebug = !state.coordDebug;
-        e.target.textContent = `座標: ${state.coordDebug ? 'ON' : 'OFF'}`;
-        el.coordBadge.classList.toggle('hidden', !state.coordDebug);
-      });
-
       const syncAudioBtn = () => {
-        document.getElementById('btn-toggle-audio').textContent = `BGM・SE: ${AudioEngine.enabled ? 'ON' : 'OFF'}`;
         document.getElementById('btn-audio-quick').textContent = AudioEngine.enabled ? '🔊' : '🔇';
       };
-      document.getElementById('btn-toggle-audio').addEventListener('click', () => { AudioEngine.init(); AudioEngine.toggle(); syncAudioBtn(); });
       document.getElementById('btn-audio-quick').addEventListener('click', () => { AudioEngine.init(); AudioEngine.toggle(); syncAudioBtn(); });
-
-      document.getElementById('btn-save-game').addEventListener('click', () => { el.settingsPanel.classList.add('hidden'); saveGame(); });
-      document.getElementById('btn-load-game').addEventListener('click', () => { el.settingsPanel.classList.add('hidden'); loadGame(); });
-      document.getElementById('btn-test-battle').addEventListener('click', () => {
-        el.settingsPanel.classList.add('hidden');
-        AudioEngine.init();
-        startBattle('director', true);
-      });
 
       function initFallbackImages() {
         const createDefaultImg = (svgStr, key) => {
@@ -2407,17 +2339,6 @@
         createDefaultImg(`
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 854">
             <rect width="480" height="854" fill="#13171e"/>
-            <rect x="20" y="200" width="440" height="40" fill="#0d1014"/>
-            <rect x="20" y="660" width="440" height="15" fill="#1b212a"/>
-            <line x1="240" y1="20" x2="240" y2="834" stroke="#1c232e" stroke-width="2"/>
-            <rect x="200" y="240" width="80" height="130" fill="#2d1d18" stroke="#120c0a" stroke-width="4"/>
-            <rect x="215" y="300" width="50" height="20" fill="#523226"/>
-            <rect x="225" y="248" width="30" height="12" fill="#5c261e"/>
-            <circle cx="240" cy="225" r="7" fill="#dc2626"/>
-            <rect x="50" y="340" width="70" height="110" fill="#1a2028"/>
-            <rect x="360" y="340" width="70" height="110" fill="#1a2028"/>
-            <rect x="25" y="520" width="100" height="45" fill="#242c38"/>
-            <rect x="355" y="520" width="100" height="45" fill="#242c38"/>
             <text x="240" y="275" fill="#e2c192" font-family="serif" font-size="11" font-weight="bold" text-anchor="middle">院長室</text>
           </svg>
         `, 'bg_3f_corridor');
@@ -2425,15 +2346,6 @@
         createDefaultImg(`
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 854">
             <rect width="480" height="854" fill="#161211"/>
-            <rect x="30" y="100" width="160" height="280" fill="#241b18" stroke="#0e0a09" stroke-width="3"/>
-            <rect x="290" y="100" width="160" height="280" fill="#241b18" stroke="#0e0a09" stroke-width="3"/>
-            <rect x="120" y="320" width="240" height="130" fill="#38251f" stroke="#150e0c" stroke-width="4"/>
-            <rect x="160" y="260" width="160" height="60" fill="#241815" stroke="#150e0c" stroke-width="3"/>
-            <circle cx="240" cy="220" r="14" fill="#4d2f25"/>
-            <line x1="140" y1="360" x2="340" y2="360" stroke="#1b120f" stroke-width="3"/>
-            <rect x="190" y="335" width="100" height="20" fill="#5c443b"/>
-            <rect x="135" y="490" width="75" height="120" fill="#201c1b"/>
-            <rect x="270" y="490" width="75" height="120" fill="#201c1b"/>
             <text x="240" y="145" fill="#f3d8a2" font-family="serif" font-size="12" font-weight="bold" text-anchor="middle">院長執務室</text>
           </svg>
         `, 'bg_director_room');
@@ -2441,37 +2353,13 @@
         createDefaultImg(`
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 854">
             <rect width="480" height="854" fill="#0d0e14"/>
-            <polygon points="0,300 480,680 480,854 0,854" fill="#181c24"/>
-            <rect x="40" y="120" width="120" height="160" fill="#15202b" stroke="#080b0f" stroke-width="4"/>
-            <rect x="60" y="80" width="80" height="16" rx="4" fill="#991b1b" opacity="0.8"/>
             <text x="240" y="520" fill="#cbd5e1" font-family="serif" font-size="18" font-weight="bold" text-anchor="middle" letter-spacing="4">脱出中――</text>
           </svg>
         `, 'escape_stairs_illust');
 
         createDefaultImg(`
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 854">
-            <defs>
-              <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#2a0815"/>
-                <stop offset="40%" stop-color="#140a1b"/>
-                <stop offset="80%" stop-color="#0a1216"/>
-                <stop offset="100%" stop-color="#020306"/>
-              </linearGradient>
-            </defs>
-            <rect width="480" height="854" fill="url(#sky)"/>
-            <path d="M 0,380 L 140,220 L 170,390 L 260,260 L 320,410 L 480,240 L 480,854 L 0,854 Z" fill="#07090f"/>
-            <rect x="0" y="520" width="480" height="344" fill="#04060a"/>
-            <rect x="15" y="440" width="140" height="180" fill="#0b0e14" stroke="#181e28" stroke-width="2"/>
-            <rect x="325" y="440" width="140" height="180" fill="#0b0e14" stroke="#181e28" stroke-width="2"/>
-            <line x1="155" y1="440" x2="155" y2="620" stroke="#1f1816" stroke-width="3"/>
-            <line x1="325" y1="440" x2="325" y2="620" stroke="#1f1816" stroke-width="3"/>
-            <ellipse cx="240" cy="530" rx="140" ry="24" fill="#0c121b" stroke="#1a2536" stroke-width="1"/>
-            <circle cx="240" cy="570" r="11" fill="#e6c3a5"/>
-            <path d="M 218,630 L 262,630 L 255,580 L 225,580 Z" fill="#1b2436"/>
-            <path d="M 228,630 L 235,690 L 245,690 L 252,630 Z" fill="#161b24"/>
-            <circle cx="120" cy="110" r="18" fill="#e2b8c5" opacity="0.32"/>
-            <path d="M 40,80 Q 90,60 140,85 Q 210,120 280,70" fill="none" stroke="#68344e" stroke-width="2" opacity="0.5"/>
-            <path d="M 220,130 Q 300,105 390,140 Q 440,110 470,145" fill="none" stroke="#355850" stroke-width="2" opacity="0.5"/>
+            <rect width="480" height="854" fill="#140a1b"/>
             <text x="240" y="740" fill="#e5e7eb" font-family="serif" font-size="14" font-weight="bold" text-anchor="middle" letter-spacing="4">脱出の果てに</text>
           </svg>
         `, 'ending_illust');
@@ -2488,7 +2376,7 @@
             }
           };
           img.onerror = () => {
-            // 未配置・パス違い時はフォールバックSVGのままにする
+            // 未配置・パス違い時はフォールバックのままにする
           };
           img.src = src;
         });
