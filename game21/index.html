@@ -1,0 +1,2514 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>喰人病棟 </title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@500;700;900&family=Inter:wght@400;600;700;900&display=swap');
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #050608;
+      color: #e5e7eb;
+      font-family: 'Inter', 'Noto Serif JP', sans-serif;
+      overflow: hidden;
+      height: 100dvh;
+      width: 100vw;
+    }
+
+    .serif { font-family: 'Noto Serif JP', serif; }
+
+    .retro-box {
+      background: rgba(10, 14, 18, 0.94);
+      border: 2px solid #6b7280;
+      box-shadow: inset 0 0 0 2px #1f2937, 0 8px 24px rgba(0, 0, 0, 0.88);
+      backdrop-filter: blur(4px);
+    }
+
+    .slim-epilogue-box {
+      background: rgba(7, 9, 13, 0.78);
+      border-top: 1px solid rgba(185, 28, 28, 0.65);
+      box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(4px);
+    }
+
+    @keyframes screenShake {
+      0%, 100% { transform: translate(0, 0); }
+      15% { transform: translate(-8px, 6px); }
+      30% { transform: translate(8px, -6px); }
+      45% { transform: translate(-6px, -4px); }
+      60% { transform: translate(6px, 4px); }
+      75% { transform: translate(-4px, 2px); }
+    }
+    .shake { animation: screenShake 0.35s ease-in-out; }
+
+    @keyframes runShake {
+      0%, 100% { transform: translate(0, 0); }
+      25% { transform: translate(-2px, 3px); }
+      50% { transform: translate(2px, -2px); }
+      75% { transform: translate(-2px, -2px); }
+    }
+    .run-shake { animation: runShake 0.28s linear infinite; }
+
+    @keyframes cutinSlide {
+      0% { transform: translateX(-120%) skewX(-12deg); opacity: 0; }
+      15% { transform: translateX(0%) skewX(-12deg); opacity: 1; }
+      80% { transform: translateX(0%) skewX(-12deg); opacity: 1; }
+      100% { transform: translateX(-120%) skewX(-12deg); opacity: 0; }
+    }
+    .cutin-anim {
+      animation: cutinSlide 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes dmgPop {
+      0% { transform: translate(-50%, 0) scale(0.5); opacity: 0; }
+      20% { transform: translate(-50%, -18px) scale(1.25); opacity: 1; }
+      75% { transform: translate(-50%, -32px) scale(1); opacity: 1; }
+      100% { transform: translate(-50%, -52px) scale(0.9); opacity: 0; }
+    }
+    .dmg-anim { animation: dmgPop 0.95s ease-out forwards; }
+
+    @keyframes hitFlash {
+      0%, 100% { filter: brightness(1); }
+      50% { filter: brightness(2.6) saturate(0.2); }
+    }
+    .hit-flash { animation: hitFlash 0.18s ease-in-out 2; }
+
+    @keyframes glitchFlash {
+      0% { opacity: 0; background: #000; }
+      12% { opacity: 0.95; background: #5a0000; }
+      28% { opacity: 0.25; background: #000; }
+      45% { opacity: 1; background: #7f0000; }
+      68% { opacity: 0.3; background: #1a0000; }
+      85% { opacity: 0.9; background: #4a0000; }
+      100% { opacity: 0; }
+    }
+    .glitch-active { animation: glitchFlash 0.6s steps(2) infinite; }
+
+    @keyframes redPulse {
+      0%, 100% { opacity: 0; }
+      50% { opacity: 0.4; }
+    }
+    .red-flash { animation: redPulse 0.45s ease-in-out; }
+
+    @keyframes shadowSweep {
+      0% { transform: translateX(-120%); opacity: 0; }
+      20% { opacity: 0.88; }
+      80% { opacity: 0.88; }
+      100% { transform: translateX(220%); opacity: 0; }
+    }
+    .shadow-sweep-anim {
+      animation: shadowSweep 0.65s ease-in-out forwards;
+    }
+
+    .dpad-btn {
+      background: rgba(31, 41, 55, 0.88);
+      border: 1.5px solid #6b7280;
+      box-shadow: 0 3px 0 #111827, inset 0 1px 0 rgba(255,255,255,0.15);
+      color: #e5e7eb;
+      transition: transform 0.06s, background 0.06s;
+    }
+    .dpad-btn:active {
+      transform: translateY(2px);
+      background: rgba(55, 65, 81, 0.98);
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-center bg-black text-gray-100">
+
+  <div id="game-root" class="relative w-full h-full max-w-[480px] mx-auto bg-[#07090c] overflow-hidden flex flex-col shadow-2xl border-x border-gray-900">
+
+    <div id="horror-overlay" class="pointer-events-none absolute inset-0 z-40 bg-red-900 opacity-0"></div>
+    <div id="shadow-sweep" class="pointer-events-none hidden absolute inset-y-0 left-0 w-44 z-40 bg-gradient-to-r from-transparent via-black/95 to-transparent"></div>
+
+    <div id="glitch-overlay" class="pointer-events-none absolute inset-0 z-50 hidden flex-col items-center justify-center bg-black/85">
+      <div id="glitch-text" class="serif text-4xl sm:text-5xl font-black text-red-500 tracking-widest drop-shadow-[0_0_20px_rgba(255,0,0,0.95)]">あけて</div>
+    </div>
+
+    <div id="coord-badge" class="hidden absolute top-14 right-3 z-40 px-2.5 py-1 rounded bg-black/90 border border-emerald-500/80 text-emerald-300 text-xs font-mono shadow-lg">
+      x: 0.00, y: 0.00
+    </div>
+
+    <header id="top-bar" class="hidden relative z-30 flex items-center justify-between px-2.5 py-1.5 bg-gradient-to-b from-black/95 to-black/75 border-b border-gray-800/90 text-[11px]">
+      <div class="flex items-center gap-1.5 min-w-0">
+        <span id="location-label" class="serif font-bold text-red-200 tracking-wider truncate">1F 待合室・受付</span>
+        <span id="hud-hp-mini" class="px-1.5 py-0.5 rounded bg-gray-900/90 border border-gray-700 font-mono text-emerald-300 whitespace-nowrap">HP 120/120</span>
+        <span id="hud-money-mini" class="px-1.5 py-0.5 rounded bg-gray-900/90 border border-amber-700/70 font-mono text-amber-300 whitespace-nowrap">👛300円</span>
+      </div>
+      <div class="flex items-center gap-1 shrink-0">
+        <button id="btn-audio-quick" class="px-2 py-1 rounded bg-gray-900/90 border border-gray-700 hover:border-gray-400" title="BGM・SE切替">🔊</button>
+        <button id="btn-open-menu" class="px-2 py-1 rounded bg-gray-900/90 border border-amber-500/70 hover:border-amber-300 text-amber-200 font-semibold">メニュー</button>
+        <button id="btn-open-panel" class="px-2 py-1 rounded bg-gray-900/90 border border-gray-600 hover:border-red-400 font-semibold">設定</button>
+      </div>
+    </header>
+
+    <section id="title-screen" class="relative z-40 flex flex-col items-center justify-between w-full h-full px-6 py-10 bg-[radial-gradient(ellipse_at_center,_#1a1014_0%,_#07080a_65%,_#020203_100%)]">
+      <div class="w-full text-center mt-6">
+        <p class="text-[11px] tracking-[0.45em] text-red-400/80 uppercase mb-3">Horror Exploration RPG</p>
+        <h1 class="serif text-5xl font-black tracking-[0.22em] text-gray-100 drop-shadow-[0_0_25px_rgba(185,28,28,0.65)]">
+          喰人病棟
+        </h1>
+        <div class="w-40 h-[1px] mx-auto mt-4 bg-gradient-to-r from-transparent via-red-700 to-transparent"></div>
+        <p class="text-[10px] tracking-[0.35em] text-gray-500 mt-2">v9.6</p>
+      </div>
+
+      <div class="w-full max-w-xs retro-box rounded-xl p-5 flex flex-col gap-4">
+        <div>
+          <label for="player-name-input" class="block text-xs text-gray-300 mb-1.5 tracking-wider">主人公の名前（自由入力）</label>
+          <input id="player-name-input" type="text" maxlength="10" placeholder="名前を入力" class="w-full px-3.5 py-2.5 rounded-lg bg-black/75 border border-gray-600 focus:border-red-500 focus:outline-none text-white text-center text-base tracking-widest" />
+          <p class="text-[10px] text-gray-400 mt-1 text-center">※未入力の場合は「あなた」になります</p>
+        </div>
+
+        <button id="btn-start-game" class="w-full py-3 rounded-lg bg-gradient-to-b from-red-800 to-red-950 border border-red-500/80 hover:from-red-700 hover:to-red-900 text-white font-bold tracking-[0.25em] shadow-lg active:scale-[0.98] transition">
+          ゲーム開始
+        </button>
+
+        <button id="btn-continue-game" class="w-full py-2.5 rounded-lg bg-gray-900/90 border border-gray-600 hover:border-gray-400 text-gray-200 text-sm font-semibold tracking-widest active:scale-[0.98] transition">
+          続きから（ロード）
+        </button>
+      </div>
+
+      <footer class="text-[11px] text-gray-500 tracking-wider text-center">
+        © 2026 アメノウズメ / All Rights Reserved.
+      </footer>
+    </section>
+
+    <section id="prologue-screen" class="hidden relative z-40 flex flex-col justify-between w-full h-full px-6 py-10 bg-black cursor-pointer">
+      <div class="flex justify-end">
+        <button id="btn-skip-prologue" class="px-3 py-1 rounded border border-gray-700 text-xs text-gray-400 hover:text-white hover:border-gray-500">
+          スキップ ▶
+        </button>
+      </div>
+
+      <div class="w-full mx-auto my-auto">
+        <p id="prologue-text" class="serif text-lg leading-relaxed tracking-wider text-gray-100 whitespace-pre-line min-h-[160px]"></p>
+      </div>
+
+      <div class="text-center text-xs text-gray-500 tracking-widest animate-pulse">
+        ▼ タップして次へ進む
+      </div>
+    </section>
+
+    <section id="explore-screen" class="hidden relative flex-1 w-full flex flex-col overflow-hidden bg-black">
+      <div id="map-wrapper" class="relative flex-1 w-full overflow-hidden">
+        <canvas id="map-canvas" class="block w-full h-full"></canvas>
+
+        <div id="anomaly-toast" class="hidden pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 z-30 px-4 py-1.5 rounded bg-black/88 border border-red-700/80 text-red-400 serif text-xs tracking-widest shadow-[0_0_15px_rgba(220,38,38,0.5)] whitespace-nowrap">
+          ……ｳｼﾛ……ﾐﾙﾅ……
+        </div>
+
+        <div id="msg-box" class="hidden absolute bottom-2 left-2 right-2 z-30 retro-box rounded-lg p-3.5 cursor-pointer">
+          <div id="msg-speaker" class="text-[11px] font-bold text-red-300 mb-1 hidden"></div>
+          <p id="msg-text" class="serif text-sm leading-relaxed text-gray-100 whitespace-pre-line"></p>
+          <div id="msg-prompt" class="text-right text-[10px] text-gray-400 mt-1 animate-pulse">▼ タップで閉じる</div>
+        </div>
+
+        <div id="vending-modal" class="hidden absolute inset-0 z-30 bg-black/75 flex items-center justify-center p-4">
+          <div class="retro-box rounded-xl p-5 w-full max-w-xs text-center">
+            <h3 class="serif text-base font-bold text-sky-300 mb-1">自動販売機</h3>
+            <p class="text-xs text-gray-300 mb-3">所持金：<span id="vending-money" class="text-amber-300 font-bold">300円</span></p>
+            <button id="btn-buy-juice" class="w-full py-3 mb-3 rounded-lg bg-gradient-to-b from-sky-700 to-sky-950 border border-sky-400 font-bold text-white active:scale-95 transition">
+              🧃 ジュースを買う（120円）
+            </button>
+            <button id="btn-vending-close" class="w-full py-2 rounded bg-gray-800 border border-gray-600 text-xs text-gray-200">離れる</button>
+          </div>
+        </div>
+
+        <div id="valve-modal" class="hidden absolute inset-0 z-30 bg-black/75 flex items-center justify-center p-4">
+          <div class="retro-box rounded-xl p-5 w-full max-w-xs text-center">
+            <h3 class="serif text-base font-bold text-amber-300 mb-1">ボイラー室 配管バルブ</h3>
+            <p class="text-xs text-gray-300 mb-3">正しい順番でひねると蒸気を遮断できる。<br /><span class="text-gray-400">（ヒント：青 → 赤 → 青）</span></p>
+            <div id="valve-seq-display" class="mb-4 py-1.5 px-3 rounded bg-black/80 border border-gray-700 text-xs font-mono text-gray-300">
+              履歴：なし
+            </div>
+            <div class="flex gap-3 justify-center mb-4">
+              <button id="btn-valve-blue" class="flex-1 py-3 rounded-lg bg-gradient-to-b from-blue-700 to-blue-950 border border-blue-400 font-bold text-white active:scale-95 transition">
+                青いバルブ
+              </button>
+              <button id="btn-valve-red" class="flex-1 py-3 rounded-lg bg-gradient-to-b from-red-700 to-red-950 border border-red-400 font-bold text-white active:scale-95 transition">
+                赤いバルブ
+              </button>
+            </div>
+            <button id="btn-valve-close" class="w-full py-2 rounded bg-gray-800 border border-gray-600 text-xs text-gray-200">
+              離れる
+            </button>
+          </div>
+        </div>
+
+        <div id="pin-modal" class="hidden absolute inset-0 z-30 bg-black/75 flex items-center justify-center p-4">
+          <div class="retro-box rounded-xl p-5 w-full max-w-xs text-center">
+            <h3 class="serif text-base font-bold text-gray-100 mb-1">ロッカー暗証番号</h3>
+            <p class="text-xs text-gray-400 mb-3">4桁の番号を入力してください</p>
+            <input id="pin-input" type="text" maxlength="4" inputmode="numeric" placeholder="0000" class="w-full mb-3 py-2 rounded bg-black border border-gray-600 text-center text-xl font-mono tracking-[0.4em] text-white" />
+            <div class="flex gap-2">
+              <button id="btn-pin-ok" class="flex-1 py-2 rounded bg-red-800 border border-red-500 text-sm font-bold text-white">開錠</button>
+              <button id="btn-pin-cancel" class="flex-1 py-2 rounded bg-gray-800 border border-gray-600 text-sm text-gray-200">やめる</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="controls-overlay" class="pointer-events-none absolute inset-x-0 bottom-3 px-4 flex items-end justify-between z-20">
+          <div class="pointer-events-auto grid grid-cols-3 grid-rows-3 gap-1 w-28 h-28">
+            <div></div>
+            <button data-dir="up" class="dpad-btn rounded-t-lg flex items-center justify-center text-base font-bold">▲</button>
+            <div></div>
+            <button data-dir="left" class="dpad-btn rounded-l-lg flex items-center justify-center text-base font-bold">◀</button>
+            <div class="bg-gray-900/70 rounded-sm border border-gray-800"></div>
+            <button data-dir="right" class="dpad-btn rounded-r-lg flex items-center justify-center text-base font-bold">▶</button>
+            <div></div>
+            <button data-dir="down" class="dpad-btn rounded-b-lg flex items-center justify-center text-base font-bold">▼</button>
+            <div></div>
+          </div>
+
+          <button id="btn-action" class="pointer-events-auto w-20 h-20 rounded-full bg-gradient-to-b from-red-800/90 to-red-950/95 border-2 border-red-400/90 shadow-[0_4px_0_#3b0a0a,0_0_16px_rgba(220,38,38,0.4)] text-white font-bold text-sm tracking-widest active:translate-y-1 transition">
+            調べる
+          </button>
+        </div>
+      </div>
+
+      <nav id="room-nav-bar" class="relative z-30 flex items-center gap-2 px-2.5 py-2 bg-[#0b0d11] border-t border-gray-800 overflow-x-auto no-scrollbar"></nav>
+    </section>
+
+    <section id="battle-screen" class="hidden relative z-40 w-full h-full flex flex-col justify-between overflow-hidden bg-[#06080b]">
+      <div id="battle-stage" class="relative flex-1 w-full overflow-hidden flex flex-col items-center justify-center">
+        <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,_#161b22_0%,_#090c10_58%,_#020305_100%)]"></div>
+
+        <div class="absolute top-3 left-1/2 -translate-x-1/2 z-20 w-[92%] max-w-sm">
+          <div class="retro-box rounded px-3.5 py-2 text-center">
+            <div class="flex items-center justify-center gap-2 text-sm font-bold tracking-wider text-white">
+              <span id="enemy-name">敵</span>
+              <span id="enemy-hp-blocks" class="font-mono tracking-tight text-red-500">■■■■■■■■■■</span>
+            </div>
+            <div id="enemy-hp-text" class="text-[11px] font-mono text-gray-300 mt-0.5">HP: 100 / 100</div>
+          </div>
+        </div>
+
+        <div id="enemy-sprite-wrap" class="relative z-10 flex items-center justify-center w-[94%] max-w-[440px] h-[56%] mt-8 transition-transform duration-150">
+          <img id="enemy-img" class="hidden max-h-full max-w-full object-contain rounded drop-shadow-[0_12px_28px_rgba(0,0,0,0.95)]" alt="enemy" />
+          <div id="enemy-fallback" class="w-full h-full flex items-center justify-center"></div>
+        </div>
+
+        <div id="hero-back-wrap" class="pointer-events-none absolute left-2 bottom-0 z-20 w-32 h-40 flex items-end justify-center">
+          <img id="hero-back-img" class="hidden max-h-full max-w-full object-contain drop-shadow-[0_6px_16px_rgba(0,0,0,0.95)]" alt="hero back" />
+          <div id="hero-back-fallback" class="w-full h-full flex items-end justify-center">
+            <svg viewBox="0 0 180 220" class="w-full h-full">
+              <rect x="64" y="158" width="20" height="62" fill="#1f242d" />
+              <rect x="92" y="158" width="20" height="62" fill="#1b2028" />
+              <rect x="128" y="96" width="9" height="64" rx="3" transform="rotate(24 132 128)" fill="#6b4432" stroke="#2c1911" stroke-width="2"/>
+              <rect x="139" y="88" width="13" height="9" rx="2" transform="rotate(24 145 92)" fill="#7d523e" stroke="#2c1911" stroke-width="1.5"/>
+              <path d="M56 76 Q90 66 124 76 L132 162 L48 162 Z" fill="#1f3150" stroke="#0d1526" stroke-width="3"/>
+              <rect x="66" y="84" width="48" height="58" rx="10" fill="#2b303a" stroke="#11151d" stroke-width="2.5"/>
+              <circle cx="90" cy="48" r="26" fill="#e6c3a5" />
+              <path d="M62 50 Q64 14 90 14 Q118 14 118 52 Q112 68 90 68 Q68 68 62 50 Z" fill="#1b1c20" />
+            </svg>
+          </div>
+        </div>
+
+        <div id="cutin-box" class="pointer-events-none hidden absolute left-0 top-[26%] z-30 w-[72%] max-w-[320px] h-28 overflow-hidden border-y-4 border-red-600 shadow-[0_0_25px_rgba(220,38,38,0.85)] bg-gradient-to-r from-red-950 via-red-800 to-black/90">
+          <div id="cutin-label" class="absolute top-1 left-4 z-20 font-black italic text-xl tracking-wider text-yellow-200 drop-shadow-[0_2px_4px_rgba(0,0,0,1)]">
+            DAMAGE!
+          </div>
+          <img id="cutin-img" class="hidden w-full h-full object-cover object-top" alt="cutin" />
+          <div id="cutin-fallback" class="w-full h-full flex items-center justify-center pr-6">
+            <span class="serif text-2xl font-black text-red-100/90 tracking-widest">くっ……！</span>
+          </div>
+        </div>
+
+        <div id="damage-popup" class="pointer-events-none hidden absolute left-1/2 top-[34%] z-30 text-center">
+          <div id="damage-crit" class="hidden text-xs font-black italic tracking-widest text-yellow-300 drop-shadow-[0_2px_4px_#000]">CRITICAL!</div>
+          <div id="damage-val" class="text-5xl font-black text-red-500 drop-shadow-[0_4px_0_#000]">-42</div>
+        </div>
+      </div>
+
+      <div class="relative z-30 w-full p-2.5 bg-black/95 flex flex-col gap-2">
+        <div class="grid grid-cols-12 gap-2">
+          <div class="col-span-4 retro-box rounded p-1.5 flex flex-col justify-between gap-1 text-xs font-bold">
+            <button data-cmd="attack" class="battle-cmd text-left px-2 py-1.5 rounded hover:bg-white/10 active:bg-red-900/60 text-white">▶ たたかう</button>
+            <button id="btn-cmd-skill" data-cmd="skill" class="battle-cmd text-left px-2 py-1.5 rounded hover:bg-white/10 active:bg-red-900/60 text-gray-200">　 スキル</button>
+            <button data-cmd="item" class="battle-cmd text-left px-2 py-1.5 rounded hover:bg-white/10 active:bg-red-900/60 text-gray-200">　 道具</button>
+            <button data-cmd="run" class="battle-cmd text-left px-2 py-1.5 rounded hover:bg-white/10 active:bg-red-900/60 text-gray-200">　 逃げる</button>
+          </div>
+          <div id="battle-log-box" class="col-span-8 retro-box rounded p-2.5 flex flex-col justify-between min-h-[120px] cursor-pointer">
+            <p id="battle-log" class="serif text-xs sm:text-sm leading-relaxed text-gray-100 whitespace-pre-line"></p>
+            <div id="battle-log-prompt" class="hidden text-right text-[10px] text-amber-300 mt-1 animate-pulse">▼ タップして次へ</div>
+          </div>
+        </div>
+
+        <div class="retro-box rounded px-3 py-2 flex items-center justify-between gap-3 text-xs">
+          <div class="flex flex-col shrink-0">
+            <span id="bt-hero-name" class="font-bold text-sm text-white">あなた</span>
+            <span id="bt-hero-lv" class="text-[11px] text-gray-300 font-mono">Lv.1</span>
+          </div>
+          <div class="flex-1 flex flex-col gap-1">
+            <div class="flex justify-between font-mono text-[11px]">
+              <span>HP</span>
+              <span id="bt-hp-text">120 / 120</span>
+            </div>
+            <div class="w-full h-2 bg-gray-800 rounded overflow-hidden">
+              <div id="bt-hp-bar" class="h-full bg-emerald-500 transition-all duration-200" style="width:100%"></div>
+            </div>
+            <div class="flex justify-between font-mono text-[11px]">
+              <span>SP</span>
+              <span id="bt-sp-text">40 / 40</span>
+            </div>
+            <div class="w-full h-2 bg-gray-800 rounded overflow-hidden">
+              <div id="bt-sp-bar" class="h-full bg-sky-500 transition-all duration-200" style="width:100%"></div>
+            </div>
+          </div>
+          <div id="bt-status-warn" class="hidden shrink-0 text-[11px] font-bold text-red-400 tracking-wider">※【瀕死】</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="escape-stairs-screen" class="hidden relative z-50 w-full h-full flex flex-col bg-black overflow-hidden cursor-pointer">
+      <div id="escape-img-wrap" class="relative w-full h-full run-shake">
+        <img id="escape-stairs-img" class="hidden w-full h-full object-cover" alt="escape stairs" />
+        <div id="escape-stairs-fallback" class="w-full h-full bg-gradient-to-b from-red-950 via-slate-950 to-black flex items-center justify-center"></div>
+        <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-black/25"></div>
+        <div id="escape-red-tint" class="pointer-events-none absolute inset-0 bg-red-900/20 opacity-0"></div>
+      </div>
+
+      <div class="absolute bottom-8 inset-x-4 z-20 text-center">
+        <div id="escape-speaker" class="serif text-xs font-bold text-red-300 tracking-widest mb-1 drop-shadow-[0_2px_4px_rgba(0,0,0,1)]"></div>
+        <p id="escape-caption" class="serif text-sm sm:text-base leading-relaxed text-white font-semibold drop-shadow-[0_2px_6px_rgba(0,0,0,1)] whitespace-pre-line min-h-[44px]"></p>
+        <div class="text-[10px] text-gray-300/90 mt-2 tracking-widest animate-pulse">▼ タップして次へ</div>
+      </div>
+    </section>
+
+    <section id="ending-screen" class="hidden relative z-50 w-full h-full flex flex-col bg-[#050608] overflow-hidden cursor-pointer">
+      <div class="relative flex-1 w-full overflow-hidden">
+        <img id="ending-img" class="hidden w-full h-full object-cover" alt="ending" />
+        <div id="ending-fallback" class="w-full h-full bg-gradient-to-b from-slate-900 via-indigo-950 to-black flex flex-col items-center justify-center p-6 text-center">
+          <div class="w-20 h-20 rounded-full border-2 border-cyan-500/50 flex items-center justify-center mb-6">🚪</div>
+          <p class="text-xs text-cyan-400 tracking-widest font-bold">廃病院の重い鉄扉を押し開けた――</p>
+        </div>
+
+        <div id="ending-stage1-grad" class="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black/85 via-black/35 to-transparent"></div>
+
+        <div id="ending-subtitle-wrap" class="absolute bottom-8 inset-x-5 z-20 text-center">
+          <p id="ending-subtitle-text" class="serif text-sm sm:text-base leading-relaxed text-white font-semibold drop-shadow-[0_2px_6px_rgba(0,0,0,1)] whitespace-pre-line"></p>
+          <div class="text-[10px] text-gray-300/90 mt-2 tracking-widest animate-pulse">▼ タップして次へ</div>
+        </div>
+
+        <div id="ending-epilogue-card" class="hidden absolute bottom-0 inset-x-0 z-20 slim-epilogue-box px-5 py-4 flex flex-col gap-2.5">
+          <div class="text-center">
+            <span class="text-red-400 text-[10px] tracking-[0.4em] uppercase font-bold">EPILOGUE</span>
+            <h2 class="serif text-lg font-bold tracking-widest text-gray-100 mt-0.5">喰人病棟 - 完 -</h2>
+          </div>
+
+          <p id="ending-story-text" class="serif text-xs leading-relaxed text-gray-200 text-center whitespace-pre-line"></p>
+
+          <button id="btn-ending-title" class="mt-1 w-full py-2.5 rounded-lg bg-gradient-to-b from-red-800 to-red-950 border border-red-500 text-white font-bold text-sm tracking-widest active:scale-[0.98] transition">
+            タイトル画面へ戻る
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <div id="game-menu-modal" class="hidden absolute inset-0 z-50 bg-black/85 flex items-center justify-center p-4">
+      <div class="retro-box rounded-xl w-full max-w-sm max-h-[86dvh] overflow-y-auto p-4 flex flex-col gap-3 text-xs">
+        <div class="flex items-center justify-between border-b border-gray-700 pb-2">
+          <h2 class="serif font-bold text-base text-amber-200">ステータス・持ち物メニュー</h2>
+          <button id="btn-close-menu" class="px-2.5 py-1 rounded bg-gray-800 border border-gray-600 text-gray-200">✕ 閉じる</button>
+        </div>
+
+        <div class="p-3 rounded-lg bg-black/65 border border-gray-700 flex flex-col gap-1.5">
+          <div class="flex items-center justify-between">
+            <span id="menu-hero-name" class="font-bold text-sm text-white">あなた</span>
+            <span id="menu-hero-lv" class="font-mono text-emerald-300">Lv.1 (EXP 0/28)</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 font-mono text-[11px] text-gray-200 mt-1">
+            <div>HP：<span id="menu-hp" class="text-emerald-300 font-bold">120 / 120</span></div>
+            <div>SP：<span id="menu-sp" class="text-sky-300 font-bold">40 / 40</span></div>
+            <div>攻撃力：<span id="menu-atk" class="text-red-300 font-bold">16</span></div>
+            <div>所持金：<span id="menu-money" class="text-amber-300 font-bold">300円</span></div>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-lg bg-black/65 border border-gray-700 flex flex-col gap-1.5">
+          <div class="font-bold text-red-300 mb-0.5">装備・道具</div>
+          <div>🗡 武器：<span id="menu-weapon" class="text-white font-bold">鉄パイプ</span></div>
+          <div>⚡ スタンガン：<span id="menu-stungun" class="text-sky-300 font-bold">未所持</span></div>
+          <div class="flex items-center justify-between pt-1">
+            <span>🩹 包帯：<span id="menu-bandages" class="font-bold">2個</span></span>
+            <button id="btn-menu-use-bandage" class="px-2.5 py-1 rounded bg-emerald-950 border border-emerald-600 text-emerald-200 font-semibold">使う (+45HP)</button>
+          </div>
+          <div class="flex items-center justify-between">
+            <span>🧃 ジュース：<span id="menu-juice" class="font-bold">0本</span></span>
+            <button id="btn-menu-use-juice" class="px-2.5 py-1 rounded bg-sky-950 border border-sky-600 text-sky-200 font-semibold">飲む (+55HP)</button>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-lg bg-black/65 border border-gray-700 flex flex-col gap-1">
+          <div class="font-bold text-red-300 mb-0.5">進行アイテム・討伐状況</div>
+          <div id="menu-keys" class="text-emerald-300">なし</div>
+          <div id="menu-bosses" class="text-gray-300 text-[11px] mt-1">ボイラー室の怪異：未撃破 ／ 霊安室の怪異：未撃破</div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-menu-save" class="py-2.5 rounded-lg bg-blue-950 border border-blue-500 font-bold text-blue-100">セーブする</button>
+          <button id="btn-menu-load" class="py-2.5 rounded-lg bg-indigo-950 border border-indigo-500 font-bold text-indigo-100">ロードする</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="settings-panel" class="hidden absolute inset-0 z-50 bg-black/85 flex items-center justify-center p-3">
+      <div class="retro-box rounded-xl w-full max-w-md max-h-[88dvh] overflow-y-auto p-4 flex flex-col gap-3 text-xs">
+        <div class="flex items-center justify-between border-b border-gray-700 pb-2">
+          <h2 class="serif font-bold text-base text-white">持ち物・設定・デバッグ</h2>
+          <button id="btn-close-panel" class="px-2.5 py-1 rounded bg-gray-800 border border-gray-600 text-gray-200">✕ 閉じる</button>
+        </div>
+
+        <div class="p-2.5 rounded bg-black/60 border border-gray-700 flex flex-col gap-1">
+          <div>👛 財布：<span id="inv-money" class="text-amber-300 font-bold">300円</span></div>
+          <div>🗡 武器：<span id="inv-weapon" class="text-gray-100 font-bold">鉄パイプ</span></div>
+          <div>⚡ スタンガン：<span id="inv-stungun" class="text-sky-300 font-bold">未所持</span></div>
+          <div>🩹 包帯：<span id="inv-bandages">2個</span>　／　🧃 ジュース：<span id="inv-juice">0本</span></div>
+          <div>🔑 進行：<span id="inv-keys" class="text-emerald-300">なし</span></div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-toggle-coord" class="py-2 rounded bg-gray-900 border border-gray-600 font-semibold text-gray-200">座標: OFF</button>
+          <button id="btn-toggle-audio" class="py-2 rounded bg-gray-900 border border-gray-600 font-semibold text-emerald-300">BGM・SE: ON</button>
+          <button id="btn-save-game" class="py-2 rounded bg-blue-950 border border-blue-600 font-semibold text-blue-100">セーブ</button>
+          <button id="btn-load-game" class="py-2 rounded bg-indigo-950 border border-indigo-600 font-semibold text-indigo-100">ロード</button>
+        </div>
+
+        <button id="btn-test-battle" class="mt-1 py-2 rounded bg-red-950 border border-red-700 text-red-200 font-semibold">
+          テスト戦闘を開く
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    (() => {
+      // ★ GitHub Pages 用：画像ファイル指定テーブル（ここを実際のファイル名・パスに書き換える）
+      const ASSET_PATHS = {
+        hero_down: './assets/hero_down.png',
+        hero_left: './assets/hero_left.png',
+        hero_right: './assets/hero_right.png',
+        hero_up: './assets/hero_up.png',
+        hero_back: './assets/hero_back.png',
+        damage_cutin: './assets/damage_cutin.png',
+
+        enemy_patient: './assets/enemy_patient.png',
+        enemy_nurse: './assets/enemy_nurse.png',
+        enemy_burned_patient: './assets/enemy_burned_patient.png',
+        enemy_boiler_anomaly: './assets/enemy_boiler_anomaly.png',
+        enemy_frozen_dead: './assets/enemy_frozen_dead.png',
+        enemy_morgue_anomaly: './assets/enemy_morgue_anomaly.png',
+        enemy_director: './assets/enemy_director.png',
+
+        bg_waiting: './assets/bg_waiting.jpg',
+        bg_nurse: './assets/bg_nurse.jpg',
+        bg_exam: './assets/bg_exam.jpg',
+        bg_shop: './assets/bg_shop.jpg',
+        bg_boiler: './assets/bg_boiler.jpg',
+        bg_morgue: './assets/bg_morgue.jpg',
+        bg_2f_ward: './assets/bg_2f_ward.jpg',
+        bg_3f_corridor: './assets/bg_3f_corridor.jpg',
+        bg_director_room: './assets/bg_director_room.jpg',
+
+        escape_stairs_illust: './assets/escape_stairs_illust.jpg',
+        ending_illust: './assets/ending_illust.jpg'
+      };
+
+      const AudioEngine = {
+        ctx: null,
+        enabled: true,
+        droneGain: null,
+        mutedForMorgue: false,
+        mode: 'explore',
+        battleInterval: null,
+        battleStep: 0,
+
+        init() {
+          if (this.ctx) {
+            if (this.ctx.state === 'suspended') this.ctx.resume();
+            return;
+          }
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          this.ctx = new AC();
+
+          this.droneGain = this.ctx.createGain();
+          this.droneGain.gain.value = 0.0;
+          this.droneGain.connect(this.ctx.destination);
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.value = 125;
+          filter.connect(this.droneGain);
+
+          const o1 = this.ctx.createOscillator();
+          o1.type = 'sine';
+          o1.frequency.value = 46.2;
+          o1.connect(filter);
+
+          const o2 = this.ctx.createOscillator();
+          o2.type = 'triangle';
+          o2.frequency.value = 48.0;
+          o2.connect(filter);
+
+          o1.start();
+          o2.start();
+          this.updateMusic();
+        },
+
+        updateMusic() {
+          if (!this.ctx || !this.droneGain) return;
+          if (!this.enabled) {
+            this.droneGain.gain.setTargetAtTime(0.0, this.ctx.currentTime, 0.2);
+            this.stopBattleLoop();
+            return;
+          }
+
+          if (this.mode === 'battle') {
+            this.droneGain.gain.setTargetAtTime(0.025, this.ctx.currentTime, 0.25);
+            this.startBattleLoop();
+          } else {
+            this.stopBattleLoop();
+            const target = this.mutedForMorgue ? 0.015 : 0.07;
+            this.droneGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.35);
+          }
+        },
+
+        setMode(newMode) {
+          this.mode = newMode;
+          this.updateMusic();
+        },
+
+        startBattleLoop() {
+          if (this.battleInterval || !this.ctx) return;
+          this.battleStep = 0;
+          const bassSeq = [73.42, 73.42, 87.31, 73.42, 69.30, 69.30, 82.41, 65.41];
+          this.battleInterval = setInterval(() => {
+            if (!this.enabled || !this.ctx || this.mode !== 'battle') return;
+            const s = this.battleStep % 8;
+            const freq = bassSeq[s];
+            if (s % 2 === 0) this.playTone(110, 0.14, 'sine', 0.14, 38);
+            this.playTone(freq, 0.16, 'sawtooth', 0.045, freq * 0.96);
+            if (s === 3 || s === 7) this.playTone(freq * 4.24, 0.11, 'triangle', 0.032, freq * 4.0);
+            this.battleStep++;
+          }, 220);
+        },
+
+        stopBattleLoop() {
+          if (this.battleInterval) {
+            clearInterval(this.battleInterval);
+            this.battleInterval = null;
+          }
+        },
+
+        setMorgueMute(flag) {
+          this.mutedForMorgue = flag;
+          this.updateMusic();
+        },
+
+        toggle() {
+          this.enabled = !this.enabled;
+          this.updateMusic();
+          return this.enabled;
+        },
+
+        playTone(freq, dur, type = 'sine', vol = 0.1, slideTo = null) {
+          if (!this.enabled || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + dur);
+        },
+
+        playNoise(dur = 0.16, vol = 0.12, filterFreq = 650) {
+          if (!this.enabled || !this.ctx) return;
+          const len = Math.floor(this.ctx.sampleRate * dur);
+          const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+          const src = this.ctx.createBufferSource();
+          src.buffer = buf;
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.value = filterFreq;
+          const gain = this.ctx.createGain();
+          const now = this.ctx.currentTime;
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          src.start(now);
+        },
+
+        step() { this.playNoise(0.055, 0.08, 290); },
+        runStepsBurst() {
+          for (let i = 0; i < 4; i++) {
+            setTimeout(() => this.playNoise(0.07, 0.14, 340), i * 170);
+          }
+        },
+        rumble() { this.playNoise(0.65, 0.22, 120); this.playTone(48, 0.65, 'sawtooth', 0.14, 32); },
+        door() { this.playTone(115, 0.22, 'triangle', 0.15, 52); },
+        valve() { this.playTone(250, 0.16, 'square', 0.08, 180); this.playNoise(0.12, 0.06, 1100); },
+        steam() { this.playNoise(0.45, 0.14, 1750); },
+        scratch() { this.playNoise(0.14, 0.11, 2400); },
+        hit() { this.playNoise(0.12, 0.2, 420); this.playTone(140, 0.12, 'sawtooth', 0.15, 48); },
+        damage() { this.playTone(95, 0.24, 'sawtooth', 0.18, 32); this.playNoise(0.18, 0.18, 260); },
+        glitch() { this.playNoise(0.35, 0.22, 1600); this.playTone(55, 0.3, 'sawtooth', 0.18, 110); },
+        heal() { this.playTone(523, 0.14, 'sine', 0.1, 784); },
+        coin() { this.playTone(880, 0.09, 'sine', 0.1, 1320); },
+        nurseCall() {
+          this.playTone(1046, 0.14, 'sine', 0.12);
+          setTimeout(() => this.playTone(880, 0.22, 'sine', 0.12), 160);
+        },
+        knock() {
+          this.playTone(90, 0.08, 'triangle', 0.22, 42);
+          setTimeout(() => this.playTone(85, 0.08, 'triangle', 0.22, 40), 220);
+          setTimeout(() => this.playTone(80, 0.09, 'triangle', 0.24, 38), 450);
+        },
+        flatline() {
+          this.playTone(980, 0.12, 'sine', 0.11);
+          setTimeout(() => this.playTone(980, 0.12, 'sine', 0.11), 420);
+          setTimeout(() => this.playTone(980, 1.15, 'sine', 0.13), 860);
+        },
+        stunZap() {
+          this.playNoise(0.28, 0.22, 2200);
+          this.playTone(620, 0.22, 'sawtooth', 0.13, 120);
+        }
+      };
+
+      const WEAPONS = [
+        { id: 'pipe', name: '鉄パイプ', bonusAtk: 0 },
+        { id: 'knife', name: 'ナイフ', bonusAtk: 10 },
+        { id: 'crowbar', name: '大型バール', bonusAtk: 22 }
+      ];
+
+      const ENEMIES = {
+        patient: {
+          name: '徘徊患者', lv: 1, hp: 75, atk: 14, exp: 16, money: 90,
+          assetKey: 'enemy_patient', color: '#475569',
+          msgIntro: 'うめき声を上げる患者がふらふらと近づいてきた！'
+        },
+        nurse: {
+          name: '病室のナース', lv: 2, hp: 95, atk: 18, exp: 22, money: 130,
+          assetKey: 'enemy_nurse', color: '#64748b',
+          msgIntro: '血走った瞳のナースが注射器を構えている！'
+        },
+        burned_patient: {
+          name: '焼け焦げた患者', lv: 3, hp: 115, atk: 22, exp: 28, money: 160,
+          assetKey: 'enemy_burned_patient', color: '#7c2d12',
+          msgIntro: '炭化した患者が熱い息を吐きながら迫る！'
+        },
+        boiler_anomaly: {
+          name: 'ボイラー室の怪異', lv: 4, hp: 185, atk: 26, exp: 48, money: 300,
+          assetKey: 'enemy_boiler_anomaly', color: '#991b1b',
+          msgIntro: '灼熱の蒸気を纏った異形が唸り声を上げた！'
+        },
+        frozen_dead: {
+          name: '冷凍庫の亡者', lv: 3, hp: 125, atk: 23, exp: 30, money: 180,
+          assetKey: 'enemy_frozen_dead', color: '#1e3a8a',
+          msgIntro: '霜に覆われた亡者が冷気とともに起き上がった！'
+        },
+        morgue_anomaly: {
+          name: '霊安室の怪異', lv: 5, hp: 205, atk: 29, exp: 55, money: 350,
+          assetKey: 'enemy_morgue_anomaly', color: '#312e81',
+          msgIntro: '無数の手が蠢く霊安室の怪異がこちらを睨む！'
+        },
+        director: {
+          name: '院長', lv: 7, hp: 310, atk: 34, exp: 120, money: 800,
+          assetKey: 'enemy_director', color: '#450a0a',
+          msgIntro: '「この病棟の主は私だ……逃がしはしない」'
+        }
+      };
+
+      const SAVE_KEY = 'kuujin_byoutou_save_v9';
+      const HERO_DRAW_HEIGHT = 114;
+      const HERO_FOOT_HALF_W = 0.025;
+      const HERO_FOOT_HALF_H = 0.015;
+
+      const assets = {
+        hero_down: null, hero_left: null, hero_right: null, hero_up: null,
+        hero_back: null, damage_cutin: null,
+        enemy_patient: null, enemy_nurse: null, enemy_burned_patient: null,
+        enemy_boiler_anomaly: null, enemy_frozen_dead: null, enemy_morgue_anomaly: null,
+        enemy_director: null,
+        bg_waiting: null, bg_nurse: null, bg_exam: null, bg_shop: null,
+        bg_boiler: null, bg_morgue: null, bg_2f_ward: null,
+        bg_3f_corridor: null, bg_director_room: null,
+        escape_stairs_illust: null,
+        ending_illust: null
+      };
+
+      const loadedExternal = new Set();
+
+      const state = {
+        mode: 'title',
+        playerName: 'あなた',
+        room: 'waiting',
+        px: 0.5,
+        py: 0.78,
+        dir: 'up',
+        savedReturnPos: null,
+        walkTimer: 0,
+        stepsSinceBattle: 0,
+        stepsSinceAnomaly: 0,
+        coordDebug: false,
+        hero: {
+          lv: 1, exp: 0, nextExp: 28,
+          hp: 120, maxHp: 120,
+          sp: 40, maxSp: 40,
+          baseAtk: 16,
+          weaponIdx: 0,
+          money: 300,
+          bandages: 2,
+          juices: 0
+        },
+        flags: {
+          breakerOn: false,
+          nurseUnlocked: false,
+          gotKnife: false,
+          steamOff: false,
+          hasIncineratorLog: false,
+          hasMorgueKey: false,
+          morgueDoor3Opened: false,
+          boilerBossDefeated: false,
+          morgueBossDefeated: false,
+          has2FCardKey: false,
+          hasCrowbar: false,
+          hasStunGun: false,
+          has3FCardKey: false,
+          wardEcgPlayed: false,
+          directorDefeated: false
+        },
+        inspectedMorgueLockers: [],
+        looted: {},
+        valveSeq: [],
+        morgueScratchPlayed: false
+      };
+
+      const getAtk = () => state.hero.baseAtk + (WEAPONS[state.hero.weaponIdx]?.bonusAtk || 0);
+      const rect = (x1, x2, y1, y2, solid = true, action = null) => ({
+        x1: x1 / 100, x2: x2 / 100, y1: y1 / 100, y2: y2 / 100, solid, action
+      });
+
+      let msgQueue = [];
+      let msgOnComplete = null;
+
+      function showMsg(text, speaker = '', onComplete = null) {
+        msgQueue = [];
+        msgOnComplete = onComplete || null;
+        el.msgText.textContent = text;
+        if (speaker) { el.msgSpeaker.textContent = speaker; el.msgSpeaker.classList.remove('hidden'); }
+        else el.msgSpeaker.classList.add('hidden');
+        el.msgPrompt.textContent = msgOnComplete ? '▼ タップして次へ' : '▼ タップで閉じる';
+        el.msgBox.classList.remove('hidden');
+      }
+
+      function showMsgSequence(entries, onComplete = null) {
+        if (!Array.isArray(entries) || entries.length === 0) {
+          if (onComplete) onComplete();
+          return;
+        }
+        const [first, ...rest] = entries;
+        msgQueue = rest;
+        msgOnComplete = onComplete || null;
+        el.msgText.textContent = first.text;
+        if (first.speaker) { el.msgSpeaker.textContent = first.speaker; el.msgSpeaker.classList.remove('hidden'); }
+        else el.msgSpeaker.classList.add('hidden');
+        el.msgPrompt.textContent = (msgQueue.length > 0 || msgOnComplete) ? '▼ タップして次へ' : '▼ タップで閉じる';
+        el.msgBox.classList.remove('hidden');
+      }
+
+      function closeMsg() {
+        if (msgQueue.length > 0) {
+          const next = msgQueue.shift();
+          el.msgText.textContent = next.text;
+          if (next.speaker) { el.msgSpeaker.textContent = next.speaker; el.msgSpeaker.classList.remove('hidden'); }
+          else el.msgSpeaker.classList.add('hidden');
+          el.msgPrompt.textContent = (msgQueue.length > 0 || msgOnComplete) ? '▼ タップして次へ' : '▼ タップで閉じる';
+          return;
+        }
+        const cb = msgOnComplete;
+        msgOnComplete = null;
+        el.msgBox.classList.add('hidden');
+        el.msgSpeaker.textContent = '';
+        el.msgSpeaker.classList.add('hidden');
+        el.msgText.textContent = '';
+        if (cb) cb();
+      }
+
+      function giveOnce(id, msg, rewardFn) {
+        if (state.looted[id]) {
+          showMsg('もう目ぼしいものは残っていない。', '探索');
+          return;
+        }
+        state.looted[id] = true;
+        rewardFn();
+        updateMiniHud();
+        showMsg(msg, '発見');
+      }
+
+      function triggerShadowSweep() {
+        const elSweep = document.getElementById('shadow-sweep');
+        elSweep.classList.remove('hidden', 'shadow-sweep-anim');
+        void elSweep.offsetWidth;
+        elSweep.classList.add('shadow-sweep-anim');
+        AudioEngine.scratch();
+        setTimeout(() => elSweep.classList.add('hidden'), 700);
+      }
+
+      function trackMorgueLocker(num) {
+        if (!state.inspectedMorgueLockers.includes(num)) {
+          state.inspectedMorgueLockers.push(num);
+        }
+        if (state.inspectedMorgueLockers.length >= 3 && !state.flags.morgueBossDefeated) {
+          triggerGlitchFlash();
+          showMsgSequence([
+            { speaker: '怪奇現象', text: '3つの引き戸を調べた瞬間、霊安室の温度が急低下した……！' },
+            { speaker: '霊安室', text: '3番目の少し開いたドアから【霊安室の怪異】が這い出した！' }
+          ], () => startBattle('morgue_anomaly', true));
+          return true;
+        }
+        return false;
+      }
+
+      function is2FUnlocked() {
+        return (
+          state.flags.boilerBossDefeated === true &&
+          state.flags.morgueBossDefeated === true &&
+          state.flags.has2FCardKey === true
+        );
+      }
+
+      const ROOMS = {
+        waiting: {
+          name: '1F 待合室・受付',
+          bgKey: 'bg_waiting',
+          bounds: { minX: 0.06, maxX: 0.94, minY: 0.36, maxY: 0.92 },
+          spawn: { x: 0.5, y: 0.78 },
+          floorColor: '#1d2228',
+          wallColor: '#11151a',
+          enemies: ['patient'],
+          nav: [
+            { label: '◀ 診察室へ', to: 'exam' },
+            { label: 'ナース室へ', to: 'nurse' },
+            { label: '売店・休憩室へ ▶', to: 'shop' },
+            { label: '▼ 地下1階へ', to: 'boiler' },
+            { label: '▲ 2F 病棟へ', to: 'ward2f' }
+          ],
+          zones: [
+            rect(24, 76, 14, 40, true, () => showMsg('受付カウンターは埃まみれだ。\n放置されたカルテが散らばっている……。', '受付カウンター')),
+            rect(78, 98, 40, 62, true, () => {
+              document.getElementById('vending-money').textContent = `${state.hero.money}円`;
+              el.vendingModal.classList.remove('hidden');
+            }),
+            rect(4, 18, 56, 65, true, () => giveOnce('w_trash', 'ゴミ箱の底から【120円】を見つけた！', () => { state.hero.money += 120; AudioEngine.coin(); })),
+            rect(2, 22, 68, 86, true, () => {
+              state.hero.hp = Math.min(state.hero.maxHp, state.hero.hp + 25);
+              AudioEngine.heal();
+              updateMiniHud();
+              showMsg('ウォーターサーバーの水を飲んだ。\nHPが25回復した！', 'ウォーターサーバー');
+            }),
+            rect(32, 68, 89, 99, true, () => showMsg('外から頑丈な鍵をかけられている。\n別の脱出ルートを探すしかない……！', state.playerName)),
+            rect(24, 62, 50, 56, true, null),
+            rect(24, 62, 62, 68, true, null)
+          ]
+        },
+
+        nurse: {
+          name: '1F ナースステーション',
+          bgKey: 'bg_nurse',
+          bounds: { minX: 0.08, maxX: 0.92, minY: 0.36, maxY: 0.88 },
+          spawn: { x: 0.36, y: 0.78 },
+          floorColor: '#1f2329',
+          wallColor: '#13161b',
+          enemies: ['nurse'],
+          nav: [{ label: '▼ 待合室へ戻る', to: 'waiting' }],
+          zones: [
+            rect(24, 76, 14, 39, true, () => showMsg('ナースステーションのカウンター。\n「地下1階から異臭と蒸気が漏れている……」', 'カウンター')),
+            rect(19, 31, 45, 55, true, () => giveOnce('n_wagon', '医療ワゴンから【包帯×1】を見つけた！', () => { state.hero.bandages += 1; AudioEngine.heal(); })),
+            rect(6, 22, 52, 67, true, () => showMsg('机のメモに「1984」と赤ペンで印がついている。', 'メモ')),
+            rect(2, 15, 71, 84, true, () => giveOnce('n_shelf', '棚の奥から【150円】を見つけた！', () => { state.hero.money += 150; AudioEngine.coin(); })),
+            rect(43, 56, 49, 61, true, () => showMsg('【業務日誌】\n「あそこは患者と"失敗体"の隔離場所のはずだが……」', '業務日誌')),
+            rect(55, 61, 38, 86, true, null),
+            rect(82, 98, 50, 61, true, () => showMsg('トイレの個室だ。異常はない。', '個室1')),
+            rect(82, 98, 62, 74, true, () => {
+              if (state.flags.nurseUnlocked) showMsg('もう開いている。', '個室2');
+              else { el.pinInput.value = ''; el.pinModal.classList.remove('hidden'); }
+            })
+          ]
+        },
+
+        exam: {
+          name: '1F 診察室・手術室',
+          bgKey: 'bg_exam',
+          bounds: { minX: 0.08, maxX: 0.92, minY: 0.30, maxY: 0.88 },
+          spawn: { x: 0.46, y: 0.78 },
+          floorColor: '#1b2426',
+          wallColor: '#101618',
+          enemies: ['patient'],
+          nav: [{ label: '▼ 待合室へ戻る', to: 'waiting' }],
+          zones: [
+            rect(32, 56, 16, 28, true, () => showMsg('奥のレントゲン台。埃と古いテープが張り付いている。', 'レントゲン台')),
+            rect(56, 70, 15, 28, true, () => showMsg('ひび割れたレントゲン写真……骨格の数が明らかにおかしい。', 'レントゲン機器')),
+            rect(10, 39, 49, 59, true, () => giveOnce('e_bed', 'ベッドの下から【100円】と【包帯×1】を見つけた！', () => { state.hero.money += 100; state.hero.bandages += 1; AudioEngine.coin(); })),
+            rect(2, 20, 58, 70, true, () => showMsg('古いカルテの裏に「1984」と殴り書きされている。', 'カルテ')),
+            rect(2, 15, 71, 84, true, () => giveOnce('e_drawer', '棚から【包帯×1】を見つけた！', () => { state.hero.bandages += 1; AudioEngine.heal(); })),
+            rect(59, 73, 45, 55, true, () => {
+              if (!state.flags.gotKnife) {
+                state.flags.gotKnife = true;
+                state.hero.weaponIdx = 1;
+                AudioEngine.door();
+                updateMiniHud();
+                showMsg('手術室ワゴンから鋭い【ナイフ】を見つけた！\n武器が「鉄パイプ」→「ナイフ」にパワーアップした！', '発見');
+              } else {
+                giveOnce('e_wagon_b', '【包帯×1】を見つけた！', () => { state.hero.bandages += 1; AudioEngine.heal(); });
+              }
+            }),
+            rect(64, 78, 57, 74, true, null),
+            rect(84, 99, 45, 58, true, () => showMsg('錆びた医療器具が並んでいる。', 'キャビネット')),
+            rect(86, 99, 61, 75, true, () => showMsg('薬品の空き瓶ばかりだ。', 'キャビネット'))
+          ]
+        },
+
+        shop: {
+          name: '1F 売店・スタッフ休憩室',
+          bgKey: 'bg_shop',
+          bounds: { minX: 0.08, maxX: 0.92, minY: 0.34, maxY: 0.88 },
+          spawn: { x: 0.48, y: 0.78 },
+          floorColor: '#22211e',
+          wallColor: '#151412',
+          enemies: ['patient'],
+          nav: [{ label: '▼ 待合室へ戻る', to: 'waiting' }],
+          zones: [
+            rect(0, 100, 0, 32, true, null),
+            rect(15, 30, 26, 36, true, () => {
+              if (!state.flags.breakerOn) {
+                state.flags.breakerOn = true;
+                AudioEngine.door();
+                showMsg('ガチャン――！ ブレーカーを復旧させた。\nしかし通気口から「地下の異臭と蒸気」が上がり始めた……！', 'ブレーカー盤');
+              } else {
+                showMsg('ブレーカーはすでにONになっている。', 'ブレーカー盤');
+              }
+            }),
+            rect(30, 42, 24, 34, true, () => giveOnce('s_shelf', '奥の棚から【包帯×1】を見つけた！', () => { state.hero.bandages += 1; AudioEngine.heal(); })),
+            rect(42, 52, 22, 34, true, () => giveOnce('s_locker', 'ロッカーから【160円】を見つけた！', () => { state.hero.money += 160; AudioEngine.coin(); })),
+            rect(58, 90, 34, 47, true, () => giveOnce('s_reg', 'レジカウンターから【180円】を見つけた！\nメモ：「ボイラーは 青→赤→青 で止めろ」', () => { state.hero.money += 180; AudioEngine.coin(); })),
+            rect(78, 96, 46, 64, true, () => {
+              document.getElementById('vending-money').textContent = `${state.hero.money}円`;
+              el.vendingModal.classList.remove('hidden');
+            }),
+            rect(61, 73, 59, 78, true, () => giveOnce('s_item_l', '商品棚から【ジュース🧃×1】を見つけた！', () => { state.hero.juices += 1; AudioEngine.heal(); })),
+            rect(86, 99, 58, 79, true, () => giveOnce('s_item_r', '棚の隅から【120円】を見つけた！', () => { state.hero.money += 120; AudioEngine.coin(); })),
+            rect(9, 40, 55, 69, true, null),
+            rect(2, 16, 73, 86, true, () => giveOnce('s_water', 'ウォーターサーバーの横から【100円】を見つけた！', () => { state.hero.money += 100; AudioEngine.coin(); }))
+          ]
+        },
+
+        boiler: {
+          name: 'B1F ボイラー室',
+          bgKey: 'bg_boiler',
+          bounds: { minX: 0.08, maxX: 0.92, minY: 0.30, maxY: 0.88 },
+          spawn: { x: 0.5, y: 0.78 },
+          floorColor: '#241b17',
+          wallColor: '#140f0d',
+          enemies: ['burned_patient'],
+          nav: [
+            { label: '▲ 1階へ戻る', to: 'waiting' },
+            { label: '霊安室へ ▶', to: 'morgue' }
+          ],
+          zones: [
+            rect(18, 38, 16, 36, true, () => showMsg('重く冷たい鉄の扉。内側から擦るような音がする……。\n霊安室へは右下のボタンからも移動できる。', '奥の扉')),
+            rect(0, 38, 48, 76, true, () => {
+              if (!state.flags.steamOff) {
+                AudioEngine.steam();
+                showMsg('熱いボイラー本体。金属のハッチが微かに震えている……。\nまずは配管バルブを「青 → 赤 → 青」でひねろう。', 'ボイラー本体');
+              } else if (!state.flags.boilerBossDefeated) {
+                AudioEngine.steam();
+                el.horrorOverlay.classList.add('red-flash');
+                setTimeout(() => el.horrorOverlay.classList.remove('red-flash'), 500);
+                showMsgSequence([
+                  { speaker: 'ボイラー本体', text: 'ボイラーのハッチが内側から吹き飛んだ……！' },
+                  { speaker: '怪奇現象', text: '灼熱の蒸気を纏った【ボイラー室の怪異】が現れた！' }
+                ], () => startBattle('boiler_anomaly', true));
+              } else {
+                showMsg('ボイラーの熱は冷めきっている。', 'ボイラー本体');
+              }
+            }),
+            rect(0, 38, 82, 95, true, () => showMsg('錆びた配管から蒸気が漏れている。', '配管')),
+            rect(48, 86, 18, 44, true, () => {
+              if (state.flags.steamOff) showMsg('蒸気は完全に止まっている。\nボイラー本体と机を調べてみよう。', 'バルブ');
+              else openValveModal();
+            }),
+            rect(65, 95, 55, 78, true, () => {
+              if (!state.flags.steamOff) {
+                AudioEngine.steam();
+                showMsg('熱い蒸気が噴き出していて机が調べられない！\nバルブを「青 → 赤 → 青」の順で止めよう。', '机');
+              } else if (!state.flags.hasMorgueKey) {
+                state.flags.hasIncineratorLog = true;
+                state.flags.hasMorgueKey = true;
+                AudioEngine.door();
+                updateMiniHud();
+                showMsg('机から【霊安室の鍵】と【焼却記録】を手に入れた！\n「霊安室の引き戸……不用意に開けるな」', '机');
+              } else {
+                showMsg('【焼却記録】：「霊安室の引き戸に重要なカードキーを隠した」', '机');
+              }
+            })
+          ]
+        },
+
+        morgue: {
+          name: 'B1F 霊安室',
+          bgKey: 'bg_morgue',
+          bounds: { minX: 0.08, maxX: 0.92, minY: 0.30, maxY: 0.88 },
+          spawn: { x: 0.48, y: 0.78 },
+          floorColor: '#151c21',
+          wallColor: '#0c1114',
+          enemies: ['frozen_dead'],
+          nav: [{ label: '◀ ボイラー室へ', to: 'boiler' }],
+          zones: [
+            rect(16, 33, 12, 32, true, () => {
+              if (!trackMorgueLocker(1)) showMsg('1号引き戸。冷たく凍りついている。', '1号引き戸');
+            }),
+            rect(33, 50, 12, 32, true, () => {
+              AudioEngine.knock();
+              if (!trackMorgueLocker(2)) showMsg('2号引き戸。……コン、コン。中から小さなノック音がした！', '2号引き戸');
+            }),
+            rect(50, 67, 12, 32, true, () => {
+              state.flags.morgueDoor3Opened = true;
+              AudioEngine.scratch();
+              if (!trackMorgueLocker(3)) showMsg('3号引き戸が少し開いている……。\n内側にべったりと「血の手形」がついていた。', '3号引き戸');
+            }),
+            rect(67, 84, 12, 32, true, () => {
+              const triggered = trackMorgueLocker(4);
+              if (triggered) return;
+              if (!state.flags.hasMorgueKey) {
+                showMsg('冷たい鍵がかかっている。ボイラー室で「霊安室の鍵」を探そう。', '4号引き戸');
+                return;
+              }
+              triggerGlitchFlash();
+              if (!state.flags.has2FCardKey) {
+                state.flags.has2FCardKey = true;
+                state.hero.bandages += 1;
+                updateMiniHud();
+                showMsg(`引き戸のプレートに、自分の名前――『${state.playerName}』が刻まれていた。\n中から【2Fのカードキー】と【包帯×1】を手に入れた！`, '4号引き戸');
+              } else {
+                showMsg(`プレートにはまだ『${state.playerName}』と刻まれている……。`, '4号引き戸');
+              }
+            }),
+            rect(33, 67, 39, 53, true, () => showMsg('中央の処置台。血に染まった布がかけられている……。', '処置台')),
+            rect(4, 21, 45, 79, true, () => giveOnce('m_cab', 'キャビネットから【包帯×1】を見つけた！', () => { state.hero.bandages += 1; AudioEngine.heal(); })),
+            rect(11, 25, 83, 95, true, () => giveOnce('m_box', '段ボールから【150円】を見つけた！', () => { state.hero.money += 150; AudioEngine.coin(); })),
+            rect(68, 92, 31, 39, true, null),
+            rect(69, 93, 40, 49, true, null),
+            rect(60, 75, 59, 73, true, () => giveOnce('m_wagon', 'ワゴンから【ジュース🧃×1】を見つけた！', () => { state.hero.juices += 1; AudioEngine.heal(); })),
+            rect(69, 98, 79, 95, true, null)
+          ]
+        },
+
+        ward2f: {
+          name: '2F 病棟フロア',
+          bgKey: 'bg_2f_ward',
+          bounds: { minX: 0.06, maxX: 0.94, minY: 0.16, maxY: 0.90 },
+          spawn: { x: 0.50, y: 0.80 },
+          floorColor: '#182022',
+          wallColor: '#0e1314',
+          enemies: ['patient', 'nurse'],
+          nav: [
+            { label: '▼ 1F 待合室へ戻る', to: 'waiting' },
+            { label: '▲ 3F 廊下へ', to: 'ward3f' }
+          ],
+          zones: [
+            rect(35, 45, 53, 66, true, () => giveOnce('w2_stretcher', 'ストレッチャーの毛布の下から【包帯×1】と【200円】を見つけた！', () => {
+              state.hero.bandages += 1;
+              state.hero.money += 200;
+              AudioEngine.coin();
+            })),
+            rect(28, 34, 42, 74, true, null),
+            rect(59, 71, 37, 74, true, null),
+            rect(49, 73, 21, 37, true, () => {
+              if (!state.flags.wardEcgPlayed) {
+                state.flags.wardEcgPlayed = true;
+                AudioEngine.flatline();
+                el.horrorOverlay.classList.add('red-flash');
+                setTimeout(() => el.horrorOverlay.classList.remove('red-flash'), 900);
+              }
+              if (!state.flags.hasStunGun) {
+                state.flags.hasStunGun = true;
+                AudioEngine.stunZap();
+                updateMiniHud();
+                showMsg('ピッ…ピッ……ピーーーーーーーー。\n心電図が心停止音を鳴らした……！\n【防犯用スタンガン⚡】を手に入れた！（戦闘スキルが強化！）', 'ナースステーション');
+              } else {
+                showMsg('モニターは砂嵐になっている……。', 'ナースステーション');
+              }
+            }),
+            rect(31, 47, 13, 24, true, () => {
+              AudioEngine.knock();
+              triggerGlitchFlash();
+              showMsg('ドンドンッ――！\n誰もいない個室の内側から、激しいノック音が鳴った……！', '2F トイレ');
+            }),
+            rect(6, 27, 45, 73, true, () => {
+              triggerShadowSweep();
+              if (!state.flags.hasCrowbar) {
+                state.flags.hasCrowbar = true;
+                state.hero.weaponIdx = 2;
+                updateMiniHud();
+                showMsg('カーテンが勝手に揺れた……！ 後ろを一瞬、黒い影が横切った。\nベッドの脇から【大型バール】を手に入れた！（最終武器装備！）', '病室 201-203');
+              } else {
+                showMsg('誰もいないはずのベッドに、まだ温もりが残っている……。', '病室 201-203');
+              }
+            }),
+            rect(73, 94, 46, 73, true, () => {
+              AudioEngine.nurseCall();
+              if (!state.flags.has3FCardKey) {
+                state.flags.has3FCardKey = true;
+                updateMiniHud();
+                showMsg('誰もいない病室から、ナースコールがけたたましく鳴り響いた！\n机の引出しから【3F 院長室カードキー】を見つけた！', '病室 204');
+              } else {
+                showMsg('ナースコールのランプが赤く点滅し続けている……。', '病室 204');
+              }
+            }),
+            rect(52, 58, 46, 53, true, () => giveOnce('w2_wagon', '医療ワゴンから【ジュース🧃×1】を見つけた！', () => {
+              state.hero.juices += 1;
+              AudioEngine.heal();
+            }))
+          ]
+        },
+
+        ward3f: {
+          name: '3F 廊下',
+          bgKey: 'bg_3f_corridor',
+          bounds: { minX: 0.12, maxX: 0.88, minY: 0.22, maxY: 0.88 },
+          spawn: { x: 0.50, y: 0.82 },
+          floorColor: '#17191d',
+          wallColor: '#0e1012',
+          enemies: ['patient', 'nurse'],
+          nav: [
+            { label: '▼ 2F 病棟へ戻る', to: 'ward2f' },
+            { label: '院長室へ ▶', to: 'director_room' }
+          ],
+          zones: [
+            rect(38, 62, 20, 26, true, () => {
+              if (!state.flags.has3FCardKey) {
+                AudioEngine.scratch();
+                showMsg('重厚な扉に電子ロックがかかっている。\n「認証エラー：院長室カードキーが必要です」', '院長室の扉');
+              } else {
+                AudioEngine.door();
+                loadRoom('director_room', false);
+              }
+            }),
+            rect(14, 34, 40, 52, false, () => giveOnce('w3_cart', '放置されたカートから【包帯×1】を見つけた！', () => {
+              state.hero.bandages += 1;
+              AudioEngine.heal();
+            })),
+            rect(68, 86, 42, 54, false, () => giveOnce('w3_shelf', '錆びた戸棚から【ジュース🧃×1】と【180円】を見つけた！', () => {
+              state.hero.juices += 1;
+              state.hero.money += 180;
+              AudioEngine.coin();
+            })),
+            rect(12, 32, 60, 72, false, () => showMsg('「3階 院長室・理事長室 立ち入り厳禁」\n血のような染みが張り紙を汚している。', '掲示板'))
+          ]
+        },
+
+        director_room: {
+          name: '3F 院長室',
+          bgKey: 'bg_director_room',
+          bounds: { minX: 0.08, maxX: 0.92, minY: 0.24, maxY: 0.86 },
+          spawn: { x: 0.50, y: 0.78 },
+          floorColor: '#201918',
+          wallColor: '#120d0c',
+          enemies: [],
+          nav: [{ label: '◀ 廊下へ戻る', to: 'ward3f' }],
+          zones: [
+            rect(18, 76, 36, 57, true, () => {
+              if (state.flags.directorDefeated) {
+                showMsg('院長はもういない。散らばったカルテと書類だけが残っている。\n「◀ 廊下へ戻る」から脱出しよう。', '院長机');
+                return;
+              }
+              showMsgSequence([
+                { speaker: '院長机', text: '埃をかぶった重厚な執務机。\n引き出しの奥に、変色した「患者実験記録」がある……。' },
+                { speaker: '実験記録', text: '「被験者たちの精神汚染が境界を超えた。\n病棟そのものが"喰人"の器と化している。私ももう……」' },
+                { speaker: '足音', text: '背後の重い扉が、音もなく閉ざされた。' },
+                { speaker: state.playerName, text: '「……ッ！？」' },
+                { speaker: '院長', text: '「よくぞここまで辿り着いた……。\nお前も、この病棟の一部となるのだ」' }
+              ], () => startBattle('director', true));
+            }),
+            rect(4, 20, 32, 54, true, () => giveOnce('dr_cabinet', 'キャビネットから【包帯×2】を見つけた！', () => {
+              state.hero.bandages += 2;
+              AudioEngine.heal();
+            })),
+            rect(78, 96, 32, 54, true, () => giveOnce('dr_safe', '金庫の隙間から【300円】を見つけた！', () => {
+              state.hero.money += 300;
+              AudioEngine.coin();
+            }))
+          ]
+        }
+      };
+
+      const el = {
+        titleScreen: document.getElementById('title-screen'),
+        prologueScreen: document.getElementById('prologue-screen'),
+        exploreScreen: document.getElementById('explore-screen'),
+        battleScreen: document.getElementById('battle-screen'),
+        escapeStairsScreen: document.getElementById('escape-stairs-screen'),
+        endingScreen: document.getElementById('ending-screen'),
+        topBar: document.getElementById('top-bar'),
+        locationLabel: document.getElementById('location-label'),
+        hudHpMini: document.getElementById('hud-hp-mini'),
+        hudMoneyMini: document.getElementById('hud-money-mini'),
+        roomNavBar: document.getElementById('room-nav-bar'),
+        msgBox: document.getElementById('msg-box'),
+        msgSpeaker: document.getElementById('msg-speaker'),
+        msgText: document.getElementById('msg-text'),
+        msgPrompt: document.getElementById('msg-prompt'),
+        mapCanvas: document.getElementById('map-canvas'),
+        mapWrapper: document.getElementById('map-wrapper'),
+        horrorOverlay: document.getElementById('horror-overlay'),
+        anomalyToast: document.getElementById('anomaly-toast'),
+        glitchOverlay: document.getElementById('glitch-overlay'),
+        glitchText: document.getElementById('glitch-text'),
+        coordBadge: document.getElementById('coord-badge'),
+        gameMenuModal: document.getElementById('game-menu-modal'),
+        settingsPanel: document.getElementById('settings-panel'),
+        vendingModal: document.getElementById('vending-modal'),
+        valveModal: document.getElementById('valve-modal'),
+        valveSeqDisplay: document.getElementById('valve-seq-display'),
+        pinModal: document.getElementById('pin-modal'),
+        pinInput: document.getElementById('pin-input'),
+        battleLogBox: document.getElementById('battle-log-box'),
+        battleLogPrompt: document.getElementById('battle-log-prompt')
+      };
+
+      const ctx = el.mapCanvas.getContext('2d');
+      const keysDown = { up: false, down: false, left: false, right: false };
+      const particles = [];
+
+      function clearKeys() {
+        keysDown.up = false;
+        keysDown.down = false;
+        keysDown.left = false;
+        keysDown.right = false;
+        state.walkTimer = 0;
+      }
+
+      let prologueIndex = 0;
+      let prologueLines = [];
+      let typeTimer = null;
+
+      function startPrologue() {
+        AudioEngine.init();
+        const inputName = document.getElementById('player-name-input').value.trim();
+        state.playerName = inputName || 'あなた';
+        prologueLines = [
+          `放課後。いつものことだが、また連中に囲まれてしまった。\n「度胸試しだよ、${state.playerName}」`,
+          `連れてこられたのは、怪異や怪奇現象の噂が絶えない廃病院。\n重い鉄扉が――バタン、と冷たく閉められる。`,
+          `「……開けろよ……！」\n扉を叩いても、笑い声と足音が遠ざかっていくだけだった。`,
+          `真っ暗な1F待合室に、ひとり取り残された。\n手元にあるのは、懐中電灯と拾った錆びた鉄パイプだけ。`,
+          `「ここから、出るしかない――」`
+        ];
+        state.mode = 'prologue';
+        AudioEngine.setMode('explore');
+        el.titleScreen.classList.add('hidden');
+        el.prologueScreen.classList.remove('hidden');
+        prologueIndex = 0;
+        showPrologueLine();
+      }
+
+      function showPrologueLine() {
+        clearInterval(typeTimer);
+        const text = prologueLines[prologueIndex];
+        const target = document.getElementById('prologue-text');
+        target.textContent = '';
+        let i = 0;
+        typeTimer = setInterval(() => {
+          target.textContent += text[i];
+          i++;
+          if (i >= text.length) clearInterval(typeTimer);
+        }, 36);
+      }
+
+      function advancePrologue() {
+        if (state.mode !== 'prologue') return;
+        const text = prologueLines[prologueIndex];
+        const target = document.getElementById('prologue-text');
+        if (target.textContent.length < text.length) {
+          clearInterval(typeTimer);
+          target.textContent = text;
+          return;
+        }
+        prologueIndex++;
+        if (prologueIndex >= prologueLines.length) enterExplore();
+        else { AudioEngine.step(); showPrologueLine(); }
+      }
+
+      function enterExplore() {
+        clearInterval(typeTimer);
+        clearKeys();
+        state.mode = 'explore';
+        AudioEngine.setMode('explore');
+        el.prologueScreen.classList.add('hidden');
+        el.titleScreen.classList.add('hidden');
+        el.battleScreen.classList.add('hidden');
+        el.escapeStairsScreen.classList.add('hidden');
+        el.endingScreen.classList.add('hidden');
+        el.exploreScreen.classList.remove('hidden');
+        el.topBar.classList.remove('hidden');
+        resizeCanvas();
+        loadRoom(state.room);
+      }
+
+      function loadRoom(roomId, preservePos = false) {
+        clearKeys();
+        state.room = roomId;
+        const r = ROOMS[roomId];
+        if (!preservePos) {
+          state.px = r.spawn.x;
+          state.py = r.spawn.y;
+          state.dir = 'up';
+        }
+        state.morgueScratchPlayed = false;
+
+        el.locationLabel.textContent = r.name;
+        updateMiniHud();
+        AudioEngine.setMorgueMute(roomId === 'morgue');
+
+        el.roomNavBar.innerHTML = '';
+        r.nav.forEach(item => {
+          const btn = document.createElement('button');
+          let locked = false;
+          if (item.to === 'ward2f' && !is2FUnlocked()) locked = true;
+          if (item.to === 'ward3f' && !state.flags.has3FCardKey) locked = true;
+
+          btn.className = locked
+            ? 'shrink-0 px-3.5 py-2 rounded-lg bg-gray-950 border border-gray-700 text-xs font-bold text-gray-500 whitespace-nowrap transition'
+            : 'shrink-0 px-3.5 py-2 rounded-lg bg-gray-900 border border-gray-600 hover:border-red-400 active:bg-red-950 text-xs font-bold text-gray-100 whitespace-nowrap transition';
+          btn.textContent = locked ? `🔒 ${item.label}` : item.label;
+          btn.addEventListener('click', () => {
+            if (locked) {
+              AudioEngine.scratch();
+              if (item.to === 'ward2f') {
+                const rem = [];
+                if (!state.flags.boilerBossDefeated) rem.push('ボイラー室の怪異の撃破');
+                if (!state.flags.morgueBossDefeated) rem.push('霊安室の怪異の撃破');
+                if (!state.flags.has2FCardKey) rem.push('2Fのカードキー');
+                showMsg(`まだ2階へ上がることはできない……。\n残り条件：\n・${rem.join('\n・')}`, '封印された階段');
+              } else if (item.to === 'ward3f') {
+                showMsg('3階への階段には頑丈な電子ロック扉がある。\n「3F 院長室カードキー」が必要だ。\n（2Fの病室204を探索しよう）', '封印された階段');
+              }
+              return;
+            }
+            AudioEngine.door();
+            loadRoom(item.to, false);
+          });
+          el.roomNavBar.appendChild(btn);
+        });
+      }
+
+      function updateMiniHud() {
+        el.hudHpMini.textContent = `HP ${state.hero.hp}/${state.hero.maxHp}`;
+        el.hudMoneyMini.textContent = `👛${state.hero.money}円`;
+        document.getElementById('inv-money').textContent = `${state.hero.money}円`;
+        document.getElementById('inv-weapon').textContent = WEAPONS[state.hero.weaponIdx].name;
+        document.getElementById('inv-stungun').textContent = state.flags.hasStunGun ? '所持（スキル使用可）' : '未所持';
+        document.getElementById('inv-bandages').textContent = `${state.hero.bandages}個`;
+        document.getElementById('inv-juice').textContent = `${state.hero.juices}本`;
+        const keys = [];
+        if (state.flags.hasMorgueKey) keys.push('霊安室の鍵');
+        if (state.flags.hasIncineratorLog) keys.push('焼却記録');
+        if (state.flags.has2FCardKey) keys.push('2Fカードキー');
+        if (state.flags.has3FCardKey) keys.push('3F院長室キー');
+        const keysText = keys.length ? keys.join(' / ') : 'なし';
+        document.getElementById('inv-keys').textContent = keysText;
+        document.getElementById('btn-cmd-skill').textContent = state.flags.hasStunGun ? '　 スタン' : '　 スキル';
+
+        document.getElementById('menu-hero-name').textContent = state.playerName;
+        document.getElementById('menu-hero-lv').textContent = `Lv.${state.hero.lv} (EXP ${state.hero.exp}/${state.hero.nextExp})`;
+        document.getElementById('menu-hp').textContent = `${state.hero.hp} / ${state.hero.maxHp}`;
+        document.getElementById('menu-sp').textContent = `${state.hero.sp} / ${state.hero.maxSp}`;
+        document.getElementById('menu-atk').textContent = `${getAtk()}`;
+        document.getElementById('menu-money').textContent = `${state.hero.money}円`;
+        document.getElementById('menu-weapon').textContent = WEAPONS[state.hero.weaponIdx].name;
+        document.getElementById('menu-stungun').textContent = state.flags.hasStunGun ? '所持（スキル強化）' : '未所持';
+        document.getElementById('menu-bandages').textContent = `${state.hero.bandages}個`;
+        document.getElementById('menu-juice').textContent = `${state.hero.juices}本`;
+        document.getElementById('menu-keys').textContent = keysText;
+        document.getElementById('menu-bosses').textContent =
+          `ボイラー：${state.flags.boilerBossDefeated ? '撃破' : '未'} ／ 霊安室：${state.flags.morgueBossDefeated ? '撃破' : '未'} ／ 院長：${state.flags.directorDefeated ? '撃破' : '未'}`;
+      }
+
+      function collidesAt(cx, cy) {
+        const room = ROOMS[state.room];
+        const b = room.bounds;
+        const left = cx - HERO_FOOT_HALF_W;
+        const right = cx + HERO_FOOT_HALF_W;
+        const top = cy - HERO_FOOT_HALF_H;
+        const bottom = cy + HERO_FOOT_HALF_H;
+
+        if (left < b.minX || right > b.maxX || top < b.minY || bottom > b.maxY) return true;
+        for (const z of room.zones) {
+          if (!z.solid) continue;
+          if (right > z.x1 && left < z.x2 && bottom > z.y1 && top < z.y2) return true;
+        }
+        return false;
+      }
+
+      function distToRect(px, py, z) {
+        const cx = Math.max(z.x1, Math.min(px, z.x2));
+        const cy = Math.max(z.y1, Math.min(py, z.y2));
+        return Math.hypot(px - cx, py - cy);
+      }
+
+      function interact() {
+        if (state.mode !== 'explore') return;
+        if (!el.msgBox.classList.contains('hidden')) { closeMsg(); return; }
+        const room = ROOMS[state.room];
+        let best = null;
+        let bestDist = 0.13;
+        for (const z of room.zones) {
+          if (!z.action) continue;
+          const d = distToRect(state.px, state.py, z);
+          if (d < bestDist) { bestDist = d; best = z; }
+        }
+        if (best) best.action();
+        else showMsg('特に変わったものはない。もう少し近づいて調べてみよう。', state.playerName);
+      }
+
+      function openValveModal() {
+        clearKeys();
+        state.valveSeq = [];
+        updateValveDisplay();
+        el.valveModal.classList.remove('hidden');
+      }
+      function updateValveDisplay() {
+        el.valveSeqDisplay.textContent = `履歴：${state.valveSeq.map(v => v === 'blue' ? '青' : '赤').join(' → ') || 'なし'}`;
+      }
+      function pressValve(color) {
+        AudioEngine.valve();
+        state.valveSeq.push(color);
+        updateValveDisplay();
+        const target = ['blue', 'red', 'blue'];
+        if (state.valveSeq[state.valveSeq.length - 1] !== target[state.valveSeq.length - 1]) {
+          AudioEngine.steam();
+          state.valveSeq = [];
+          updateValveDisplay();
+          el.valveModal.classList.add('hidden');
+          showMsg('ブシュッ――！ 熱い蒸気が吹き返した！\n順番が違うらしい（青 → 赤 → 青）。', 'バルブ');
+          return;
+        }
+        if (state.valveSeq.length === 3) {
+          state.flags.steamOff = true;
+          el.valveModal.classList.add('hidden');
+          AudioEngine.door();
+          showMsg('ゴウン……。\n蒸気音が止んだ！\nボイラー本体と机を調べてみよう。', 'バルブ');
+        }
+      }
+
+      function triggerGlitchFlash() {
+        AudioEngine.glitch();
+        const words = ['あけて', 'みないで', 'だして', state.playerName];
+        el.glitchText.textContent = words[0];
+        el.glitchOverlay.classList.remove('hidden');
+        el.glitchOverlay.classList.add('flex', 'glitch-active');
+        let idx = 0;
+        const iv = setInterval(() => { idx++; el.glitchText.textContent = words[idx % words.length]; }, 140);
+        setTimeout(() => {
+          clearInterval(iv);
+          el.glitchOverlay.classList.remove('flex', 'glitch-active');
+          el.glitchOverlay.classList.add('hidden');
+        }, 680);
+      }
+
+      function triggerAnomaly() {
+        const is2F = state.room === 'ward2f';
+        const msgs = is2F
+          ? ['……ｳｼﾛ……ﾐﾙﾅ……', '♪ ピンポーン（誰もいないナースコール）', 'ドンドン……（トイレからのノック音）', '……ア……ケ……テ……']
+          : ['……ｳｼﾛ……ﾐﾙﾅ……', '……カエシテ……', 'トントン……（背後の足音）', '……ア……ケ……テ……'];
+        el.anomalyToast.textContent = msgs[Math.floor(Math.random() * msgs.length)];
+        el.anomalyToast.classList.remove('hidden');
+        el.horrorOverlay.classList.add('red-flash');
+        if (is2F && Math.random() < 0.5) {
+          AudioEngine.nurseCall();
+          triggerShadowSweep();
+        } else {
+          AudioEngine.scratch();
+        }
+        setTimeout(() => {
+          el.horrorOverlay.classList.remove('red-flash');
+          el.anomalyToast.classList.add('hidden');
+        }, 1450);
+      }
+
+      function resizeCanvas() {
+        const rectBox = el.mapWrapper.getBoundingClientRect();
+        el.mapCanvas.width = Math.max(300, Math.floor(rectBox.width));
+        el.mapCanvas.height = Math.max(300, Math.floor(rectBox.height));
+      }
+      window.addEventListener('resize', resizeCanvas);
+
+      function spawnDust(x, y) {
+        particles.push({
+          x: x + (Math.random() - 0.5) * 18, y: y - 2,
+          vx: (Math.random() - 0.5) * 0.5, vy: -0.4 - Math.random() * 0.4,
+          life: 1.0, r: 2.5 + Math.random() * 3.5
+        });
+      }
+
+      function updateExplore(dt) {
+        if (
+          !el.msgBox.classList.contains('hidden') ||
+          !el.valveModal.classList.contains('hidden') ||
+          !el.pinModal.classList.contains('hidden') ||
+          !el.vendingModal.classList.contains('hidden') ||
+          !el.gameMenuModal.classList.contains('hidden') ||
+          !el.settingsPanel.classList.contains('hidden')
+        ) {
+          return;
+        }
+        let dx = 0, dy = 0;
+        if (keysDown.up) { dy -= 1; state.dir = 'up'; }
+        if (keysDown.down) { dy += 1; state.dir = 'down'; }
+        if (keysDown.left) { dx -= 1; state.dir = 'left'; }
+        if (keysDown.right) { dx += 1; state.dir = 'right'; }
+
+        if (dx !== 0 || dy !== 0) {
+          const len = Math.hypot(dx, dy);
+          dx /= len; dy /= len;
+          const speed = 0.34;
+          const targetX = state.px + dx * speed * dt;
+          const targetY = state.py + dy * speed * dt;
+
+          let moved = false;
+          if (!collidesAt(targetX, state.py)) { state.px = targetX; moved = true; }
+          if (!collidesAt(state.px, targetY)) { state.py = targetY; moved = true; }
+
+          if (moved) {
+            state.walkTimer += dt * 10;
+            if (Math.random() < 0.28) spawnDust(state.px * el.mapCanvas.width, state.py * el.mapCanvas.height);
+
+            state.stepsSinceBattle += dt;
+            state.stepsSinceAnomaly += dt;
+            if (Math.floor(state.walkTimer * 0.6) % 2 === 0 && Math.random() < 0.08) AudioEngine.step();
+
+            if (state.room === 'morgue' && state.py < 0.42 && !state.morgueScratchPlayed) {
+              state.morgueScratchPlayed = true;
+              AudioEngine.scratch();
+            }
+            const anomalyThresh = state.room === 'ward2f' ? 3.2 : 4.2;
+            if (state.stepsSinceAnomaly > anomalyThresh && Math.random() < (state.room === 'ward2f' ? 0.045 : 0.03)) {
+              state.stepsSinceAnomaly = 0;
+              triggerAnomaly();
+            }
+            const pool = ROOMS[state.room].enemies;
+            if (pool && pool.length > 0 && state.stepsSinceBattle > 5.8 && Math.random() < 0.028) {
+              state.stepsSinceBattle = 0;
+              startBattle(pool[Math.floor(Math.random() * pool.length)], false);
+            }
+          } else {
+            state.walkTimer = 0;
+          }
+        } else {
+          state.walkTimer = 0;
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx; p.y += p.vy; p.life -= dt * 2.2;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+      }
+
+      function drawHeroFallback(w, h, bobY) {
+        const cx = w * state.px;
+        const footY = h * state.py + bobY;
+        const s = HERO_DRAW_HEIGHT / 78;
+        ctx.save();
+        ctx.translate(cx, footY);
+        ctx.scale(s, s);
+        ctx.fillStyle = 'rgba(0,0,0,0.5)';
+        ctx.beginPath(); ctx.ellipse(0, 0, 18, 7, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#1f242d';
+        ctx.fillRect(-11, -14, 9, 14);
+        ctx.fillRect(2, -14, 9, 14);
+        ctx.fillStyle = '#1f3150';
+        ctx.strokeStyle = '#0a0f1d';
+        ctx.lineWidth = 2;
+        ctx.fillRect(-14, -44, 28, 32);
+        ctx.strokeRect(-14, -44, 28, 32);
+        ctx.fillStyle = '#e6c3a5';
+        ctx.beginPath(); ctx.arc(0, -58, 15, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#1a1b1f';
+        ctx.beginPath(); ctx.arc(0, -60, 16, Math.PI, Math.PI * 2); ctx.fill();
+        if (state.dir === 'up') {
+          ctx.beginPath(); ctx.arc(0, -58, 15, 0, Math.PI * 2); ctx.fill();
+        } else {
+          ctx.fillStyle = '#111';
+          const ox = state.dir === 'left' ? -5 : state.dir === 'right' ? 5 : 0;
+          ctx.fillRect(-5 + ox, -58, 2.5, 4);
+          ctx.fillRect(2.5 + ox, -58, 2.5, 4);
+        }
+        ctx.restore();
+      }
+
+      function drawExplore() {
+        const w = el.mapCanvas.width;
+        const h = el.mapCanvas.height;
+        const room = ROOMS[state.room];
+
+        ctx.fillStyle = room.floorColor;
+        ctx.fillRect(0, 0, w, h);
+
+        const bgImg = assets[room.bgKey];
+        if (bgImg && bgImg.naturalWidth > 0 && bgImg.naturalHeight > 0) {
+          ctx.drawImage(bgImg, 0, 0, w, h);
+        } else {
+          ctx.fillStyle = room.wallColor;
+          ctx.fillRect(0, 0, w, h * 0.24);
+        }
+
+        for (const p of particles) {
+          ctx.fillStyle = `rgba(200,190,175,${p.life * 0.45})`;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+        }
+
+        const bobY = state.walkTimer > 0 ? Math.abs(Math.sin(state.walkTimer)) * -5.0 : 0;
+        const heroImg = assets[`hero_${state.dir}`];
+        if (heroImg && heroImg.naturalWidth > 0 && heroImg.naturalHeight > 0) {
+          const drawH = HERO_DRAW_HEIGHT;
+          const drawW = drawH * (heroImg.naturalWidth / heroImg.naturalHeight);
+          const drawX = state.px * w - drawW / 2;
+          const drawY = state.py * h - drawH + bobY;
+          ctx.drawImage(heroImg, drawX, drawY, drawW, drawH);
+        } else {
+          drawHeroFallback(w, h, bobY);
+        }
+
+        const lx = state.px * w + Math.sin(performance.now() * 0.006) * 4;
+        const ly = state.py * h - HERO_DRAW_HEIGHT * 0.5 + Math.cos(performance.now() * 0.009) * 3;
+        const grad = ctx.createRadialGradient(lx, ly, 22, lx, ly, Math.min(w, h) * 0.52);
+        grad.addColorStop(0, 'rgba(0,0,0,0.0)');
+        grad.addColorStop(0.55, 'rgba(0,0,0,0.38)');
+        grad.addColorStop(1, 'rgba(0,0,0,0.82)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      let currentBattle = null;
+      let battleTurnTimer = null;
+      let battleEndAction = null;
+
+      function startBattle(enemyId, isBoss = false) {
+        clearKeys();
+        msgQueue = [];
+        msgOnComplete = null;
+        el.msgBox.classList.add('hidden');
+        if (state.mode === 'battle' || currentBattle) return;
+        const base = ENEMIES[enemyId];
+        if (!base) return;
+
+        state.savedReturnPos = {
+          room: state.room,
+          px: state.px,
+          py: state.py,
+          dir: state.dir
+        };
+
+        currentBattle = {
+          id: enemyId,
+          isBoss: !!isBoss,
+          name: base.name,
+          lv: base.lv,
+          hp: base.hp,
+          maxHp: base.hp,
+          atk: base.atk,
+          exp: base.exp,
+          money: base.money,
+          assetKey: base.assetKey,
+          color: base.color,
+          msgIntro: base.msgIntro,
+          busy: false,
+          finished: false
+        };
+
+        battleEndAction = null;
+        state.mode = 'battle';
+        AudioEngine.setMode('battle');
+        el.exploreScreen.classList.add('hidden');
+        el.topBar.classList.add('hidden');
+        el.battleScreen.classList.remove('hidden');
+
+        const enemyImgEl = document.getElementById('enemy-img');
+        const enemyFbEl = document.getElementById('enemy-fallback');
+        const loadedEnemy = assets[base.assetKey];
+        if (loadedEnemy && loadedEnemy.naturalWidth > 0) {
+          enemyImgEl.src = loadedEnemy.src;
+          enemyImgEl.classList.remove('hidden');
+          enemyFbEl.classList.add('hidden');
+        } else {
+          enemyImgEl.classList.add('hidden');
+          enemyFbEl.classList.remove('hidden');
+          enemyFbEl.innerHTML = `
+            <svg viewBox="0 0 180 240" class="w-48 h-64 drop-shadow-[0_12px_20px_rgba(0,0,0,0.9)]">
+              <ellipse cx="90" cy="222" rx="48" ry="12" fill="rgba(0,0,0,0.55)" />
+              <path d="M55 90 Q90 48 125 90 L132 195 L48 195 Z" fill="${base.color}" stroke="#111" stroke-width="4" />
+              <circle cx="90" cy="64" r="28" fill="#cbd5e1" stroke="#1e293b" stroke-width="3" />
+              <circle cx="80" cy="62" r="4.5" fill="#dc2626" /><circle cx="100" cy="62" r="4.5" fill="#dc2626" />
+              <path d="M80 78 Q90 88 100 78" stroke="#111" stroke-width="4" fill="none" />
+            </svg>`;
+        }
+
+        const heroBackImgEl = document.getElementById('hero-back-img');
+        const heroBackFbEl = document.getElementById('hero-back-fallback');
+        if (assets.hero_back && assets.hero_back.naturalWidth > 0) {
+          heroBackImgEl.src = assets.hero_back.src;
+          heroBackImgEl.classList.remove('hidden');
+          heroBackFbEl.classList.add('hidden');
+        } else {
+          heroBackImgEl.classList.add('hidden');
+          heroBackFbEl.classList.remove('hidden');
+        }
+
+        const cutinImgEl = document.getElementById('cutin-img');
+        const cutinFbEl = document.getElementById('cutin-fallback');
+        if (assets.damage_cutin && assets.damage_cutin.naturalWidth > 0) {
+          cutinImgEl.src = assets.damage_cutin.src;
+          cutinImgEl.classList.remove('hidden');
+          cutinFbEl.classList.add('hidden');
+        } else {
+          cutinImgEl.classList.add('hidden');
+          cutinFbEl.classList.remove('hidden');
+        }
+
+        updateBattleUI();
+        setBattleLog(base.msgIntro, false);
+      }
+
+      function updateBattleUI() {
+        if (!currentBattle) return;
+        document.getElementById('enemy-name').textContent = `${currentBattle.name} (Lv.${currentBattle.lv})`;
+        const ratio = Math.max(0, Math.min(1, currentBattle.hp / currentBattle.maxHp));
+        const filled = Math.round(ratio * 10);
+        document.getElementById('enemy-hp-blocks').textContent = '■'.repeat(filled) + '□'.repeat(10 - filled);
+        document.getElementById('enemy-hp-text').textContent = `HP: ${currentBattle.hp} / ${currentBattle.maxHp}`;
+
+        document.getElementById('bt-hero-name').textContent = state.playerName;
+        document.getElementById('bt-hero-lv').textContent = `Lv.${state.hero.lv}`;
+        document.getElementById('bt-hp-text').textContent = `${state.hero.hp} / ${state.hero.maxHp}`;
+        document.getElementById('bt-sp-text').textContent = `${state.hero.sp} / ${state.hero.maxSp}`;
+        document.getElementById('bt-hp-bar').style.width = `${Math.max(0, (state.hero.hp / state.hero.maxHp) * 100)}%`;
+        document.getElementById('bt-sp-bar').style.width = `${Math.max(0, (state.hero.sp / state.hero.maxSp) * 100)}%`;
+        document.getElementById('bt-status-warn').classList.toggle('hidden', state.hero.hp > state.hero.maxHp * 0.35);
+      }
+
+      function setBattleLog(text, waitTapToEnd = false) {
+        document.getElementById('battle-log').textContent = text;
+        el.battleLogPrompt.classList.toggle('hidden', !waitTapToEnd);
+      }
+
+      function handleBattleLogTap() {
+        if (!currentBattle || !currentBattle.finished || !battleEndAction) return;
+        const action = battleEndAction;
+        battleEndAction = null;
+        el.battleLogPrompt.classList.add('hidden');
+        if (action.type === 'defeat_confirm') {
+          setBattleLog(`${state.playerName}は意識を失った……。\n（タップで待合室へ戻る）`, true);
+          battleEndAction = { type: 'end', resetToWaiting: true };
+          return;
+        }
+        if (action.type === 'game_clear') {
+          triggerGameClearSequence();
+          return;
+        }
+        endBattle(!!action.resetToWaiting);
+      }
+
+      function flashEnemy() {
+        const wrap = document.getElementById('enemy-sprite-wrap');
+        wrap.classList.remove('hit-flash');
+        void wrap.offsetWidth;
+        wrap.classList.add('hit-flash');
+      }
+
+      function showCutin(labelText) {
+        const box = document.getElementById('cutin-box');
+        document.getElementById('cutin-label').textContent = labelText;
+        box.classList.remove('hidden', 'cutin-anim');
+        void box.offsetWidth;
+        box.classList.add('cutin-anim');
+      }
+
+      function showDamagePop(val, isCrit = false) {
+        const pop = document.getElementById('damage-popup');
+        document.getElementById('damage-val').textContent = `-${val}`;
+        document.getElementById('damage-crit').classList.toggle('hidden', !isCrit);
+        pop.classList.remove('hidden', 'dmg-anim');
+        void pop.offsetWidth;
+        pop.classList.add('dmg-anim');
+      }
+
+      function shakeScreen() {
+        const stage = document.getElementById('battle-stage');
+        stage.classList.remove('shake');
+        void stage.offsetWidth;
+        stage.classList.add('shake');
+      }
+
+      function playerCommand(cmd) {
+        if (!currentBattle || currentBattle.busy || currentBattle.finished) return;
+        currentBattle.busy = true;
+        const atk = getAtk();
+
+        if (cmd === 'attack') {
+          const isCrit = Math.random() < 0.2;
+          const dmg = Math.floor((atk + Math.random() * 6) * (isCrit ? 1.5 : 1));
+          currentBattle.hp = Math.max(0, currentBattle.hp - dmg);
+          AudioEngine.hit();
+          flashEnemy();
+          showCutin('HIT!'); showDamagePop(dmg, isCrit); shakeScreen();
+          setBattleLog(`${state.playerName}の${WEAPONS[state.hero.weaponIdx].name}攻撃！\n${currentBattle.name}に ${dmg} のダメージ！`);
+          updateBattleUI();
+          clearTimeout(battleTurnTimer);
+          battleTurnTimer = setTimeout(afterPlayerTurn, 850);
+        } else if (cmd === 'skill') {
+          if (state.hero.sp < 12) {
+            setBattleLog('SPが足りない！');
+            currentBattle.busy = false;
+            return;
+          }
+          state.hero.sp -= 12;
+          if (state.flags.hasStunGun) {
+            const dmg = Math.floor(atk * 2.1 + Math.random() * 10);
+            currentBattle.hp = Math.max(0, currentBattle.hp - dmg);
+            AudioEngine.stunZap();
+            flashEnemy();
+            showCutin('ZAP!'); showDamagePop(dmg, true); shakeScreen();
+            setBattleLog(`${state.playerName}は【防犯用スタンガン】を押し当てた！（SP-12）\n${currentBattle.name}に ${dmg} の電撃ダメージ！`);
+          } else {
+            const dmg = Math.floor(atk * 1.85 + Math.random() * 8);
+            currentBattle.hp = Math.max(0, currentBattle.hp - dmg);
+            AudioEngine.hit();
+            flashEnemy();
+            showCutin('HIT!'); showDamagePop(dmg, true); shakeScreen();
+            setBattleLog(`${state.playerName}の渾身の一撃（SP-12）！\n${currentBattle.name}に ${dmg} の大ダメージ！`);
+          }
+          updateBattleUI();
+          clearTimeout(battleTurnTimer);
+          battleTurnTimer = setTimeout(afterPlayerTurn, 900);
+        } else if (cmd === 'item') {
+          if (state.hero.juices > 0) {
+            state.hero.juices--;
+            state.hero.hp = Math.min(state.hero.maxHp, state.hero.hp + 55);
+            AudioEngine.heal();
+            setBattleLog(`ジュースを飲んだ！（残り${state.hero.juices}本）\nHPが 55 回復した！`);
+            updateBattleUI();
+            clearTimeout(battleTurnTimer);
+            battleTurnTimer = setTimeout(afterPlayerTurn, 800);
+          } else if (state.hero.bandages > 0) {
+            state.hero.bandages--;
+            state.hero.hp = Math.min(state.hero.maxHp, state.hero.hp + 45);
+            AudioEngine.heal();
+            setBattleLog(`包帯を使った！（残り${state.hero.bandages}個）\nHPが 45 回復した！`);
+            updateBattleUI();
+            clearTimeout(battleTurnTimer);
+            battleTurnTimer = setTimeout(afterPlayerTurn, 800);
+          } else {
+            setBattleLog('回復アイテムを持っていない！');
+            currentBattle.busy = false;
+          }
+        } else if (cmd === 'run') {
+          if (currentBattle.isBoss) {
+            setBattleLog('この怪異からは逃げられない……！');
+            currentBattle.busy = false;
+            return;
+          }
+          currentBattle.finished = true;
+          battleEndAction = { type: 'end', resetToWaiting: false };
+          setBattleLog(`${state.playerName}は必死に逃げ出した！`, true);
+        }
+      }
+
+      function afterPlayerTurn() {
+        if (!currentBattle || currentBattle.finished) return;
+
+        if (currentBattle.hp <= 0) {
+          currentBattle.finished = true;
+          state.hero.exp += currentBattle.exp;
+          state.hero.money += currentBattle.money;
+          let msg = `${currentBattle.name}を倒した。\n【${currentBattle.money}円】を手に入れた。`;
+          if (Math.random() < 0.5) {
+            state.hero.bandages++;
+            msg += '\n【包帯】を手に入れた。';
+          }
+          if (state.hero.exp >= state.hero.nextExp) {
+            state.hero.lv++;
+            state.hero.exp = 0;
+            state.hero.nextExp = Math.floor(state.hero.nextExp * 1.4);
+            state.hero.maxHp += 18;
+            state.hero.hp = state.hero.maxHp;
+            state.hero.baseAtk += 5;
+            msg += `\nレベルが ${state.hero.lv} に上がった。`;
+          }
+          if (currentBattle.id === 'boiler_anomaly') {
+            state.flags.boilerBossDefeated = true;
+            msg += '\nボイラー室が静まり返った。';
+          }
+          if (currentBattle.id === 'morgue_anomaly') {
+            state.flags.morgueBossDefeated = true;
+            msg += '\n霊安室の冷気が弱まった。';
+          }
+          if (
+            (currentBattle.id === 'boiler_anomaly' || currentBattle.id === 'morgue_anomaly') &&
+            state.flags.boilerBossDefeated &&
+            state.flags.morgueBossDefeated
+          ) {
+            if (!state.flags.has2FCardKey) {
+              state.flags.has2FCardKey = true;
+              AudioEngine.door();
+              msg += '\n【2Fのカードキー】を手に入れた！\n2階へのロックが解除された！';
+            } else {
+              msg += '\n2階へのロックが解除された！';
+            }
+          }
+
+          if (currentBattle.id === 'director') {
+            state.flags.directorDefeated = true;
+            msg += '\n\n院長は黒い霧となって消え去った……！';
+            updateMiniHud();
+            battleEndAction = { type: 'game_clear' };
+            setBattleLog(msg, true);
+            return;
+          }
+
+          updateMiniHud();
+          battleEndAction = { type: 'end', resetToWaiting: false };
+          setBattleLog(msg, true);
+          return;
+        }
+
+        const isCrit = Math.random() < 0.2;
+        let dmg = Math.floor((currentBattle.atk + Math.random() * 5) * (isCrit ? 1.3 : 1));
+        let attackText = `${currentBattle.name}の攻撃！`;
+
+        if (currentBattle.id === 'boiler_anomaly' && Math.random() < 0.48) {
+          dmg = Math.floor(dmg * 1.15);
+          attackText = `${currentBattle.name}の「灼熱の蒸気噴射」！`;
+          AudioEngine.steam();
+        } else if (currentBattle.id === 'morgue_anomaly' && Math.random() < 0.48) {
+          const drain = Math.floor(dmg * 0.35);
+          currentBattle.hp = Math.min(currentBattle.maxHp, currentBattle.hp + drain);
+          attackText = `${currentBattle.name}の「冷気の呪い」！\nHPを ${drain} 吸い取られた！`;
+          AudioEngine.glitch();
+        } else if (currentBattle.id === 'director' && Math.random() < 0.52) {
+          dmg = Math.floor(dmg * 1.2);
+          attackText = `${currentBattle.name}の「狂気の実験メス」！`;
+          AudioEngine.damage();
+        } else {
+          AudioEngine.damage();
+        }
+
+        state.hero.hp = Math.max(0, state.hero.hp - dmg);
+        showCutin('DAMAGE!'); showDamagePop(dmg, isCrit); shakeScreen();
+        setBattleLog(`${attackText}\n${state.playerName}は ${dmg} のダメージを受けた！`);
+        updateBattleUI();
+
+        if (state.hero.hp <= 0) {
+          currentBattle.finished = true;
+          state.hero.hp = state.hero.maxHp;
+          state.hero.sp = state.hero.maxSp;
+          battleEndAction = { type: 'defeat_confirm', resetToWaiting: true };
+          el.battleLogPrompt.classList.remove('hidden');
+        } else {
+          clearTimeout(battleTurnTimer);
+          battleTurnTimer = setTimeout(() => {
+            if (currentBattle && !currentBattle.finished) currentBattle.busy = false;
+          }, 600);
+        }
+      }
+
+      function endBattle(resetToWaiting = false) {
+        clearTimeout(battleTurnTimer);
+        battleEndAction = null;
+        el.battleLogPrompt.classList.add('hidden');
+        clearKeys();
+        msgQueue = [];
+        msgOnComplete = null;
+        el.msgBox.classList.add('hidden');
+        currentBattle = null;
+        el.battleScreen.classList.add('hidden');
+        el.exploreScreen.classList.remove('hidden');
+        el.topBar.classList.remove('hidden');
+        state.mode = 'explore';
+        AudioEngine.setMode('explore');
+        updateMiniHud();
+
+        if (resetToWaiting) {
+          state.savedReturnPos = null;
+          loadRoom('waiting', false);
+        } else if (state.savedReturnPos) {
+          const ret = state.savedReturnPos;
+          state.savedReturnPos = null;
+          state.px = ret.px;
+          state.py = ret.py;
+          state.dir = ret.dir;
+          loadRoom(ret.room, true);
+        } else {
+          loadRoom(state.room, true);
+        }
+      }
+
+      let escapeLines = [];
+      let escapeIdx = 0;
+
+      function startEscapeStairsScene() {
+        el.exploreScreen.classList.add('hidden');
+        el.topBar.classList.add('hidden');
+        el.escapeStairsScreen.classList.remove('hidden');
+        state.mode = 'escape_stairs';
+        AudioEngine.setMode('explore');
+
+        const imgEl = document.getElementById('escape-stairs-img');
+        const fbEl = document.getElementById('escape-stairs-fallback');
+        if (assets.escape_stairs_illust && assets.escape_stairs_illust.naturalWidth > 0) {
+          imgEl.src = assets.escape_stairs_illust.src;
+          imgEl.classList.remove('hidden');
+          fbEl.classList.add('hidden');
+        } else {
+          imgEl.classList.add('hidden');
+          fbEl.classList.remove('hidden');
+        }
+
+        escapeLines = [
+          { speaker: '', text: '3階から階段へ飛び出し、無我夢中で駆け下りる！', fx: 'steps' },
+          { speaker: state.playerName, text: '「はぁ、はぁ……っ！！」', fx: 'steps' },
+          { speaker: '', text: '（振り返るな。立ち止まるな。ただ、前だけを見て下りろ――！）', fx: 'red' },
+          { speaker: '', text: 'ドガラガラ……！\n背後で瓦礫が崩れ落ちる音が響く。', fx: 'rumble' },
+          { speaker: '', text: '3階……2階……1階……！\n暗闇の向こう、正面玄関の重い鉄扉が見えた！', fx: 'steps' },
+          { speaker: state.playerName, text: '「開け……ッ！！」', fx: 'door' }
+        ];
+        escapeIdx = 0;
+        renderEscapeLine();
+      }
+
+      function renderEscapeLine() {
+        const line = escapeLines[escapeIdx];
+        document.getElementById('escape-speaker').textContent = line.speaker;
+        document.getElementById('escape-caption').textContent = line.text;
+        const tint = document.getElementById('escape-red-tint');
+        if (line.fx === 'steps') AudioEngine.runStepsBurst();
+        if (line.fx === 'rumble') AudioEngine.rumble();
+        if (line.fx === 'door') AudioEngine.door();
+        if (line.fx === 'red') {
+          tint.classList.remove('red-flash');
+          void tint.offsetWidth;
+          tint.classList.add('red-flash');
+        }
+      }
+
+      function advanceEscapeStairs() {
+        if (state.mode !== 'escape_stairs') return;
+        escapeIdx++;
+        if (escapeIdx >= escapeLines.length) {
+          startEndingScene();
+        } else {
+          renderEscapeLine();
+        }
+      }
+
+      let endingLines = [];
+      let endingIdx = 0;
+
+      function startEndingScene() {
+        el.escapeStairsScreen.classList.add('hidden');
+        el.endingScreen.classList.remove('hidden');
+        state.mode = 'ending';
+
+        const endingImgEl = document.getElementById('ending-img');
+        const endingFbEl = document.getElementById('ending-fallback');
+        if (assets.ending_illust && assets.ending_illust.naturalWidth > 0) {
+          endingImgEl.src = assets.ending_illust.src;
+          endingImgEl.classList.remove('hidden');
+          endingFbEl.classList.add('hidden');
+        } else {
+          endingImgEl.classList.add('hidden');
+          endingFbEl.classList.remove('hidden');
+        }
+
+        document.getElementById('ending-stage1-grad').classList.remove('hidden');
+        document.getElementById('ending-subtitle-wrap').classList.remove('hidden');
+        document.getElementById('ending-epilogue-card').classList.add('hidden');
+
+        endingLines = [
+          '錆びた鉄扉を全身で押し開け、外の夜気へと飛び出した――',
+          'しかし――目の前に広がっていたのは、見慣れた街の夜景ではなかった。'
+        ];
+        endingIdx = 0;
+        document.getElementById('ending-subtitle-text').textContent = endingLines[0];
+        AudioEngine.rumble();
+      }
+
+      function advanceEndingScene() {
+        if (state.mode !== 'ending') return;
+        const card = document.getElementById('ending-epilogue-card');
+        if (!card.classList.contains('hidden')) return;
+
+        endingIdx++;
+        if (endingIdx < endingLines.length) {
+          document.getElementById('ending-subtitle-text').textContent = endingLines[endingIdx];
+        } else {
+          document.getElementById('ending-stage1-grad').classList.add('hidden');
+          document.getElementById('ending-subtitle-wrap').classList.add('hidden');
+          card.classList.remove('hidden');
+          document.getElementById('ending-story-text').textContent =
+            `不気味な赤紫色の稲妻が走る空。\n霧に包まれ、奇妙に歪み崩壊した未知の街並み。\n脱出したはずの「${state.playerName}」は、誰もいない違う世界の境界線に立っていた……。`;
+        }
+      }
+
+      function triggerGameClearSequence() {
+        el.battleScreen.classList.add('hidden');
+        el.exploreScreen.classList.remove('hidden');
+        el.topBar.classList.remove('hidden');
+        state.mode = 'explore';
+        loadRoom('director_room', true);
+
+        AudioEngine.rumble();
+        showMsgSequence([
+          { speaker: '崩壊', text: 'ゴゴゴゴ……！\n院長が消え失せると同時に、病棟全体が激しい地鳴りを立てて崩れ始めた！' },
+          { speaker: state.playerName, text: '「……ッ！？ 建物が……崩れる……！？」' },
+          { speaker: '院長室', text: 'バリバリ……！ 壁や天井が激しくひび割れ、崩落が始まった！' },
+          { speaker: state.playerName, text: '「逃げないと、生き埋めになる……！！」' }
+        ], () => {
+          startEscapeStairsScene();
+        });
+      }
+
+      function returnToTitle() {
+        el.endingScreen.classList.add('hidden');
+        el.escapeStairsScreen.classList.add('hidden');
+        el.exploreScreen.classList.add('hidden');
+        el.topBar.classList.add('hidden');
+        el.titleScreen.classList.remove('hidden');
+        state.mode = 'title';
+        state.room = 'waiting';
+        state.px = 0.5;
+        state.py = 0.78;
+        state.dir = 'up';
+        state.flags.directorDefeated = false;
+        state.hero.hp = state.hero.maxHp;
+        state.hero.sp = state.hero.maxSp;
+        updateMiniHud();
+      }
+
+      function saveGame() {
+        localStorage.setItem(SAVE_KEY, JSON.stringify({
+          playerName: state.playerName, room: state.room, px: state.px, py: state.py,
+          hero: state.hero, flags: state.flags, looted: state.looted,
+          inspectedMorgueLockers: state.inspectedMorgueLockers
+        }));
+        showMsg('セーブしました！', 'システム');
+      }
+
+      function loadGame() {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) { showMsg('セーブデータが見つかりません。', 'システム'); return false; }
+        try {
+          const data = JSON.parse(raw);
+          state.playerName = data.playerName || 'あなた';
+          state.room = data.room || 'waiting';
+          state.px = typeof data.px === 'number' ? data.px : 0.5;
+          state.py = typeof data.py === 'number' ? data.py : 0.78;
+          state.hero = { ...state.hero, ...(data.hero || {}) };
+          state.flags = { ...state.flags, ...(data.flags || {}) };
+          state.looted = data.looted || {};
+          state.inspectedMorgueLockers = data.inspectedMorgueLockers || [];
+          AudioEngine.init();
+          enterExplore();
+          loadRoom(state.room, true);
+          showMsg('セーブデータをロードしました。', 'システム');
+          return true;
+        } catch (e) { return false; }
+      }
+
+      document.getElementById('btn-start-game').addEventListener('click', startPrologue);
+      document.getElementById('btn-continue-game').addEventListener('click', loadGame);
+      el.prologueScreen.addEventListener('click', advancePrologue);
+      document.getElementById('btn-skip-prologue').addEventListener('click', (e) => { e.stopPropagation(); enterExplore(); });
+
+      el.msgBox.addEventListener('click', closeMsg);
+      el.battleLogBox.addEventListener('click', handleBattleLogTap);
+      el.escapeStairsScreen.addEventListener('click', advanceEscapeStairs);
+      el.endingScreen.addEventListener('click', advanceEndingScene);
+      document.getElementById('btn-action').addEventListener('click', interact);
+
+      document.getElementById('btn-ending-title').addEventListener('click', (e) => {
+        e.stopPropagation();
+        returnToTitle();
+      });
+
+      document.getElementById('btn-buy-juice').addEventListener('click', () => {
+        if (state.hero.money < 120) {
+          el.vendingModal.classList.add('hidden');
+          showMsg('お金が足りない……！（120円必要）', '自販機');
+          return;
+        }
+        state.hero.money -= 120;
+        state.hero.juices += 1;
+        AudioEngine.coin();
+        updateMiniHud();
+        el.vendingModal.classList.add('hidden');
+        showMsg('ガコン！\n【ジュース🧃】を購入した！（所持：' + state.hero.juices + '本）', '自販機');
+      });
+      document.getElementById('btn-vending-close').addEventListener('click', () => el.vendingModal.classList.add('hidden'));
+
+      document.querySelectorAll('.dpad-btn').forEach(btn => {
+        const dir = btn.dataset.dir;
+        const start = (e) => { e.preventDefault(); AudioEngine.init(); keysDown[dir] = true; };
+        const end = (e) => { e.preventDefault(); keysDown[dir] = false; };
+        btn.addEventListener('touchstart', start, { passive: false });
+        btn.addEventListener('touchend', end, { passive: false });
+        btn.addEventListener('touchcancel', end, { passive: false });
+        btn.addEventListener('mousedown', start);
+        btn.addEventListener('mouseup', end);
+        btn.addEventListener('mouseleave', end);
+      });
+
+      window.addEventListener('blur', clearKeys);
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) clearKeys();
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowUp' || e.key === 'w') keysDown.up = true;
+        if (e.key === 'ArrowDown' || e.key === 's') keysDown.down = true;
+        if (e.key === 'ArrowLeft' || e.key === 'a') keysDown.left = true;
+        if (e.key === 'ArrowRight' || e.key === 'd') keysDown.right = true;
+        if (e.key === 'Enter' || e.key === ' ') {
+          if (state.mode === 'battle') handleBattleLogTap();
+          else if (state.mode === 'escape_stairs') advanceEscapeStairs();
+          else if (state.mode === 'ending') advanceEndingScene();
+          else interact();
+        }
+      });
+      window.addEventListener('keyup', (e) => {
+        if (e.key === 'ArrowUp' || e.key === 'w') keysDown.up = false;
+        if (e.key === 'ArrowDown' || e.key === 's') keysDown.down = false;
+        if (e.key === 'ArrowLeft' || e.key === 'a') keysDown.left = false;
+        if (e.key === 'ArrowRight' || e.key === 'd') keysDown.right = false;
+      });
+
+      el.mapCanvas.addEventListener('click', (e) => {
+        if (!state.coordDebug) return;
+        const rectBox = el.mapCanvas.getBoundingClientRect();
+        el.coordBadge.textContent = `x: ${((e.clientX - rectBox.left) / rectBox.width).toFixed(2)}, y: ${((e.clientY - rectBox.top) / rectBox.height).toFixed(2)}`;
+      });
+
+      document.getElementById('btn-valve-blue').addEventListener('click', () => pressValve('blue'));
+      document.getElementById('btn-valve-red').addEventListener('click', () => pressValve('red'));
+      document.getElementById('btn-valve-close').addEventListener('click', () => el.valveModal.classList.add('hidden'));
+
+      document.getElementById('btn-pin-ok').addEventListener('click', () => {
+        if (el.pinInput.value === '1984') {
+          state.flags.nurseUnlocked = true;
+          state.hero.bandages += 3;
+          state.hero.money += 200;
+          AudioEngine.heal();
+          updateMiniHud();
+          el.pinModal.classList.add('hidden');
+          showMsg('カチッ……ロッカーが開いた！\n【包帯×3】と【200円】を手に入れた！', 'ロッカー');
+        } else {
+          AudioEngine.damage();
+          el.pinModal.classList.add('hidden');
+          showMsg('番号が違うようだ……（診察室のカルテやメモがヒントかもしれない）。', 'ロッカー');
+        }
+      });
+      document.getElementById('btn-pin-cancel').addEventListener('click', () => el.pinModal.classList.add('hidden'));
+
+      document.querySelectorAll('.battle-cmd').forEach(btn => {
+        btn.addEventListener('click', () => { AudioEngine.init(); playerCommand(btn.dataset.cmd); });
+      });
+
+      document.getElementById('btn-open-menu').addEventListener('click', () => { clearKeys(); updateMiniHud(); el.gameMenuModal.classList.remove('hidden'); });
+      document.getElementById('btn-close-menu').addEventListener('click', () => el.gameMenuModal.classList.add('hidden'));
+      document.getElementById('btn-menu-use-bandage').addEventListener('click', () => {
+        if (state.hero.bandages <= 0) { showMsg('包帯を持っていない。', 'メニュー'); return; }
+        if (state.hero.hp >= state.hero.maxHp) { showMsg('HPはすでに満タンだ。', 'メニュー'); return; }
+        state.hero.bandages--;
+        state.hero.hp = Math.min(state.hero.maxHp, state.hero.hp + 45);
+        AudioEngine.heal();
+        updateMiniHud();
+        showMsg('包帯を使った。HPが45回復した！', 'メニュー');
+      });
+      document.getElementById('btn-menu-use-juice').addEventListener('click', () => {
+        if (state.hero.juices <= 0) { showMsg('ジュースを持っていない。', 'メニュー'); return; }
+        if (state.hero.hp >= state.hero.maxHp) { showMsg('HPはすでに満タンだ。', 'メニュー'); return; }
+        state.hero.juices--;
+        state.hero.hp = Math.min(state.hero.maxHp, state.hero.hp + 55);
+        AudioEngine.heal();
+        updateMiniHud();
+        showMsg('ジュースを飲んだ。HPが55回復した！', 'メニュー');
+      });
+      document.getElementById('btn-menu-save').addEventListener('click', () => { el.gameMenuModal.classList.add('hidden'); saveGame(); });
+      document.getElementById('btn-menu-load').addEventListener('click', () => { el.gameMenuModal.classList.add('hidden'); loadGame(); });
+
+      document.getElementById('btn-open-panel').addEventListener('click', () => { clearKeys(); updateMiniHud(); el.settingsPanel.classList.remove('hidden'); });
+      document.getElementById('btn-close-panel').addEventListener('click', () => el.settingsPanel.classList.add('hidden'));
+      document.getElementById('btn-toggle-coord').addEventListener('click', (e) => {
+        state.coordDebug = !state.coordDebug;
+        e.target.textContent = `座標: ${state.coordDebug ? 'ON' : 'OFF'}`;
+        el.coordBadge.classList.toggle('hidden', !state.coordDebug);
+      });
+
+      const syncAudioBtn = () => {
+        document.getElementById('btn-toggle-audio').textContent = `BGM・SE: ${AudioEngine.enabled ? 'ON' : 'OFF'}`;
+        document.getElementById('btn-audio-quick').textContent = AudioEngine.enabled ? '🔊' : '🔇';
+      };
+      document.getElementById('btn-toggle-audio').addEventListener('click', () => { AudioEngine.init(); AudioEngine.toggle(); syncAudioBtn(); });
+      document.getElementById('btn-audio-quick').addEventListener('click', () => { AudioEngine.init(); AudioEngine.toggle(); syncAudioBtn(); });
+
+      document.getElementById('btn-save-game').addEventListener('click', () => { el.settingsPanel.classList.add('hidden'); saveGame(); });
+      document.getElementById('btn-load-game').addEventListener('click', () => { el.settingsPanel.classList.add('hidden'); loadGame(); });
+      document.getElementById('btn-test-battle').addEventListener('click', () => {
+        el.settingsPanel.classList.add('hidden');
+        AudioEngine.init();
+        startBattle('director', true);
+      });
+
+      function initFallbackImages() {
+        const createDefaultImg = (svgStr, key) => {
+          if (loadedExternal.has(key)) return;
+          const blob = new Blob([svgStr], { type: 'image/svg+xml' });
+          const url = URL.createObjectURL(blob);
+          const img = new Image();
+          img.onload = () => {
+            if (!loadedExternal.has(key)) assets[key] = img;
+          };
+          img.src = url;
+        };
+
+        createDefaultImg(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 854">
+            <rect width="480" height="854" fill="#13171e"/>
+            <rect x="20" y="200" width="440" height="40" fill="#0d1014"/>
+            <rect x="20" y="660" width="440" height="15" fill="#1b212a"/>
+            <line x1="240" y1="20" x2="240" y2="834" stroke="#1c232e" stroke-width="2"/>
+            <rect x="200" y="240" width="80" height="130" fill="#2d1d18" stroke="#120c0a" stroke-width="4"/>
+            <rect x="215" y="300" width="50" height="20" fill="#523226"/>
+            <rect x="225" y="248" width="30" height="12" fill="#5c261e"/>
+            <circle cx="240" cy="225" r="7" fill="#dc2626"/>
+            <rect x="50" y="340" width="70" height="110" fill="#1a2028"/>
+            <rect x="360" y="340" width="70" height="110" fill="#1a2028"/>
+            <rect x="25" y="520" width="100" height="45" fill="#242c38"/>
+            <rect x="355" y="520" width="100" height="45" fill="#242c38"/>
+            <text x="240" y="275" fill="#e2c192" font-family="serif" font-size="11" font-weight="bold" text-anchor="middle">院長室</text>
+          </svg>
+        `, 'bg_3f_corridor');
+
+        createDefaultImg(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 854">
+            <rect width="480" height="854" fill="#161211"/>
+            <rect x="30" y="100" width="160" height="280" fill="#241b18" stroke="#0e0a09" stroke-width="3"/>
+            <rect x="290" y="100" width="160" height="280" fill="#241b18" stroke="#0e0a09" stroke-width="3"/>
+            <rect x="120" y="320" width="240" height="130" fill="#38251f" stroke="#150e0c" stroke-width="4"/>
+            <rect x="160" y="260" width="160" height="60" fill="#241815" stroke="#150e0c" stroke-width="3"/>
+            <circle cx="240" cy="220" r="14" fill="#4d2f25"/>
+            <line x1="140" y1="360" x2="340" y2="360" stroke="#1b120f" stroke-width="3"/>
+            <rect x="190" y="335" width="100" height="20" fill="#5c443b"/>
+            <rect x="135" y="490" width="75" height="120" fill="#201c1b"/>
+            <rect x="270" y="490" width="75" height="120" fill="#201c1b"/>
+            <text x="240" y="145" fill="#f3d8a2" font-family="serif" font-size="12" font-weight="bold" text-anchor="middle">院長執務室</text>
+          </svg>
+        `, 'bg_director_room');
+
+        createDefaultImg(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 854">
+            <rect width="480" height="854" fill="#0d0e14"/>
+            <polygon points="0,300 480,680 480,854 0,854" fill="#181c24"/>
+            <rect x="40" y="120" width="120" height="160" fill="#15202b" stroke="#080b0f" stroke-width="4"/>
+            <rect x="60" y="80" width="80" height="16" rx="4" fill="#991b1b" opacity="0.8"/>
+            <text x="240" y="520" fill="#cbd5e1" font-family="serif" font-size="18" font-weight="bold" text-anchor="middle" letter-spacing="4">脱出中――</text>
+          </svg>
+        `, 'escape_stairs_illust');
+
+        createDefaultImg(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 854">
+            <defs>
+              <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#2a0815"/>
+                <stop offset="40%" stop-color="#140a1b"/>
+                <stop offset="80%" stop-color="#0a1216"/>
+                <stop offset="100%" stop-color="#020306"/>
+              </linearGradient>
+            </defs>
+            <rect width="480" height="854" fill="url(#sky)"/>
+            <path d="M 0,380 L 140,220 L 170,390 L 260,260 L 320,410 L 480,240 L 480,854 L 0,854 Z" fill="#07090f"/>
+            <rect x="0" y="520" width="480" height="344" fill="#04060a"/>
+            <rect x="15" y="440" width="140" height="180" fill="#0b0e14" stroke="#181e28" stroke-width="2"/>
+            <rect x="325" y="440" width="140" height="180" fill="#0b0e14" stroke="#181e28" stroke-width="2"/>
+            <line x1="155" y1="440" x2="155" y2="620" stroke="#1f1816" stroke-width="3"/>
+            <line x1="325" y1="440" x2="325" y2="620" stroke="#1f1816" stroke-width="3"/>
+            <ellipse cx="240" cy="530" rx="140" ry="24" fill="#0c121b" stroke="#1a2536" stroke-width="1"/>
+            <circle cx="240" cy="570" r="11" fill="#e6c3a5"/>
+            <path d="M 218,630 L 262,630 L 255,580 L 225,580 Z" fill="#1b2436"/>
+            <path d="M 228,630 L 235,690 L 245,690 L 252,630 Z" fill="#161b24"/>
+            <circle cx="120" cy="110" r="18" fill="#e2b8c5" opacity="0.32"/>
+            <path d="M 40,80 Q 90,60 140,85 Q 210,120 280,70" fill="none" stroke="#68344e" stroke-width="2" opacity="0.5"/>
+            <path d="M 220,130 Q 300,105 390,140 Q 440,110 470,145" fill="none" stroke="#355850" stroke-width="2" opacity="0.5"/>
+            <text x="240" y="740" fill="#e5e7eb" font-family="serif" font-size="14" font-weight="bold" text-anchor="middle" letter-spacing="4">脱出の果てに</text>
+          </svg>
+        `, 'ending_illust');
+      }
+
+      function loadExternalAssets() {
+        Object.entries(ASSET_PATHS).forEach(([key, src]) => {
+          if (!src) return;
+          const img = new Image();
+          img.onload = () => {
+            if (img.naturalWidth > 0) {
+              assets[key] = img;
+              loadedExternal.add(key);
+            }
+          };
+          img.onerror = () => {
+            // 未配置・パス違い時はフォールバックSVGのままにする
+          };
+          img.src = src;
+        });
+      }
+
+      loadExternalAssets();
+      initFallbackImages();
+
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        if (state.mode === 'explore') {
+          updateExplore(dt);
+          drawExplore();
+        }
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
