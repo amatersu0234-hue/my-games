@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>どちらを過ごしますか？｜クリスマス特別・短編2本立て</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 日本語フォント（明朝体・ゴシック体） -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@400;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --font-serif: 'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+      --font-sans: 'Noto Sans JP', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --eve-amber: #f5b963;
+      --eve-glow: rgba(245, 185, 99, 0.35);
+      --horror-crimson: #d91e2a;
+      --horror-bright: #ff2a3c;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      background: radial-gradient(circle at 50% 0%, #141722 0%, #070709 58%, #040406 100%);
+      color: #f3f3f6;
+      font-family: var(--font-sans);
+      overflow-x: hidden;
+    }
+
+    .font-serif-jp {
+      font-family: var(--font-serif);
+    }
+
+    /* =========================================================
+       共通カードスタイル
+       ========================================================= */
+    .story-card {
+      position: relative;
+      overflow: hidden;
+      border-radius: 18px;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.35s ease,
+                  border-color 0.35s ease;
+    }
+
+    /* =========================================================
+       1. 純愛カード：『最後のイブ、消えない灯り』
+       ========================================================= */
+    .card-romance {
+      background: linear-gradient(155deg, #0d1629 0%, #1a243b 48%, #3c2918 85%, #5c3b1b 100%);
+      border: 1px solid rgba(245, 185, 99, 0.38);
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.62), inset 0 0 60px rgba(245, 185, 99, 0.08);
+    }
+
+    .card-romance:hover,
+    .card-romance:focus-within,
+    .card-romance:active {
+      transform: translateY(-4px);
+      border-color: rgba(255, 212, 138, 0.85);
+      box-shadow: 0 22px 58px rgba(0, 0, 0, 0.72),
+                  0 0 36px rgba(245, 185, 99, 0.28),
+                  inset 0 0 70px rgba(245, 185, 99, 0.14);
+    }
+
+    /* ランタン・キャンドルの柔らかな光 */
+    .lantern-glow {
+      position: absolute;
+      width: 240px;
+      height: 240px;
+      right: -40px;
+      bottom: -50px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 206, 122, 0.38) 0%, rgba(245, 166, 65, 0.14) 42%, rgba(245, 166, 65, 0) 72%);
+      pointer-events: none;
+      animation: lanternBreathe 4.8s ease-in-out infinite;
+    }
+
+    @keyframes lanternBreathe {
+      0%, 100% { transform: scale(1); opacity: 0.75; }
+      50% { transform: scale(1.12); opacity: 1; }
+    }
+
+    /* 雪Canvas */
+    #snowCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .btn-romance {
+      background: linear-gradient(135deg, #c98a38 0%, #e5a952 55%, #f0bf70 100%);
+      color: #1c1207;
+      box-shadow: 0 8px 24px rgba(235, 172, 82, 0.35);
+      transition: transform 0.2s ease, box-shadow 0.25s ease, filter 0.25s ease;
+    }
+
+    .btn-romance:hover,
+    .btn-romance:active {
+      filter: brightness(1.08);
+      box-shadow: 0 10px 30px rgba(255, 202, 112, 0.52);
+      transform: translateY(-1px);
+    }
+
+    /* =========================================================
+       2. ホラーカード：『サワルナ』
+       ========================================================= */
+    .card-horror {
+      background: linear-gradient(160deg, #09090b 0%, #121216 58%, #18080a 100%);
+      border: 1px solid rgba(217, 30, 42, 0.45);
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.8), inset 0 0 60px rgba(217, 30, 42, 0.08);
+      animation: horrorBorderPulse 3.6s ease-in-out infinite;
+    }
+
+    @keyframes horrorBorderPulse {
+      0%, 100% {
+        border-color: rgba(217, 30, 42, 0.38);
+        box-shadow: 0 18px 46px rgba(0, 0, 0, 0.82), inset 0 0 42px rgba(217, 30, 42, 0.06);
+      }
+      50% {
+        border-color: rgba(255, 42, 60, 0.82);
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.88), 0 0 26px rgba(217, 30, 42, 0.26), inset 0 0 64px rgba(217, 30, 42, 0.16);
+      }
+    }
+
+    .card-horror:hover,
+    .card-horror:focus-within,
+    .card-horror:active {
+      transform: translateY(-4px);
+      animation: horrorGlitchHover 0.35s steps(2) 1, horrorBorderPulse 1.8s ease-in-out infinite;
+    }
+
+    @keyframes horrorGlitchHover {
+      0% { transform: translate(-2px, -3px); }
+      35% { transform: translate(2px, -5px); }
+      70% { transform: translate(-1px, -3px); }
+      100% { transform: translate(0, -4px); }
+    }
+
+    /* 走査線オーバーレイ */
+    .horror-scanlines {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0.025) 0px,
+        rgba(255, 255, 255, 0.025) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      opacity: 0.65;
+    }
+
+    /* フィルムグレイン Canvas */
+    #grainCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0.16;
+      mix-blend-mode: overlay;
+    }
+
+    /* 右下に滲む不穏な赤い光 */
+    .crimson-stain {
+      position: absolute;
+      width: 240px;
+      height: 240px;
+      right: -50px;
+      bottom: -60px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 42, 60, 0.28) 0%, rgba(168, 15, 26, 0.12) 45%, rgba(168, 15, 26, 0) 74%);
+      pointer-events: none;
+    }
+
+    .title-crimson {
+      text-shadow: 0 0 18px rgba(255, 42, 60, 0.55), 0 4px 14px rgba(0, 0, 0, 0.9);
+    }
+
+    .btn-horror {
+      background: rgba(155, 16, 26, 0.88);
+      border: 1px solid rgba(255, 71, 87, 0.72);
+      color: #f8f8fa;
+      box-shadow: 0 8px 24px rgba(217, 30, 42, 0.28);
+      transition: transform 0.2s ease, background 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .btn-horror:hover,
+    .btn-horror:active {
+      background: #d91e2a;
+      box-shadow: 0 0 28px rgba(255, 42, 60, 0.52);
+      transform: translateY(-1px);
+    }
+
+    /* 上部「戻る」リンク */
+    .back-link {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+    .back-link:hover,
+    .back-link:active {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+  </style>
+</head>
+<body class="flex flex-col justify-between min-h-dvh">
+
+  <!-- =========================================================
+       上部ナビゲーション
+       ※ トップページへのリンク先が異なる場合は href="../index.html" を変更
+       ========================================================= -->
+  <header class="w-full max-w-5xl mx-auto px-5 pt-5 pb-2 flex items-center justify-between">
+    <a
+      id="backLink"
+      href="../index.html"
+      class="back-link inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm text-[#e4e4ec] tracking-wider no-underline"
+    >
+      ← トップページへ
+    </a>
+    <span class="text-[11px] sm:text-xs tracking-[0.22em] text-[#a0a4b8] hidden sm:inline">
+      2026 CHRISTMAS SPECIAL
+    </span>
+  </header>
+
+  <!-- =========================================================
+       メインコンテンツ
+       ========================================================= -->
+  <main class="w-full max-w-5xl mx-auto px-5 py-6 sm:py-10 flex-1 flex flex-col justify-center">
+    <!-- 見出し・キャッチコピー -->
+    <div class="text-center mb-8 sm:mb-12">
+      <p class="text-[11px] sm:text-xs tracking-[0.3em] text-[#d6b888] mb-3 font-medium">
+        クリスマス特別・短編2本立て
+      </p>
+      <h1 class="font-serif-jp text-2xl sm:text-4xl font-bold tracking-[0.14em] text-white leading-snug">
+        どちらのイブを過ごしますか？
+      </h1>
+    </div>
+
+    <!-- 2本立てセレクトカード（PC：横並び / スマホ：縦並び） -->
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
+
+      <!-- =====================================================
+           カード1：純愛『最後のイブ、消えない灯り』
+           ※ HTMLファイル名を変更する場合は下の href を編集
+           ===================================================== -->
+      <article class="story-card card-romance p-7 sm:p-9 min-h-[340px] sm:min-h-[400px] flex flex-col justify-between">
+        <canvas id="snowCanvas"></canvas>
+        <div class="lantern-glow"></div>
+
+        <div class="relative z-10">
+          <span class="inline-block px-3.5 py-1 rounded-full text-[11px] sm:text-xs font-medium tracking-[0.14em] bg-[#f5b963]/20 text-[#ffe0a3] border border-[#f5b963]/40">
+            純愛・短編ノベル
+          </span>
+
+          <h2 class="font-serif-jp text-2xl sm:text-[1.9rem] font-bold tracking-[0.1em] text-[#fff6e5] mt-6 leading-snug" style="text-shadow: 0 2px 18px rgba(245, 185, 99, 0.35);">
+            最後のイブ、<br class="hidden sm:inline" />消えない灯り
+          </h2>
+
+          <p class="text-sm sm:text-[0.96rem] text-[#e6d7be] leading-relaxed mt-4 tracking-wide">
+           雪降る静かな夜、消えぬ灯りと最後の約束。
+          </p>
+        </div>
+
+        <div class="relative z-10 mt-8">
+          <a
+            id="romanceLink"
+            href="./last_eve_light.html"
+            class="btn-romance w-full sm:w-auto inline-flex items-center justify-center px-8 py-3.5 rounded-xl text-sm sm:text-base font-bold tracking-[0.16em] no-underline"
+          >
+            この物語を読む
+          </a>
+        </div>
+      </article>
+
+      <!-- =====================================================
+           カード2：ホラー『サワルナ』
+           ※ HTMLファイル名を変更する場合は下の href を編集
+           ===================================================== -->
+      <article class="story-card card-horror p-7 sm:p-9 min-h-[340px] sm:min-h-[400px] flex flex-col justify-between">
+        <canvas id="grainCanvas"></canvas>
+        <div class="horror-scanlines"></div>
+        <div class="crimson-stain"></div>
+
+        <div class="relative z-10">
+          <span class="inline-block px-3.5 py-1 rounded-full text-[11px] sm:text-xs font-medium tracking-[0.12em] bg-[#d91e2a]/20 text-[#ff8590] border border-[#ff2a3c]/45">
+            ルール系ホラー 
+          </span>
+
+          <h2 class="font-serif-jp title-crimson text-3xl sm:text-[2.2rem] font-bold tracking-[0.26em] text-[#f5f5f7] mt-6 pl-[0.1em]">
+            サワルナ
+          </h2>
+
+          <p class="text-sm sm:text-[0.96rem] text-[#c8c8d2] leading-relaxed mt-4 tracking-wide">
+            聖夜の留守番バイト。朝まで、絶対に触るな。
+          </p>
+        </div>
+
+        <div class="relative z-10 mt-8">
+          <a
+            id="horrorLink"
+            href="./sawaruna.html"
+            class="btn-horror w-full sm:w-auto inline-flex items-center justify-center px-9 py-3.5 rounded-xl text-sm sm:text-base font-bold tracking-[0.22em] no-underline"
+          >
+            ……入る
+          </a>
+        </div>
+      </article>
+
+    </section>
+  </main>
+
+  <!-- =========================================================
+       フッター
+       ========================================================= -->
+  <footer class="w-full text-center px-5 py-6 text-[11px] sm:text-xs tracking-[0.14em] text-[#8f92a3]">
+    © 2026 アメノウズメ / All Rights Reserved.
+  </footer>
+
+  <script>
+    /* =========================================================
+       リンク先ファイル名の設定（ここだけ書き換えれば変更できます）
+       ========================================================= */
+    const LINK_CONFIG = {
+      backToTop: "../index.html",
+      romanceStory: "./last_eve_light.html",
+      horrorStory: "./sawaruna.html"
+    };
+
+    try {
+      document.getElementById("backLink").href = LINK_CONFIG.backToTop;
+      document.getElementById("romanceLink").href = LINK_CONFIG.romanceStory;
+      document.getElementById("horrorLink").href = LINK_CONFIG.horrorStory;
+    } catch (e) {
+      // 万が一DOM取得に失敗してもHTMLのデフォルトhrefで動作
+    }
+
+    /* =========================================================
+       純愛カード：柔らかな雪のアニメーション（Canvas）
+       ========================================================= */
+    (function initSnow() {
+      const canvas = document.getElementById("snowCanvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      let width = 0;
+      let height = 0;
+      const flakes = [];
+      const FLAKE_COUNT = 38;
+
+      function resize() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        width = canvas.width = Math.max(1, Math.floor(rect.width));
+        height = canvas.height = Math.max(1, Math.floor(rect.height));
+      }
+
+      function createFlakes() {
+        flakes.length = 0;
+        for (let i = 0; i < FLAKE_COUNT; i++) {
+          flakes.push({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            r: Math.random() * 2.2 + 0.9,
+            speedY: Math.random() * 0.45 + 0.22,
+            speedX: Math.random() * 0.28 - 0.14,
+            alpha: Math.random() * 0.55 + 0.22
+          });
+        }
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, width, height);
+        for (let i = 0; i < flakes.length; i++) {
+          const f = flakes[i];
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 248, 232, ${f.alpha})`;
+          ctx.fill();
+
+          f.y += f.speedY;
+          f.x += f.speedX;
+          if (f.y > height + 4) {
+            f.y = -4;
+            f.x = Math.random() * width;
+          }
+          if (f.x > width + 4) f.x = -4;
+          if (f.x < -4) f.x = width + 4;
+        }
+        requestAnimationFrame(draw);
+      }
+
+      resize();
+      createFlakes();
+      window.addEventListener("resize", () => {
+        resize();
+        createFlakes();
+      });
+      requestAnimationFrame(draw);
+    })();
+
+    /* =========================================================
+       ホラーカード：微細なフィルムグレイン（Canvas）
+       ========================================================= */
+    (function initGrain() {
+      const canvas = document.getElementById("grainCanvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+
+      function resize() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        canvas.width = Math.max(80, Math.floor(rect.width / 3));
+        canvas.height = Math.max(80, Math.floor(rect.height / 3));
+      }
+
+      function render() {
+        const w = canvas.width;
+        const h = canvas.height;
+        const imgData = ctx.createImageData(w, h);
+        const buf = imgData.data;
+        for (let i = 0; i < buf.length; i += 4) {
+          const v = Math.random() * 255;
+          buf[i] = v;
+          buf[i + 1] = v;
+          buf[i + 2] = v;
+          buf[i + 3] = 26;
+        }
+        ctx.putImageData(imgData, 0, 0);
+        setTimeout(() => requestAnimationFrame(render), 110);
+      }
+
+      resize();
+      window.addEventListener("resize", resize);
+      requestAnimationFrame(render);
+    })();
+  </script>
+</body>
+</html>
