@@ -140,6 +140,22 @@
         inset 0 0 24px rgba(253, 224, 71, 0.14);
     }
 
+    .game-card-ward21 {
+      background: rgba(18, 6, 12, 0.96);
+      border: 1.5px solid rgba(244, 63, 94, 0.95);
+      box-shadow:
+        0 14px 46px rgba(0, 0, 0, 0.95),
+        0 0 38px rgba(190, 18, 60, 0.52),
+        inset 0 0 30px rgba(127, 29, 29, 0.42);
+    }
+    .game-card-ward21:hover {
+      border-color: rgba(254, 205, 211, 0.98);
+      box-shadow:
+        0 18px 54px rgba(0, 0, 0, 0.98),
+        0 0 46px rgba(225, 29, 72, 0.7),
+        inset 0 0 34px rgba(153, 27, 27, 0.52);
+    }
+
     .game-card-rain19 {
       background: rgba(10, 14, 22, 0.94);
       border: 1.5px solid rgba(148, 163, 184, 0.88);
@@ -411,6 +427,7 @@
       transition: transform 0.35s ease, filter 0.35s ease;
     }
 
+    .game-card-ward21:hover .thumb-wrap img,
     .game-card-rain19:hover .thumb-wrap img,
     .game-card-tv18:hover .thumb-wrap .tv18-banner,
     .game-card-ushi17:hover .thumb-wrap img,
@@ -451,6 +468,16 @@
     }
     .play-btn:active {
       transform: scale(0.97);
+    }
+
+    .ward21-btn {
+      background: linear-gradient(135deg, #450a0a 0%, #be123c 54%, #18181b 100%);
+      border: 1px solid rgba(254, 205, 211, 0.85);
+      box-shadow: 0 4px 24px rgba(190, 18, 60, 0.65);
+    }
+    .ward21-btn:hover {
+      filter: brightness(1.15);
+      box-shadow: 0 6px 30px rgba(225, 29, 72, 0.82);
     }
 
     .rain19-btn {
@@ -752,13 +779,13 @@
     <main class="space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-300/30 pb-3">
         <span class="font-pixel text-sm sm:text-base text-amber-200">SELECT STAGE / NEW FIRST</span>
-        <span id="visibleCountLabel" class="font-pixel text-xs text-sky-200/80">19 GAMES READY</span>
+        <span id="visibleCountLabel" class="font-pixel text-xs text-sky-200/80">20 GAMES READY</span>
       </div>
 
       <!-- ジャンル別タブ切り替え -->
       <div id="genreTabs" class="flex flex-wrap items-center gap-2" role="tablist" aria-label="ジャンル切り替え">
         <button type="button" data-genre="all" class="tab-btn is-active px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="true">
-          ✨ すべて (19)
+          ✨ すべて (20)
         </button>
         <button type="button" data-genre="horror" class="tab-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="false">
           👻 ホラー・ノベル (6)
@@ -767,11 +794,47 @@
           🧩 パズル・3D (6)
         </button>
         <button type="button" data-genre="action" class="tab-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="false">
-          💥 アクション・発掘・RPG (7)
+          💥 アクション・発掘・RPG (8)
         </button>
       </div>
 
       <div id="gamesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+        <!-- ゲーム21（喰人病棟） -->
+        <article data-genre="action" class="game-card game-card-ward21 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-rose-950/90 border border-rose-300/90 text-rose-100">
+                ★ NEW / ホラーＲＰＧ　探索　謎解き
+              </span>
+              <span class="text-2xl" aria-hidden="true">🏥🩸</span>
+            </div>
+
+            <div class="thumb-wrap" style="background: radial-gradient(circle at center, #4c0519 0%, #090508 100%); border-color: rgba(244, 63, 94, 0.8);">
+              <img
+                src="./game21/banner.jpg"
+                alt="喰人病棟"
+                style="object-position: center center;"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+              />
+              <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-rose-100/95 text-xs">
+                <span class="font-pixel text-sm mb-1">CANNIBAL WARD RPG</span>
+                <span class="text-[11px] text-rose-200/80">./game21/banner.jpg を配置すると表示されます</span>
+              </div>
+              <div class="thumb-vignette"></div>
+            </div>
+
+            <h2 class="text-lg sm:text-xl font-black text-rose-100 leading-snug">
+              喰人病棟
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              怪奇現象が起きる廃病院から脱出する探索ホラーRPG。謎解きと怪異とのバトルを突破して生還を目指せ！（セーブ／ロード対応）スマホからそのまま遊べます。
+            </p>
+          </div>
+          <a href="./game21/" class="play-btn ward21-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
+            ▶ あそぶ
+          </a>
+        </article>
 
         <!-- ゲーム19（ただ、雨の窓を見つめるだけ） -->
         <article data-genre="horror" class="game-card game-card-rain19 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
