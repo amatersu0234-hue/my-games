@@ -1,0 +1,1342 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>サワルナ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600;700;800&family=Zen+Kurenaido&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-dark: #060608;
+      --ink-black: #020203;
+      --crimson: #d91e2a;
+      --crimson-bright: #ff2a3c;
+      --paper: #dcd5c6;
+      --text-main: #f0f0f3;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: 'Shippori Mincho', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+    }
+
+    .game-stage {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #050507;
+      transform-origin: center center;
+      transition: filter 0.35s ease;
+    }
+
+    .bg-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      overflow: hidden;
+      transition: transform 2.2s cubic-bezier(0.22, 1, 0.36, 1), filter 0.5s ease;
+    }
+
+    .game-stage.zoom-dark .bg-layer {
+      transform: scale(1.06);
+      filter: contrast(1.22) brightness(0.76);
+    }
+
+    .bg-image {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      transition: opacity 0.85s ease;
+      filter: contrast(1.08) brightness(0.86);
+      pointer-events: none;
+    }
+    .bg-image.active {
+      opacity: 1;
+    }
+
+    .fallback-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      transition: opacity 0.85s ease;
+      pointer-events: none;
+    }
+    .fallback-svg.active {
+      opacity: 1;
+    }
+
+    #grainCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 8;
+      pointer-events: none;
+      opacity: 0.16;
+      mix-blend-mode: overlay;
+    }
+
+    .vignette-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 9;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 45%, rgba(0,0,0,0) 30%, rgba(0,0,0,0.74) 80%, rgba(0,0,0,0.95) 100%);
+      transition: background 0.8s ease;
+    }
+
+    .scanlines {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255,255,255,0.018) 0px,
+        rgba(255,255,255,0.018) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      opacity: 0.55;
+    }
+
+    .red-pulse-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 11;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(circle at 50% 50%, rgba(217,30,42,0) 32%, rgba(217,30,42,0.52) 100%);
+      transition: opacity 0.6s ease;
+    }
+    .game-stage.red-pulse .red-pulse-layer {
+      opacity: 1;
+      animation: redPulseAnim 2.4s ease-in-out infinite;
+    }
+    @keyframes redPulseAnim {
+      0%, 100% { opacity: 0.28; }
+      50% { opacity: 0.86; }
+    }
+
+    .flash-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 12;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(circle, rgba(255, 42, 60, 0.88) 0%, rgba(165, 10, 22, 0.92) 100%);
+    }
+    .game-stage.flash-red .flash-layer {
+      animation: flashRedAnim 0.45s ease-out forwards;
+    }
+    @keyframes flashRedAnim {
+      0% { opacity: 0.92; }
+      35% { opacity: 0.28; }
+      60% { opacity: 0.72; }
+      100% { opacity: 0; }
+    }
+
+    .game-stage.door-impact {
+      animation: doorImpactAnim 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    @keyframes doorImpactAnim {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      16% { transform: translate3d(0, 12px, 0) scale(1.018); }
+      40% { transform: translate3d(-4px, -5px, 0) scale(1.006); }
+      68% { transform: translate3d(3px, 4px, 0) scale(1.002); }
+      100% { transform: translate3d(0, 0, 0) scale(1); }
+    }
+
+    .game-stage.shake {
+      animation: shakeAnim 0.45s cubic-bezier(.36,.07,.19,.97) both;
+    }
+    .game-stage.shake-hard {
+      animation: shakeHardAnim 0.65s cubic-bezier(.36,.07,.19,.97) both;
+    }
+    @keyframes shakeAnim {
+      10%, 90% { transform: translate3d(-2px, 1px, 0); }
+      20%, 80% { transform: translate3d(3px, -2px, 0); }
+      30%, 50%, 70% { transform: translate3d(-4px, 2px, 0); }
+      40%, 60% { transform: translate3d(4px, -1px, 0); }
+    }
+    @keyframes shakeHardAnim {
+      10%, 90% { transform: translate3d(-9px, 5px, 0); }
+      20%, 80% { transform: translate3d(10px, -6px, 0); }
+      30%, 50%, 70% { transform: translate3d(-12px, 6px, 0); }
+      40%, 60% { transform: translate3d(11px, -5px, 0); }
+    }
+
+    .game-stage.glitch .bg-layer {
+      animation: glitchShift 0.34s steps(3) 2;
+    }
+    @keyframes glitchShift {
+      0% { transform: translate(0, 0); filter: contrast(1.5); }
+      25% { transform: translate(-8px, 3px); filter: invert(0.18) contrast(2.2); }
+      50% { transform: translate(7px, -4px); filter: sepia(0.6) hue-rotate(-35deg) contrast(2.4); }
+      75% { transform: translate(-4px, -2px); filter: invert(0.85); }
+      100% { transform: translate(0, 0); filter: none; }
+    }
+
+    .blackout-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 19;
+      background: #000000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 1.1s ease;
+    }
+    .blackout-layer.active {
+      opacity: 1;
+    }
+
+    .memo-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 26;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 16px 190px;
+      background: rgba(0, 0, 0, 0.56);
+      backdrop-filter: blur(2px);
+      pointer-events: none;
+    }
+    .memo-paper {
+      position: relative;
+      width: min(92vw, 460px);
+      padding: 26px 24px 24px;
+      background: linear-gradient(165deg, #e5decb 0%, #cfc4ad 58%, #b9ad95 100%);
+      color: #161412;
+      font-family: 'Zen Kurenaido', 'Shippori Mincho', serif;
+      box-shadow: 0 22px 60px rgba(0,0,0,0.88), inset 0 0 42px rgba(45,35,25,0.42);
+      border: 1px solid rgba(25,20,15,0.58);
+      transform: rotate(-1.5deg);
+      pointer-events: auto;
+    }
+    .memo-paper::before {
+      content: "";
+      position: absolute;
+      top: 12px;
+      right: 16px;
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(165, 18, 28, 0.48) 0%, rgba(130, 10, 18, 0.18) 55%, rgba(130,10,18,0) 75%);
+      pointer-events: none;
+    }
+    .memo-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      color: #1a1210;
+      border-bottom: 2px solid #b51923;
+      padding-bottom: 6px;
+      margin-bottom: 14px;
+      display: inline-block;
+    }
+    .memo-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      font-size: clamp(0.95rem, 2.5vw, 1.05rem);
+      line-height: 1.55;
+      font-weight: 600;
+    }
+    .memo-list li {
+      padding-left: 4px;
+      border-bottom: 1px dashed rgba(30,24,20,0.34);
+      padding-bottom: 6px;
+    }
+    .memo-red {
+      color: #a80f1a;
+      text-decoration: underline wavy #c91826;
+      text-underline-offset: 4px;
+    }
+
+    .clock-badge {
+      font-family: 'Courier New', monospace;
+      letter-spacing: 0.16em;
+      background: rgba(8, 8, 10, 0.88);
+      border: 1px solid rgba(217, 30, 42, 0.55);
+      color: #ff4757;
+      text-shadow: 0 0 10px rgba(255, 42, 60, 0.6);
+    }
+    .clock-badge.glitch-clock {
+      animation: clockGlitch 0.4s steps(2) 2;
+      color: #ffffff;
+      border-color: #ff2a3c;
+    }
+    @keyframes clockGlitch {
+      0% { transform: skewX(0deg); }
+      50% { transform: skewX(-12deg) translateX(2px); }
+      100% { transform: skewX(0deg); }
+    }
+
+    .text-window {
+      position: absolute;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(94vw, 820px);
+      min-height: 150px;
+      padding: 20px 22px 24px;
+      border-radius: 10px;
+      background: rgba(6, 6, 8, 0.88);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(217, 30, 42, 0.45);
+      box-shadow: 0 14px 44px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      z-index: 28;
+      cursor: pointer;
+      transition: border-color 0.5s ease, box-shadow 0.5s ease;
+    }
+    .text-window.crimson-bleed {
+      border-color: rgba(255, 42, 60, 0.88);
+      box-shadow: 0 0 28px rgba(185, 18, 30, 0.5), inset 0 0 26px rgba(165, 14, 24, 0.34);
+    }
+
+    .speaker-badge {
+      display: inline-block;
+      margin-bottom: 8px;
+      padding: 2px 12px;
+      border-radius: 4px;
+      font-size: 0.85rem;
+      letter-spacing: 0.16em;
+      color: #ffffff;
+      background: rgba(190, 22, 34, 0.92);
+      font-weight: 600;
+    }
+
+    .scene-tag {
+      position: absolute;
+      top: 14px;
+      right: 18px;
+      font-size: 0.72rem;
+      letter-spacing: 0.16em;
+      color: rgba(255, 90, 100, 0.84);
+    }
+
+    .dialogue-text {
+      font-size: clamp(0.95rem, 2.5vw, 1.08rem);
+      line-height: 1.9;
+      letter-spacing: 0.05em;
+      min-height: 3.8em;
+      white-space: pre-wrap;
+      color: #f0f0f3;
+    }
+
+    .next-indicator {
+      position: absolute;
+      right: 18px;
+      bottom: 12px;
+      font-size: 0.85rem;
+      color: var(--crimson-bright);
+      animation: blinkRed 1.2s ease-in-out infinite;
+    }
+    @keyframes blinkRed {
+      0%, 100% { opacity: 0.25; }
+      50% { opacity: 1; }
+    }
+
+    .choice-btn {
+      width: min(90vw, 560px);
+      padding: 15px 22px;
+      border-radius: 8px;
+      background: rgba(10, 10, 12, 0.94);
+      border: 1px solid rgba(217, 30, 42, 0.78);
+      color: #f5f5f7;
+      font-size: clamp(0.94rem, 2.5vw, 1.05rem);
+      letter-spacing: 0.06em;
+      transition: all 0.22s ease;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.78);
+      cursor: pointer;
+    }
+    .choice-btn:hover, .choice-btn:active {
+      background: rgba(185, 22, 34, 0.38);
+      border-color: #ff4757;
+      transform: translateY(-2px);
+      box-shadow: 0 0 22px rgba(255, 42, 60, 0.38);
+    }
+
+    .horror-btn {
+      background: rgba(12, 12, 16, 0.84);
+      border: 1px solid rgba(217, 30, 42, 0.55);
+      color: #ededf0;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: all 0.22s ease;
+      cursor: pointer;
+    }
+    .horror-btn:hover, .horror-btn:active {
+      background: rgba(217, 30, 42, 0.28);
+      border-color: #ff4757;
+    }
+
+    .title-crimson {
+      text-shadow: 0 0 24px rgba(255, 42, 60, 0.65), 0 4px 18px rgba(0, 0, 0, 0.95);
+    }
+  </style>
+</head>
+<body>
+  <div id="stage" class="game-stage">
+    <div class="bg-layer">
+      <img id="bgLivingImg" class="bg-image" alt="バイト先アパートのリビング" />
+      <img id="bgGenkanImg" class="bg-image" alt="暗い玄関" />
+      <img id="bgHallwayImg" class="bg-image" alt="暗い廊下" />
+      <img id="bgStockingImg" class="bg-image" alt="赤い靴下" />
+
+      <svg id="svgLiving" class="fallback-svg active" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+        <rect width="1280" height="720" fill="#0d0d10" />
+        <line x1="0" y1="500" x2="1280" y2="500" stroke="#26262c" stroke-width="4" />
+        <line x1="360" y1="0" x2="360" y2="500" stroke="#202026" stroke-width="3" />
+        <line x1="880" y1="0" x2="880" y2="500" stroke="#202026" stroke-width="3" />
+        <line x1="0" y1="575" x2="1280" y2="575" stroke="#18181d" stroke-width="3" />
+        <line x1="0" y1="650" x2="1280" y2="650" stroke="#15151a" stroke-width="3" />
+        <line x1="420" y1="500" x2="340" y2="720" stroke="#19191f" stroke-width="3" />
+        <line x1="860" y1="500" x2="940" y2="720" stroke="#19191f" stroke-width="3" />
+        <rect x="640" y="130" width="210" height="370" fill="#040405" stroke="#2b2b33" stroke-width="5" />
+        <polygon points="210,190 120,420 300,420" fill="#101214" stroke="#2c2f36" stroke-width="3" />
+        <polygon points="210,270 100,490 320,490" fill="#0d0f11" stroke="#2c2f36" stroke-width="3" />
+        <rect x="195" y="490" width="30" height="38" fill="#17171a" />
+        <circle cx="195" cy="275" r="7" fill="#ff2a3c" />
+        <circle cx="195" cy="275" r="20" fill="#ff2a3c" opacity="0.24" />
+        <circle cx="242" cy="340" r="6" fill="#ff2a3c" />
+        <circle cx="242" cy="340" r="18" fill="#ff2a3c" opacity="0.22" />
+        <circle cx="165" cy="385" r="7" fill="#d91e2a" />
+        <circle cx="165" cy="385" r="20" fill="#d91e2a" opacity="0.22" />
+        <circle cx="270" cy="438" r="6" fill="#ff2a3c" />
+        <circle cx="270" cy="438" r="18" fill="#ff2a3c" opacity="0.22" />
+        <path d="M510 198 L544 198 L542 268 C542 286 564 294 562 314 C559 332 536 340 516 334 L486 324 C476 320 477 306 488 300 L506 292 Z" fill="#a8121e" stroke="#240508" stroke-width="4" />
+        <rect x="506" y="192" width="42" height="14" rx="2" fill="#2c2626" />
+        <rect x="440" y="545" width="320" height="22" fill="#1a1816" stroke="#2e2a26" stroke-width="2" />
+        <rect x="462" y="567" width="16" height="82" fill="#141210" />
+        <rect x="722" y="567" width="16" height="82" fill="#141210" />
+      </svg>
+
+      <svg id="svgGenkan" class="fallback-svg" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+        <rect width="1280" height="720" fill="#09090b" />
+        <line x1="0" y1="600" x2="1280" y2="600" stroke="#222228" stroke-width="4" />
+        <path d="M250 110 L285 230 L268 350" fill="none" stroke="#1e1e24" stroke-width="2" />
+        <path d="M1010 90 L985 215 L1002 335" fill="none" stroke="#1e1e24" stroke-width="2" />
+        <rect x="440" y="75" width="400" height="585" fill="#141418" stroke="#2d2d35" stroke-width="8" />
+        <rect x="472" y="108" width="336" height="515" fill="none" stroke="#23232a" stroke-width="2" />
+        <circle cx="640" cy="245" r="12" fill="#08080a" stroke="#50505c" stroke-width="3" />
+        <circle cx="640" cy="245" r="4" fill="#ff2a3c" />
+        <circle cx="640" cy="245" r="18" fill="#ff2a3c" opacity="0.16" />
+        <path d="M775 305 Q815 335 840 300" fill="none" stroke="#52525e" stroke-width="6" stroke-dasharray="8 5" />
+        <rect x="748" y="370" width="52" height="18" rx="6" fill="#2d2d35" stroke="#565664" stroke-width="2" />
+        <path d="M766 388 L766 445" stroke="#8f111c" stroke-width="2.5" opacity="0.52" />
+        <rect x="572" y="472" width="136" height="86" rx="3" fill="#111115" stroke="#363640" stroke-width="3" />
+        <line x1="582" y1="504" x2="698" y2="504" stroke="#d91e2a" stroke-width="2.5" opacity="0.72" />
+        <rect x="582" y="505" width="116" height="8" fill="#ff2a3c" opacity="0.16" />
+        <rect x="448" y="646" width="384" height="10" fill="#d91e2a" opacity="0.65" />
+        <ellipse cx="365" cy="642" rx="34" ry="12" fill="#19191e" stroke="#2c2c34" stroke-width="2" />
+        <ellipse cx="408" cy="656" rx="34" ry="12" fill="#17171c" stroke="#2c2c34" stroke-width="2" />
+        <rect x="910" y="510" width="66" height="145" fill="#15151a" stroke="#2f2f38" stroke-width="3" />
+        <line x1="930" y1="430" x2="935" y2="515" stroke="#3c3c46" stroke-width="4" />
+        <line x1="956" y1="445" x2="950" y2="515" stroke="#32323c" stroke-width="4" />
+        <path d="M930 430 Q930 412 946 416" fill="none" stroke="#3c3c46" stroke-width="4" />
+      </svg>
+
+      <svg id="svgHallway" class="fallback-svg" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+        <rect width="1280" height="720" fill="#08080a" />
+        <polygon points="0,0 470,175 470,505 0,720" fill="#111114" stroke="#232329" stroke-width="4" />
+        <polygon points="1280,0 810,175 810,505 1280,720" fill="#111114" stroke="#232329" stroke-width="4" />
+        <polygon points="0,720 470,505 810,505 1280,720" fill="#0c0c0f" stroke="#222228" stroke-width="3" />
+        <rect x="545" y="195" width="190" height="310" fill="#121216" stroke="#2f2f38" stroke-width="5" />
+        <rect x="580" y="228" width="120" height="90" fill="#08080a" stroke="#2d2d35" stroke-width="3" />
+        <rect x="550" y="497" width="180" height="10" fill="#ff2a3c" opacity="0.88" />
+        <polygon points="550,507 730,507 820,720 460,720" fill="#ff2a3c" opacity="0.16" />
+      </svg>
+
+      <svg id="svgStocking" class="fallback-svg" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+        <rect width="1280" height="720" fill="#0a0a0c" />
+        <path d="M290 120 L340 280 L310 420" fill="none" stroke="#1b1b20" stroke-width="3" />
+        <path d="M980 180 L940 310 L965 460" fill="none" stroke="#1b1b20" stroke-width="3" />
+        <circle cx="640" cy="86" r="10" fill="#3a3a42" />
+        <line x1="640" y1="86" x2="640" y2="128" stroke="#50505b" stroke-width="5" />
+        <path d="M565 140 L715 140 L710 340 C710 420 795 450 785 520 C775 585 695 615 620 595 L495 560 C455 545 458 492 498 470 L550 442 Z" fill="#99101c" stroke="#280408" stroke-width="10" />
+        <ellipse cx="640" cy="148" rx="82" ry="22" fill="#201818" stroke="#421216" stroke-width="5" />
+        <circle cx="635" cy="635" r="9" fill="#050506" />
+        <circle cx="660" cy="665" r="13" fill="#050506" />
+        <circle cx="620" cy="685" r="7" fill="#050506" />
+      </svg>
+    </div>
+
+    <canvas id="grainCanvas"></canvas>
+    <div class="vignette-layer"></div>
+    <div class="scanlines"></div>
+    <div class="red-pulse-layer"></div>
+    <div class="flash-layer"></div>
+    <div id="blackoutLayer" class="blackout-layer"></div>
+
+    <!-- タイトル画面（画像設定ボタンなし・メニューへ戻る） -->
+    <section id="titleScreen" class="absolute inset-0 flex flex-col items-center justify-between px-6 py-9 text-center" style="z-index: 30;">
+      <div class="w-full flex items-center justify-between max-w-5xl gap-2">
+        <a href="./index.html" class="horror-btn px-4 py-2 rounded-md text-xs sm:text-sm tracking-widest no-underline whitespace-nowrap">
+          ← メニューへ
+        </a>
+        <button id="titleSfxBtn" type="button" class="horror-btn px-3.5 py-2 rounded-md text-xs sm:text-sm tracking-widest whitespace-nowrap">
+          音: ON
+        </button>
+      </div>
+
+      <div class="flex flex-col items-center gap-4 my-auto">
+        <p class="text-[11px] sm:text-xs tracking-[0.36em] text-[#ff4757] opacity-90">CHRISTMAS HORROR NOVEL</p>
+        <h1 class="title-crimson text-5xl sm:text-7xl font-bold tracking-[0.26em] text-[#f5f5f7] pl-[0.26em]">
+          サワルナ
+        </h1>
+        <p class="text-xs sm:text-sm tracking-[0.2em] text-[#b8b8c2] mt-1">
+          — 聖夜の留守番規定 —
+        </p>
+
+        <span class="inline-block px-3 py-1 rounded-full text-[11px] tracking-[0.18em] border border-[#d91e2a]/50 bg-[#14080a]/80 text-[#ff8590] mt-1">
+          イヤホン推奨
+        </span>
+
+        <button id="startBtn" type="button" class="mt-6 px-12 py-3.5 rounded-md font-bold tracking-[0.28em] text-white bg-[#b81422] border border-[#ff4757] shadow-[0_0_28px_rgba(217,30,42,0.52)] hover:bg-[#d91e2a] active:scale-95 transition cursor-pointer">
+          スタート
+        </button>
+      </div>
+
+      <footer class="text-[11px] sm:text-xs tracking-[0.14em] text-[#9a9aa6]">
+        © 2026 アメノウズメ / All Rights Reserved.
+      </footer>
+    </section>
+
+    <!-- ゲーム上部HUD（画像設定ボタンなし） -->
+    <header id="gameHud" class="hidden absolute top-0 left-0 right-0 flex items-center justify-between px-4 py-3 max-w-5xl mx-auto gap-2" style="z-index: 29;">
+      <div class="flex items-center gap-2">
+        <button id="backToTitleBtn" type="button" class="horror-btn px-3 py-1.5 rounded-md text-xs tracking-widest whitespace-nowrap">
+          ← タイトル
+        </button>
+        <span id="clockBadge" class="clock-badge px-3 py-1.5 rounded-md text-xs sm:text-sm font-bold">
+          23:00
+        </span>
+      </div>
+      <button id="hudSfxBtn" type="button" class="horror-btn px-3.5 py-1.5 rounded-md text-xs tracking-widest whitespace-nowrap">
+        音: ON
+      </button>
+    </header>
+
+    <div id="memoOverlay" class="memo-overlay hidden">
+      <div class="memo-paper">
+        <div class="memo-title">留守番のルール（厳守）</div>
+        <ul class="memo-list">
+          <li>1. 23時以降、外から名前を呼ばれても<span class="memo-red">答えるな</span></li>
+          <li>2. ツリーの飾りを<span class="memo-red">数え直すな</span></li>
+          <li>3. 靴下に<span class="memo-red">触るな</span>、中を覗くな</li>
+          <li>4. 廊下の奥に誰かいても、<span class="memo-red">目を合わせるな</span></li>
+        </ul>
+        <p class="text-[11px] text-[#5e141a] text-right mt-4 tracking-wider">※0時を過ぎるまで、絶対に破らないこと</p>
+      </div>
+    </div>
+
+    <div id="choiceContainer" class="hidden absolute inset-0 flex flex-col items-center justify-center gap-4 px-4 pb-32" style="z-index: 29;"></div>
+
+    <div id="textWindow" class="text-window hidden">
+      <div id="sceneTag" class="scene-tag"></div>
+      <div id="speakerBadge" class="speaker-badge hidden"></div>
+      <div id="dialogueText" class="dialogue-text"></div>
+      <div id="nextIndicator" class="next-indicator hidden">▼</div>
+    </div>
+
+    <section id="endingScreen" class="hidden absolute inset-0 flex flex-col items-center justify-center px-6 text-center backdrop-blur-md" style="z-index: 36; background: radial-gradient(circle at 50% 45%, rgba(28, 6, 8, 0.94) 0%, rgba(5, 5, 7, 0.97) 100%);">
+      <p class="text-xs tracking-[0.32em] text-[#ff4757] mb-3 font-semibold">ENDING</p>
+      <h2 id="endingTitle" class="text-2xl sm:text-4xl font-bold tracking-[0.14em] text-white mb-5" style="text-shadow: 0 0 20px rgba(255,42,60,0.45);"></h2>
+      <p id="endingSubtitle" class="text-sm sm:text-base text-[#f0d0d4] max-w-md leading-relaxed mb-10"></p>
+      <div class="flex flex-col sm:flex-row gap-4 items-center justify-center w-full max-w-md">
+        <button id="replayBtn" type="button" class="whitespace-nowrap px-8 py-3.5 rounded-md font-bold tracking-[0.16em] text-white bg-[#b81422] border border-[#ff4757] shadow-[0_0_24px_rgba(217,30,42,0.45)] hover:bg-[#d91e2a] transition cursor-pointer">
+          もう一度遊ぶ
+        </button>
+        <button id="endingTitleBtn" type="button" class="whitespace-nowrap horror-btn px-8 py-3.5 rounded-md text-sm sm:text-base tracking-[0.14em] text-white">
+          タイトルへ戻る
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const IMG_MAP = {
+      bg_living: "./1797906336110.jpg",
+      bg_genkan: "./1797906742071.jpg",
+      bg_hallway: "./1797906281058.jpg",
+      bg_stocking: "./1797906300198.jpg"
+    };
+
+    const SCRIPT = {
+      start: [
+        { sceneTag: "Scene 1", clock: "23:00", bg: "bg_living", text: "12月24日、午後11時。\n俺はバイト先の先輩から頼まれた「高額な留守番」を引き受けていた。" },
+        { sceneTag: "Scene 1", clock: "23:00", bg: "bg_living", text: "「日付が変わるまで、部屋で大人しくしてるだけで2万出すよ」\nクリスマスに予定がなかった俺にとって、悪くない話のはずだった。" },
+        { sceneTag: "Scene 1", clock: "23:00", bg: "bg_living", text: "古いアパートの畳部屋。\n換気扇の低い唸りと、外の冷たい風の音だけがやけに響く。" },
+        { sceneTag: "Scene 1", clock: "23:00", bg: "bg_living", text: "隅には小さなクリスマスツリー。赤い電球だけが妙に鮮やかだった。\nローテーブルの上には、ぐしゃぐしゃのメモ用紙が一枚置かれている。" },
+        { sceneTag: "Scene 1", clock: "23:00", bg: "bg_living", showMemo: true, sfx: "rustle", text: "赤いインクが滲んだ手書きの文字。\n……どうやら、この部屋の「留守番のルール」らしい。" },
+        { sceneTag: "Scene 1", clock: "23:00", bg: "bg_living", showMemo: false, text: "悪趣味な冗談にしては、筆跡が妙に焦っている。\n俺はメモを伏せ、時計に目をやった。" },
+
+        { sceneTag: "Scene 2", clock: "23:12", bg: "bg_hallway", text: "念のため、部屋の中を一通り見回ることにした。\nキッチンの奥に伸びる、薄暗い廊下。" },
+        { sceneTag: "Scene 2", clock: "23:12", bg: "bg_hallway", fx: "red-pulse", text: "突き当たりのドアの下から、赤い光が細く漏れている。\n……さっき見た時より、少しだけ色が濃くなっている気がする。" },
+        { sceneTag: "Scene 2", clock: "23:12", bg: "bg_genkan", text: "玄関の鍵とドアチェーンはしっかり閉まっていた。\nそれでも、扉の隙間から凍るような冷気が足元へ這ってくる。" },
+        { sceneTag: "Scene 2", clock: "23:12", bg: "bg_genkan", text: "妙に時間が経つのが遅い。\n時計の秒針の音が、さっきからずっと耳の奥に貼り付いて離れない。" },
+
+        { sceneTag: "Scene 3", clock: "23:24", bg: "bg_genkan", sfx: "footsteps_stairs", fx: "shake", text: "——コツ、コツ、コツ。\n外のアパートの階段を、誰かがゆっくり上がってくる音がした。" },
+        { sceneTag: "Scene 3", clock: "23:24", bg: "bg_genkan", sfx: "doorBang", fx: "door-impact,red-pulse", text: "足音が、ちょうどこの部屋の扉の前で止まった。\n直後、鉄扉が重く鈍い音を立てて叩かれる。" },
+        { sceneTag: "Scene 3", clock: "23:24", bg: "bg_genkan", sfx: "doorknob", text: "ガチャ……ガチャ……。\nドアノブが、外側からゆっくりと捻られていた。" },
+        { sceneTag: "Scene 3", clock: "23:24", bg: "bg_genkan", speaker: "外の声", sfx: "tinnitus", text: "「……ねえ、いるんでしょ……？\n寒いから、開けてよ……」" },
+        {
+          sceneTag: "Scene 3",
+          clock: "23:24",
+          bg: "bg_genkan",
+          fx: "zoom-dark",
+          text: "ルール1：23時以降、外から名前を呼ばれても答えるな。\n息を殺しながら、俺は扉を見つめていた。",
+          choices: [
+            { label: "A：居留守を決め込む", next: "scene3_a" },
+            { label: "B：ドアスコープを覗く", next: "scene3_b" }
+          ]
+        }
+      ],
+      scene3_a: [
+        { sceneTag: "Scene 3", clock: "23:25", bg: "bg_genkan", text: "俺は声を殺し、一歩ずつ静かに後ろへ下がった。\nやがて足音は聞こえなくなった……が、気配だけが扉の向こうに張り付いたままだった。" },
+        { jump: "scene4" }
+      ],
+      scene3_b: [
+        { sceneTag: "Scene 3", clock: "23:25", bg: "bg_genkan", violate: "peep", sfx: "jumpscare", fx: "flash-red,shake-hard,glitch", text: "ドアスコープを覗き込んだ瞬間——。\nレンズの向こう側で、真っ赤に充血した「何か」の目と、ピタリと視線が合った。" },
+        { sceneTag: "Scene 3", clock: "23:25", bg: "bg_genkan", sfx: "tinnitus", fx: "red-pulse", text: "思わず悲鳴を飲み込んで飛び退く。\n心臓が張り裂けそうなほど暴れている。" },
+        { jump: "scene4" }
+      ],
+
+      scene4: [
+        { sceneTag: "Scene 4", clock: "23:37", bg: "bg_living", fx: "red-pulse", text: "リビングへ戻ると、小さなツリーの赤い電球がジジ……と不規則に明滅していた。" },
+        { sceneTag: "Scene 4", clock: "23:37", bg: "bg_living", text: "おかしい。\n最初に見た時、ツリーの飾りはこんな形じゃなかった気がする。" },
+        { sceneTag: "Scene 4", clock: "23:37", bg: "bg_living", sfx: "rustle", fx: "shake", text: "——ガサ、ガサ……。\n壁に吊るされた赤い靴下が、風もないのに揺れていた。" },
+        {
+          sceneTag: "Scene 4",
+          clock: "23:37",
+          bg: "bg_living",
+          fx: "zoom-dark",
+          text: "ルール2：ツリーの飾りを数え直すな。\nそれでも、目が勝手にオーナメントへ吸い寄せられてしまう。",
+          choices: [
+            { label: "A：目を逸らして時計を見る", next: "scene4_a" },
+            { label: "B：ツリーに近づいて確かめる", next: "scene4_b" }
+          ]
+        }
+      ],
+      scene4_a: [
+        { sceneTag: "Scene 4", clock: "23:38", bg: "bg_living", text: "俺は強く目を閉じ、壁の時計だけを見つめた。\n秒針が刻む音だけが、やけに大きく部屋に響く。" },
+        { jump: "scene5" }
+      ],
+      scene4_b: [
+        { sceneTag: "Scene 4", clock: "23:38", bg: "bg_living", violate: "tree", sfx: "jumpscare", fx: "flash-red,glitch,zoom-dark", text: "ツリーに顔を近づけた瞬間、赤い電球が一斉に弾けるように光った。\nオーナメントの隙間に、小さな「指の爪」のようなものがいくつもぶら下がっている。" },
+        { sceneTag: "Scene 4", clock: "23:38", bg: "bg_living", sfx: "tinnitus", fx: "shake", text: "「……見なかったことに、しよう」\n震える声で呟き、後ずさりする。" },
+        { jump: "scene5" }
+      ],
+
+      scene5: [
+        { sceneTag: "Scene 5", clock: "23:48", bg: "bg_hallway", sfx: "wet_steps", fx: "red-pulse", text: "——ペタ、ペタ、ペタ……。\n奥の暗い廊下から、素足で濡れた床を踏むような音が聞こえた。" },
+        { sceneTag: "Scene 5", clock: "23:48", bg: "bg_hallway", sfx: "wet_steps", fx: "zoom-dark", text: "音が止まる。\n突き当たりの赤い光の前に、誰かが立っている。" },
+        { sceneTag: "Scene 5", clock: "23:48", bg: "bg_hallway", fx: "glitch", text: "暗くて顔は見えない。\nだが、その肩幅も、服の輪郭も……俺自身に、あまりにもよく似ていた。" },
+        {
+          sceneTag: "Scene 5",
+          clock: "23:48",
+          bg: "bg_hallway",
+          fx: "zoom-dark",
+          text: "ルール4：廊下の奥に誰かいても、目を合わせるな。\n影が、ゆっくりとこちらへ首を傾げた。",
+          choices: [
+            { label: "A：目を合わせず押し入れへ隠れる", next: "scene6" },
+            { label: "B：「誰ですか？」と声をかける", next: "end_c" }
+          ]
+        }
+      ],
+
+      scene6: [
+        { sceneTag: "Scene 6", clock: "23:55", bg: "bg_stocking", fx: "red-pulse", text: "息を潜めて押し入れから顔を出した時、時計はもうすぐ0時を指そうとしていた。\nなのに——ふと視界の先には、壁の赤い靴下があった。" },
+        { sceneTag: "Scene 6", clock: "23:55", bg: "bg_stocking", sfx: "rustle", fx: "shake", text: "靴下の中身が、どっしりと重く膨らんでいる。\n底からポタ、ポタ……と黒い染みが畳に落ちていた。" },
+        { sceneTag: "Scene 6", clock: "23:55", bg: "bg_stocking", speaker: "？？？", sfx: "tinnitus", fx: "zoom-dark", text: "「……ねえ。触って……。\nクリスマス、だから……早く、開けてよ……」" },
+        {
+          sceneTag: "Scene 6",
+          clock: "23:55",
+          bg: "bg_stocking",
+          fx: "zoom-dark",
+          text: "ルール3：靴下に触るな、中を覗くな。\n耳の奥で、時計の秒針が狂ったように速くなっていく。",
+          choices: [
+            { label: "A：絶対に触らず耳を塞ぐ", next: "end_a" },
+            { label: "B：思わず手を伸ばす", next: "end_b" }
+          ]
+        }
+      ],
+
+      end_a: [
+        { sceneTag: "Ending A", clock: "23:59", bg: "bg_stocking", sfx: "chime", text: "俺は固く目を閉じ、両手で耳を塞いでうずくまった。\n——ゴーン……。\n遠くで0時を告げる時計の音が鳴り響き、すべての物音がピタリと止んだ。" },
+        { sceneTag: "Ending A", clock: "07:12", bg: "bg_living", blackout: true, text: "翌朝。\n先輩は帰ってこなかったが、ローテーブルには約束の2万円が入った封筒だけが置かれていた。" },
+        { sceneTag: "Ending A", clock: "07:15", bg: "bg_genkan", blackout: false, text: "ホッと息を吐いてアパートを出る途中、何気なくスマホのカメラロールを開いた。\n——昨夜の『23:40』に、見覚えのない写真が一枚増えている。" },
+        { sceneTag: "Ending A", clock: "07:15", bg: "bg_genkan", fx: "door-impact", sfx: "tinnitus", text: "暗闇の中、震える俺のすぐ背後から撮られた写真。\n……あ、靴下、触ってないのに、裏返しになってる。" },
+        {
+          ending: {
+            title: "END A：朝のバイト代",
+            subtitle: "ルールを守り抜き、朝を迎えた。だが本当に「何もしなかった」のか、もう確かめるすべはない。"
+          }
+        }
+      ],
+
+      end_b: [
+        { sceneTag: "Ending B", clock: "23:56", bg: "bg_stocking", sfx: "jumpscare", fx: "flash-red,shake-hard,glitch", text: "指先が、冷たく湿った赤い布に触れた瞬間。\n中から、何本もの氷のような指が俺の手首を掴み返した。" },
+        { sceneTag: "Ending B", clock: "00:00", bg: "bg_stocking", blackout: true, sfx: "chime", text: "引きずり込まれるような激痛と耳鳴りのまま、俺の意識は真っ暗な底へ落ちていった——。" },
+        { sceneTag: "Ending B", clock: "07:30", bg: "bg_genkan", blackout: false, fx: "red-pulse", text: "気がつくと朝だった。\n手首には、真っ赤なリボンがきつく結ばれていて、いくら引っ張っても外れない。" },
+        { sceneTag: "Ending B", clock: "07:30", bg: "bg_genkan", sfx: "rustle", text: "閉じられたドアの向こうから、さっきまで俺がいたリビングの音が、ずっと聞こえ続けている。" },
+        {
+          ending: {
+            title: "END B：外れない赤いリボン",
+            subtitle: "「サワルナ」と書いてあったはずなのに。手首に結ばれた赤い印は、もう二度とほどけない。"
+          }
+        }
+      ],
+
+      end_c: [
+        { sceneTag: "Ending C", clock: "23:49", bg: "bg_hallway", sfx: "jumpscare", fx: "flash-red,shake-hard,glitch", text: "「誰ですか？」と口にした瞬間、廊下の影がピタリと止まった。\n赤い光の中で、影の口元だけが耳まで裂けるようにゆっくりと笑う。" },
+        { sceneTag: "Ending C", clock: "23:50", bg: "bg_hallway", sfx: "wet_steps", fx: "zoom-dark", text: "次の瞬間、視界がぐらりと反転した。\n気づけば俺は、冷たい廊下の暗がりの中から「リビングに立つ自分」を見つめている。" },
+        { sceneTag: "Ending C", clock: "00:00", bg: "bg_living", sfx: "chime", fx: "red-pulse", text: "「ありがとう。これで今年のクリスマス、俺は外に出られる。」" },
+        {
+          ending: {
+            title: "END C：交代",
+            subtitle: "目が合い、声をかけてしまった。今、この部屋の中で笑っているのは、果たしてどちらだろう。"
+          }
+        }
+      ]
+    };
+
+    const stage = document.getElementById("stage");
+    const bgImages = {
+      bg_living: document.getElementById("bgLivingImg"),
+      bg_genkan: document.getElementById("bgGenkanImg"),
+      bg_hallway: document.getElementById("bgHallwayImg"),
+      bg_stocking: document.getElementById("bgStockingImg")
+    };
+    const fallbackSvgs = {
+      bg_living: document.getElementById("svgLiving"),
+      bg_genkan: document.getElementById("svgGenkan"),
+      bg_hallway: document.getElementById("svgHallway"),
+      bg_stocking: document.getElementById("svgStocking")
+    };
+
+    const blackoutLayer = document.getElementById("blackoutLayer");
+    const titleScreen = document.getElementById("titleScreen");
+    const gameHud = document.getElementById("gameHud");
+    const clockBadge = document.getElementById("clockBadge");
+    const memoOverlay = document.getElementById("memoOverlay");
+    const textWindow = document.getElementById("textWindow");
+    const sceneTag = document.getElementById("sceneTag");
+    const speakerBadge = document.getElementById("speakerBadge");
+    const dialogueText = document.getElementById("dialogueText");
+    const nextIndicator = document.getElementById("nextIndicator");
+    const choiceContainer = document.getElementById("choiceContainer");
+    const endingScreen = document.getElementById("endingScreen");
+    const endingTitle = document.getElementById("endingTitle");
+    const endingSubtitle = document.getElementById("endingSubtitle");
+
+    const startBtn = document.getElementById("startBtn");
+    const backToTitleBtn = document.getElementById("backToTitleBtn");
+    const replayBtn = document.getElementById("replayBtn");
+    const endingTitleBtn = document.getElementById("endingTitleBtn");
+    const titleSfxBtn = document.getElementById("titleSfxBtn");
+    const hudSfxBtn = document.getElementById("hudSfxBtn");
+
+    const grainCanvas = document.getElementById("grainCanvas");
+    const gCtx = grainCanvas.getContext("2d");
+
+    function resizeGrain() {
+      grainCanvas.width = Math.max(120, Math.floor(window.innerWidth / 3));
+      grainCanvas.height = Math.max(120, Math.floor(window.innerHeight / 3));
+    }
+    function renderGrain() {
+      const w = grainCanvas.width;
+      const h = grainCanvas.height;
+      const imgData = gCtx.createImageData(w, h);
+      const buf = imgData.data;
+      for (let i = 0; i < buf.length; i += 4) {
+        const v = Math.random() * 255;
+        buf[i] = v;
+        buf[i + 1] = v;
+        buf[i + 2] = v;
+        buf[i + 3] = 28;
+      }
+      gCtx.putImageData(imgData, 0, 0);
+      setTimeout(() => requestAnimationFrame(renderGrain), 90);
+    }
+    window.addEventListener("resize", resizeGrain);
+    resizeGrain();
+    requestAnimationFrame(renderGrain);
+
+    let audioCtx = null;
+    let ambientMasterGain = null;
+    let sfxEnabled = true;
+    let ambientStarted = false;
+    let tickTimer = null;
+    let tickIntervalMs = 1000;
+    const violations = new Set();
+
+    function ensureAudio() {
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+      } catch (e) {}
+    }
+
+    function createNoiseBuffer(duration = 2) {
+      const sr = audioCtx.sampleRate;
+      const buffer = audioCtx.createBuffer(1, Math.floor(sr * duration), sr);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      return buffer;
+    }
+
+    function duckAmbient(duckLevel = 0.04, holdSec = 0.8, releaseSec = 1.6) {
+      if (!audioCtx || !ambientMasterGain) return;
+      const now = audioCtx.currentTime;
+      ambientMasterGain.gain.cancelScheduledValues(now);
+      ambientMasterGain.gain.setValueAtTime(ambientMasterGain.gain.value, now);
+      ambientMasterGain.gain.linearRampToValueAtTime(duckLevel, now + 0.05);
+      ambientMasterGain.gain.setValueAtTime(duckLevel, now + holdSec);
+      ambientMasterGain.gain.linearRampToValueAtTime(1.0, now + holdSec + releaseSec);
+    }
+
+    function startAmbient() {
+      if (ambientStarted) return;
+      ensureAudio();
+      if (!audioCtx) return;
+      ambientStarted = true;
+
+      try {
+        ambientMasterGain = audioCtx.createGain();
+        ambientMasterGain.gain.value = 1.0;
+        ambientMasterGain.connect(audioCtx.destination);
+
+        const humOsc = audioCtx.createOscillator();
+        const humGain = audioCtx.createGain();
+        humOsc.type = "sine";
+        humOsc.frequency.value = 54;
+        const humFilter = audioCtx.createBiquadFilter();
+        humFilter.type = "lowpass";
+        humFilter.frequency.value = 102;
+        humGain.gain.value = 0.032;
+        humOsc.connect(humFilter);
+        humFilter.connect(humGain);
+        humGain.connect(ambientMasterGain);
+        humOsc.start();
+
+        const windSrc = audioCtx.createBufferSource();
+        windSrc.buffer = createNoiseBuffer(3);
+        windSrc.loop = true;
+        const windFilter = audioCtx.createBiquadFilter();
+        windFilter.type = "bandpass";
+        windFilter.frequency.value = 250;
+        windFilter.Q.value = 1.5;
+        const windGain = audioCtx.createGain();
+        windGain.gain.value = 0.018;
+        windSrc.connect(windFilter);
+        windFilter.connect(windGain);
+        windGain.connect(ambientMasterGain);
+        windSrc.start();
+
+        startClockTick();
+      } catch (e) {}
+    }
+
+    function startClockTick() {
+      clearInterval(tickTimer);
+      tickTimer = setInterval(() => {
+        if (!sfxEnabled || !audioCtx || audioCtx.state !== "running" || !ambientMasterGain) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(920, now);
+        osc.frequency.exponentialRampToValueAtTime(180, now + 0.015);
+        gain.gain.setValueAtTime(0.01, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.02);
+        osc.connect(gain);
+        gain.connect(ambientMasterGain);
+        osc.start(now);
+        osc.stop(now + 0.026);
+      }, tickIntervalMs);
+    }
+
+    function playSingleDoorBang(startTime, intensity = 1.0) {
+      const thud = audioCtx.createOscillator();
+      const thudGain = audioCtx.createGain();
+      thud.type = "sine";
+      thud.frequency.setValueAtTime(106 * Math.min(1.15, intensity), startTime);
+      thud.frequency.exponentialRampToValueAtTime(42, startTime + 0.24);
+      thudGain.gain.setValueAtTime(0.001, startTime);
+      thudGain.gain.linearRampToValueAtTime(0.4 * intensity, startTime + 0.012);
+      thudGain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.34);
+      thud.connect(thudGain);
+      thudGain.connect(audioCtx.destination);
+      thud.start(startTime);
+      thud.stop(startTime + 0.38);
+
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = createNoiseBuffer(0.48);
+      const boxFilter = audioCtx.createBiquadFilter();
+      boxFilter.type = "lowpass";
+      boxFilter.frequency.setValueAtTime(360, startTime);
+      boxFilter.frequency.exponentialRampToValueAtTime(92, startTime + 0.34);
+      const boxGain = audioCtx.createGain();
+      boxGain.gain.setValueAtTime(0.001, startTime);
+      boxGain.gain.linearRampToValueAtTime(0.28 * intensity, startTime + 0.016);
+      boxGain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.44);
+      noise.connect(boxFilter);
+      boxFilter.connect(boxGain);
+      boxGain.connect(audioCtx.destination);
+      noise.start(startTime);
+
+      const rattle = audioCtx.createOscillator();
+      const rattleFilter = audioCtx.createBiquadFilter();
+      const rattleGain = audioCtx.createGain();
+      rattle.type = "triangle";
+      rattle.frequency.setValueAtTime(140, startTime + 0.025);
+      rattle.frequency.exponentialRampToValueAtTime(52, startTime + 0.16);
+      rattleFilter.type = "lowpass";
+      rattleFilter.frequency.setValueAtTime(320, startTime + 0.025);
+      rattleGain.gain.setValueAtTime(0.022 * intensity, startTime + 0.025);
+      rattleGain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.19);
+      rattle.connect(rattleFilter);
+      rattleFilter.connect(rattleGain);
+      rattleGain.connect(audioCtx.destination);
+      rattle.start(startTime + 0.025);
+      rattle.stop(startTime + 0.22);
+    }
+
+    function playSFX(type) {
+      if (!sfxEnabled) return;
+      ensureAudio();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+
+      try {
+        if (type === "click") {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(240, now);
+          osc.frequency.exponentialRampToValueAtTime(110, now + 0.032);
+          gain.gain.setValueAtTime(0.02, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.045);
+        } else if (type === "doorBang") {
+          duckAmbient(0.02, 2.2, 1.5);
+          const offsets = [0.8, 1.45, 1.72, 2.48];
+          const intensities = [0.55, 0.96, 0.68, 1.12];
+          offsets.forEach((dt, i) => {
+            playSingleDoorBang(now + dt, intensities[i]);
+          });
+        } else if (type === "doorknob") {
+          for (let i = 0; i < 3; i++) {
+            const t = now + i * 0.26;
+            const osc = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(320 - i * 25, t);
+            osc.frequency.exponentialRampToValueAtTime(120, t + 0.08);
+            g.gain.setValueAtTime(0.06, t);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
+            osc.connect(g);
+            g.connect(audioCtx.destination);
+            osc.start(t);
+            osc.stop(t + 0.13);
+          }
+        } else if (type === "footsteps_stairs") {
+          duckAmbient(0.22, 2.4, 1.0);
+          const steps = [0.0, 0.64, 1.18, 1.88];
+          steps.forEach((dt, i) => {
+            const t = now + dt;
+            const osc = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(88 - i * 4, t);
+            osc.frequency.exponentialRampToValueAtTime(36, t + 0.16);
+            g.gain.setValueAtTime(0.14, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+            osc.connect(g);
+            g.connect(audioCtx.destination);
+            osc.start(t);
+            osc.stop(t + 0.22);
+          });
+        } else if (type === "rustle") {
+          const src = audioCtx.createBufferSource();
+          src.buffer = createNoiseBuffer(0.75);
+          const f = audioCtx.createBiquadFilter();
+          f.type = "bandpass";
+          f.frequency.value = 1650;
+          f.Q.value = 0.9;
+          const g = audioCtx.createGain();
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.linearRampToValueAtTime(0.065, now + 0.18);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
+          src.connect(f);
+          f.connect(g);
+          g.connect(audioCtx.destination);
+          src.start(now);
+        } else if (type === "wet_steps") {
+          duckAmbient(0.18, 2.0, 1.2);
+          const delays = [0.0, 0.68, 1.24];
+          delays.forEach((dt) => {
+            const t = now + dt;
+            const src = audioCtx.createBufferSource();
+            src.buffer = createNoiseBuffer(0.2);
+            const f = audioCtx.createBiquadFilter();
+            f.type = "bandpass";
+            f.frequency.setValueAtTime(420, t);
+            f.frequency.exponentialRampToValueAtTime(160, t + 0.16);
+            const g = audioCtx.createGain();
+            g.gain.setValueAtTime(0.12, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+            src.connect(f);
+            f.connect(g);
+            g.connect(audioCtx.destination);
+            src.start(t);
+          });
+        } else if (type === "tinnitus") {
+          duckAmbient(0.08, 2.2, 1.4);
+          const pulseTimes = [0.0, 0.72, 1.48, 2.15];
+          pulseTimes.forEach((dt, i) => {
+            const t = now + dt;
+            const osc = audioCtx.createOscillator();
+            const lp = audioCtx.createBiquadFilter();
+            const g = audioCtx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(64 - i * 3, t);
+            osc.frequency.exponentialRampToValueAtTime(42, t + 0.42);
+            lp.type = "lowpass";
+            lp.frequency.setValueAtTime(110, t);
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.linearRampToValueAtTime(0.18 - i * 0.015, t + 0.06);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + 0.56);
+            osc.connect(lp);
+            lp.connect(g);
+            g.connect(audioCtx.destination);
+            osc.start(t);
+            osc.stop(t + 0.6);
+          });
+
+          const roomSrc = audioCtx.createBufferSource();
+          roomSrc.buffer = createNoiseBuffer(2.6);
+          const roomLp = audioCtx.createBiquadFilter();
+          roomLp.type = "lowpass";
+          roomLp.frequency.setValueAtTime(140, now);
+          const roomGain = audioCtx.createGain();
+          roomGain.gain.setValueAtTime(0.0001, now);
+          roomGain.gain.linearRampToValueAtTime(0.055, now + 0.35);
+          roomGain.gain.exponentialRampToValueAtTime(0.0001, now + 2.5);
+          roomSrc.connect(roomLp);
+          roomLp.connect(roomGain);
+          roomGain.connect(audioCtx.destination);
+          roomSrc.start(now);
+        } else if (type === "jumpscare") {
+          duckAmbient(0.01, 0.9, 1.8);
+          playSingleDoorBang(now + 0.04, 1.28);
+
+          const burst = audioCtx.createBufferSource();
+          burst.buffer = createNoiseBuffer(0.55);
+          const hp = audioCtx.createBiquadFilter();
+          hp.type = "lowpass";
+          hp.frequency.setValueAtTime(420, now + 0.04);
+          hp.Q.value = 0.8;
+          const bg = audioCtx.createGain();
+          bg.gain.setValueAtTime(0.001, now + 0.04);
+          bg.gain.linearRampToValueAtTime(0.22, now + 0.06);
+          bg.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+          burst.connect(hp);
+          hp.connect(bg);
+          bg.connect(audioCtx.destination);
+          burst.start(now + 0.04);
+        } else if (type === "chime") {
+          duckAmbient(0.15, 3.0, 1.5);
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(185, now);
+          g.gain.setValueAtTime(0.18, now);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 3.4);
+          osc.connect(g);
+          g.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 3.5);
+        }
+      } catch (e) {}
+    }
+
+    function toggleSfx() {
+      sfxEnabled = !sfxEnabled;
+      const label = `音: ${sfxEnabled ? "ON" : "OFF"}`;
+      titleSfxBtn.textContent = label;
+      hudSfxBtn.textContent = label;
+      if (sfxEnabled) {
+        ensureAudio();
+        startAmbient();
+      }
+    }
+
+    let currentBgKey = "bg_living";
+
+    Object.keys(bgImages).forEach((key) => {
+      const imgEl = bgImages[key];
+      const svgEl = fallbackSvgs[key];
+      imgEl.onload = () => {
+        if (currentBgKey === key) {
+          imgEl.classList.add("active");
+          svgEl.classList.remove("active");
+        }
+      };
+      imgEl.onerror = () => {
+        imgEl.classList.remove("active");
+        if (currentBgKey === key) {
+          svgEl.classList.add("active");
+        }
+      };
+    });
+
+    function applyBackground(key) {
+      currentBgKey = key;
+      Object.keys(bgImages).forEach((k) => {
+        bgImages[k].classList.remove("active");
+        fallbackSvgs[k].classList.remove("active");
+      });
+      const url = IMG_MAP[key];
+      const targetImg = bgImages[key];
+      const targetSvg = fallbackSvgs[key];
+
+      if (url) {
+        if (targetImg.getAttribute("src") !== url) {
+          targetImg.src = url;
+        }
+        if (targetImg.complete && targetImg.naturalWidth > 0) {
+          targetImg.classList.add("active");
+        } else {
+          targetSvg.classList.add("active");
+        }
+      } else {
+        targetSvg.classList.add("active");
+      }
+    }
+
+    function triggerFx(fxString) {
+      stage.classList.remove("shake", "shake-hard", "door-impact", "flash-red", "glitch", "zoom-dark", "red-pulse");
+      if (!fxString) return;
+      void stage.offsetWidth;
+      fxString.split(",").forEach((cls) => {
+        const trimmed = cls.trim();
+        if (trimmed) stage.classList.add(trimmed);
+      });
+    }
+
+    let currentScene = "start";
+    let stepIndex = 0;
+    let isTyping = false;
+    let typingTimer = null;
+    let fullText = "";
+    let waitingChoice = false;
+
+    function startGame() {
+      ensureAudio();
+      startAmbient();
+      playSFX("click");
+
+      titleScreen.classList.add("hidden");
+      endingScreen.classList.add("hidden");
+      gameHud.classList.remove("hidden");
+      textWindow.classList.remove("hidden");
+      memoOverlay.classList.add("hidden");
+      blackoutLayer.classList.remove("active");
+      triggerFx("");
+
+      currentScene = "start";
+      stepIndex = 0;
+      violations.clear();
+      waitingChoice = false;
+      tickIntervalMs = 1000;
+      startClockTick();
+      showStep();
+    }
+
+    function returnToTitle() {
+      playSFX("click");
+      clearInterval(typingTimer);
+      isTyping = false;
+      triggerFx("");
+      blackoutLayer.classList.remove("active");
+      memoOverlay.classList.add("hidden");
+      titleScreen.classList.remove("hidden");
+      gameHud.classList.add("hidden");
+      textWindow.classList.add("hidden");
+      choiceContainer.classList.add("hidden");
+      endingScreen.classList.add("hidden");
+      applyBackground("bg_living");
+    }
+
+    function showStep() {
+      const list = SCRIPT[currentScene];
+      if (!list || stepIndex >= list.length) return;
+      const item = list[stepIndex];
+
+      if (item.jump) {
+        currentScene = item.jump;
+        stepIndex = 0;
+        showStep();
+        return;
+      }
+
+      if (item.ending) {
+        endingTitle.textContent = item.ending.title;
+        endingSubtitle.textContent = item.ending.subtitle;
+        endingScreen.classList.remove("hidden");
+        return;
+      }
+
+      if (item.clock) {
+        let displayClock = item.clock;
+        clockBadge.classList.remove("glitch-clock");
+        if (violations.size > 0 && item.clock === "23:55") {
+          displayClock = "23:54";
+          void clockBadge.offsetWidth;
+          clockBadge.classList.add("glitch-clock");
+        }
+        clockBadge.textContent = displayClock;
+        if (item.clock >= "23:50" && tickIntervalMs !== 460) {
+          tickIntervalMs = 460;
+          startClockTick();
+        }
+      }
+      if (item.violate) {
+        violations.add(item.violate);
+      }
+      textWindow.classList.toggle("crimson-bleed", violations.size >= 1 && (item.clock >= "23:37" || Boolean(item.violate)));
+      if (item.bg) applyBackground(item.bg);
+      if (item.showMemo !== undefined) {
+        memoOverlay.classList.toggle("hidden", !item.showMemo);
+      }
+      if (item.blackout !== undefined) {
+        blackoutLayer.classList.toggle("active", item.blackout);
+      }
+      if (item.fx !== undefined) triggerFx(item.fx);
+      if (item.sfx) playSFX(item.sfx);
+
+      sceneTag.textContent = item.sceneTag || "";
+      if (item.speaker) {
+        speakerBadge.textContent = item.speaker;
+        speakerBadge.classList.remove("hidden");
+      } else {
+        speakerBadge.classList.add("hidden");
+      }
+
+      choiceContainer.classList.add("hidden");
+      choiceContainer.innerHTML = "";
+      waitingChoice = false;
+      nextIndicator.classList.add("hidden");
+
+      fullText = item.text || "";
+      dialogueText.textContent = "";
+      clearInterval(typingTimer);
+      isTyping = true;
+      let idx = 0;
+      typingTimer = setInterval(() => {
+        idx++;
+        dialogueText.textContent = fullText.slice(0, idx);
+        if (idx >= fullText.length) {
+          clearInterval(typingTimer);
+          isTyping = false;
+          onTextComplete(item);
+        }
+      }, 36);
+    }
+
+    function onTextComplete(item) {
+      if (item.choices && item.choices.length > 0) {
+        waitingChoice = true;
+        choiceContainer.classList.remove("hidden");
+        item.choices.forEach((c) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "choice-btn";
+          btn.textContent = c.label;
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            playSFX("click");
+            choiceContainer.classList.add("hidden");
+            waitingChoice = false;
+            currentScene = c.next;
+            stepIndex = 0;
+            showStep();
+          });
+          choiceContainer.appendChild(btn);
+        });
+      } else {
+        nextIndicator.classList.remove("hidden");
+      }
+    }
+
+    function advanceDialogue() {
+      if (waitingChoice || !endingScreen.classList.contains("hidden")) return;
+      if (!titleScreen.classList.contains("hidden")) return;
+
+      const list = SCRIPT[currentScene];
+      const item = list?.[stepIndex];
+      if (!item) return;
+
+      if (isTyping) {
+        clearInterval(typingTimer);
+        isTyping = false;
+        dialogueText.textContent = fullText;
+        onTextComplete(item);
+        return;
+      }
+
+      playSFX("click");
+      stepIndex++;
+      showStep();
+    }
+
+    startBtn.addEventListener("click", startGame);
+    replayBtn.addEventListener("click", startGame);
+    backToTitleBtn.addEventListener("click", (e) => { e.stopPropagation(); returnToTitle(); });
+    endingTitleBtn.addEventListener("click", returnToTitle);
+    titleSfxBtn.addEventListener("click", toggleSfx);
+    hudSfxBtn.addEventListener("click", (e) => { e.stopPropagation(); toggleSfx(); });
+    textWindow.addEventListener("click", advanceDialogue);
+
+    applyBackground("bg_living");
+  </script>
+</body>
+</html>
