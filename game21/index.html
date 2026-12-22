@@ -137,6 +137,14 @@
       <div id="glitch-text" class="serif text-4xl sm:text-5xl font-black text-red-500 tracking-widest drop-shadow-[0_0_20px_rgba(255,0,0,0.95)]">あけて</div>
     </div>
 
+    <div id="loading-screen" class="hidden absolute inset-0 z-50 flex flex-col items-center justify-center bg-black/95 text-center px-6">
+      <div class="serif text-lg tracking-[0.35em] text-red-400 mb-3 animate-pulse">LOADING...</div>
+      <div class="w-48 h-1.5 bg-gray-800 rounded-full overflow-hidden mb-2">
+        <div id="loading-bar" class="h-full bg-red-700 transition-all duration-150" style="width: 0%"></div>
+      </div>
+      <div id="loading-text" class="text-[11px] font-mono text-gray-400 tracking-widest">読込中… 0%</div>
+    </div>
+
     <header id="top-bar" class="hidden relative z-30 flex items-center justify-between px-2.5 py-1.5 bg-gradient-to-b from-black/95 to-black/75 border-b border-gray-800/90 text-[11px]">
       <div class="flex items-center gap-1.5 min-w-0">
         <span id="location-label" class="serif font-bold text-red-200 tracking-wider truncate">1F 待合室・受付</span>
@@ -150,11 +158,9 @@
     </header>
 
     <section id="title-screen" class="relative z-40 flex flex-col items-center justify-between w-full h-full px-6 py-10 bg-black overflow-hidden">
-      <!-- 背景イラスト（画面いっぱいに固定） -->
       <div class="pointer-events-none absolute inset-0 z-0 bg-cover bg-center opacity-85" style="background-image: url('./1797833189047.jpg');"></div>
       <div class="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(ellipse_at_center,_rgba(26,16,20,0.45)_0%,_rgba(7,8,10,0.88)_70%,_#020203_100%)]"></div>
 
-      <!-- タイトル文字 -->
       <div class="relative z-10 w-full text-center mt-6">
         <p class="text-[11px] tracking-[0.45em] text-red-400/80 uppercase mb-3">Horror Exploration RPG</p>
         <h1 class="serif text-5xl font-black tracking-[0.22em] text-gray-100 drop-shadow-[0_0_25px_rgba(185,28,28,0.65)]">
@@ -475,7 +481,6 @@
 
   <script>
     (() => {
-      // game21 リポジトリ直下（./）の画像ファイル指定テーブル
       const ASSET_PATHS = {
         hero_down: './1797681146096.png',
         hero_left: './1797681157859.png',
@@ -740,6 +745,10 @@
       };
 
       const loadedExternal = new Set();
+      let assetsLoadedCount = 0;
+      const totalAssetsCount = Object.keys(ASSET_PATHS).length;
+      let assetsReady = false;
+      let pendingEnterExplore = false;
 
       const state = {
         mode: 'title',
@@ -1251,6 +1260,9 @@
         battleScreen: document.getElementById('battle-screen'),
         escapeStairsScreen: document.getElementById('escape-stairs-screen'),
         endingScreen: document.getElementById('ending-screen'),
+        loadingScreen: document.getElementById('loading-screen'),
+        loadingBar: document.getElementById('loading-bar'),
+        loadingText: document.getElementById('loading-text'),
         topBar: document.getElementById('top-bar'),
         locationLabel: document.getElementById('location-label'),
         hudHpMini: document.getElementById('hud-hp-mini'),
@@ -1277,6 +1289,25 @@
         cutinBox: document.getElementById('cutin-box'),
         damagePopup: document.getElementById('damage-popup')
       };
+
+      function updateLoadingUI() {
+        const pct = Math.min(100, Math.round((assetsLoadedCount / totalAssetsCount) * 100));
+        if (el.loadingBar) el.loadingBar.style.width = `${pct}%`;
+        if (el.loadingText) el.loadingText.textContent = `読込中… ${pct}%`;
+      }
+
+      function markAssetDone() {
+        assetsLoadedCount++;
+        updateLoadingUI();
+        if (assetsLoadedCount >= totalAssetsCount) {
+          assetsReady = true;
+          if (el.loadingScreen) el.loadingScreen.classList.add('hidden');
+          if (pendingEnterExplore) {
+            pendingEnterExplore = false;
+            enterExplore();
+          }
+        }
+      }
 
       function resetBattleFx() {
         el.cutinBox.classList.remove('cutin-anim');
@@ -1367,10 +1398,18 @@
       }
 
       function enterExplore() {
+        if (!assetsReady) {
+          pendingEnterExplore = true;
+          clearInterval(typeTimer);
+          el.loadingScreen.classList.remove('hidden');
+          updateLoadingUI();
+          return;
+        }
         clearInterval(typeTimer);
         clearKeys();
         state.mode = 'explore';
         AudioEngine.setMode('explore');
+        el.loadingScreen.classList.add('hidden');
         el.prologueScreen.classList.add('hidden');
         el.titleScreen.classList.add('hidden');
         el.battleScreen.classList.add('hidden');
@@ -2213,6 +2252,8 @@
         el.valveModal.classList.add('hidden');
         el.pinModal.classList.add('hidden');
         el.gameMenuModal.classList.add('hidden');
+        el.loadingScreen.classList.add('hidden');
+        pendingEnterExplore = false;
         resetBattleFx();
 
         el.endingScreen.classList.add('hidden');
@@ -2430,16 +2471,23 @@
       }
 
       function loadExternalAssets() {
+        updateLoadingUI();
         Object.entries(ASSET_PATHS).forEach(([key, src]) => {
-          if (!src) return;
+          if (!src) {
+            markAssetDone();
+            return;
+          }
           const img = new Image();
           img.onload = () => {
             if (img.naturalWidth > 0) {
               assets[key] = img;
               loadedExternal.add(key);
             }
+            markAssetDone();
           };
-          img.onerror = () => {};
+          img.onerror = () => {
+            markAssetDone();
+          };
           img.src = src;
         });
       }
