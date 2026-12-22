@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>最後のイブ、消えない灯り</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --midnight: #0a1020;
+      --gold: #e6c98a;
+      --candle: #ff9d42;
+      --snow-white: #f4f7fc;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--midnight);
+      color: var(--snow-white);
+      font-family: 'Shippori Mincho', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+    }
+
+    .game-stage {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: linear-gradient(180deg, #070c18 0%, #111b33 58%, #1a1f30 100%);
+      transition: background 1.4s ease;
+    }
+
+    .game-stage.morning {
+      background: linear-gradient(180deg, #b8d6ee 0%, #e1eef8 58%, #f4efe6 100%);
+    }
+
+    .bg-image {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      transition: opacity 1.2s ease;
+      z-index: 1;
+      pointer-events: none;
+    }
+    .bg-image.active {
+      opacity: 1;
+    }
+
+    .fallback-scene {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      transition: opacity 1.2s ease;
+      pointer-events: none;
+    }
+    .fallback-scene svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+
+    .window-snow-clip {
+      position: absolute;
+      top: 11%;
+      left: 14%;
+      width: 42%;
+      height: 44%;
+      overflow: hidden;
+      border-radius: 4px;
+      z-index: 3;
+      pointer-events: none;
+      transition: top 1.2s ease, left 1.2s ease, width 1.2s ease, height 1.2s ease;
+    }
+    .game-stage.morning .window-snow-clip {
+      top: 8%;
+      left: 12%;
+      width: 43%;
+      height: 48%;
+    }
+    @media (max-width: 640px) {
+      .window-snow-clip {
+        top: 12%;
+        left: 10%;
+        width: 52%;
+        height: 40%;
+      }
+      .game-stage.morning .window-snow-clip {
+        top: 10%;
+        left: 10%;
+        width: 52%;
+        height: 42%;
+      }
+    }
+
+    #snowCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+
+    .lights-off-veil {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(circle at 14% 72%, rgba(255, 165, 70, 0.16) 0%, rgba(12, 18, 38, 0.62) 42%, rgba(6, 10, 24, 0.78) 100%);
+      transition: opacity 1.6s ease;
+    }
+    .game-stage.lights-off .lights-off-veil {
+      opacity: 1;
+    }
+    .game-stage.morning .lights-off-veil {
+      opacity: 0;
+    }
+
+    .lights-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      transition: opacity 1.4s ease;
+    }
+    .game-stage.morning .lights-layer {
+      opacity: 0.18;
+    }
+
+    .tree-bulb {
+      position: absolute;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #fff8d6 0%, #e6c98a 45%, rgba(230,201,138,0) 75%);
+      animation: twinkle 3.2s ease-in-out infinite alternate;
+      transition: width 1.2s ease, height 1.2s ease, box-shadow 1.2s ease;
+      pointer-events: none;
+    }
+    .game-stage.lights-off .tree-bulb {
+      width: 15px;
+      height: 15px;
+      box-shadow: 0 0 18px rgba(245, 215, 142, 0.85), 0 0 36px rgba(255, 180, 80, 0.48);
+    }
+
+    @keyframes twinkle {
+      0% { opacity: 0.25; transform: scale(0.85); }
+      50% { opacity: 0.98; transform: scale(1.25); }
+      100% { opacity: 0.35; transform: scale(0.95); }
+    }
+
+    .candle-glow {
+      position: absolute;
+      bottom: 20%;
+      left: 11%;
+      width: 170px;
+      height: 170px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 175, 85, 0.36) 0%, rgba(255, 140, 50, 0.14) 40%, rgba(255, 140, 50, 0) 72%);
+      animation: flicker 2.8s ease-in-out infinite;
+      transition: width 1.2s ease, height 1.2s ease, bottom 1.2s ease, left 1.2s ease;
+      pointer-events: none;
+    }
+    .game-stage.lights-off .candle-glow {
+      width: 240px;
+      height: 240px;
+      bottom: calc(20% - 35px);
+      left: calc(11% - 35px);
+      background: radial-gradient(circle, rgba(255, 185, 95, 0.54) 0%, rgba(255, 140, 50, 0.26) 42%, rgba(255, 140, 50, 0) 74%);
+    }
+
+    .candle-flame {
+      position: absolute;
+      bottom: calc(20% + 76px);
+      left: calc(11% + 80px);
+      width: 9px;
+      height: 16px;
+      border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%;
+      background: radial-gradient(circle at 50% 70%, #ffffff 0%, #ffd57a 45%, #ff8c2a 90%);
+      box-shadow: 0 0 16px #ff9d42, 0 0 32px rgba(255, 157, 66, 0.55);
+      transform-origin: center bottom;
+      animation: flameMove 2.1s ease-in-out infinite;
+      pointer-events: none;
+    }
+    @keyframes flicker {
+      0%, 100% { transform: scale(1); opacity: 0.82; }
+      35% { transform: scale(1.05); opacity: 1; }
+      65% { transform: scale(0.95); opacity: 0.72; }
+    }
+    @keyframes flameMove {
+      0%, 100% { transform: rotate(-2deg) scaleY(1); }
+      40% { transform: rotate(2.5deg) scaleY(1.06); }
+      75% { transform: rotate(-1deg) scaleY(0.95); }
+    }
+
+    .char-layer {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 5;
+      pointer-events: none;
+      padding-bottom: 10vh;
+    }
+    .char-wrapper {
+      position: relative;
+      height: 78vh;
+      max-height: 740px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .char-img {
+      max-height: 100%;
+      max-width: 92vw;
+      object-fit: contain;
+      filter: drop-shadow(0 8px 26px rgba(0, 0, 0, 0.42));
+      opacity: 0;
+      transition: opacity 0.5s ease;
+      pointer-events: none;
+    }
+    .char-img.visible {
+      opacity: 1;
+    }
+
+    .char-silhouette {
+      position: absolute;
+      bottom: 0;
+      width: 220px;
+      height: 460px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      opacity: 0.62;
+      transition: opacity 0.5s ease;
+      pointer-events: none;
+    }
+    .char-silhouette .head {
+      width: 94px;
+      height: 110px;
+      border-radius: 48% 48% 44% 44%;
+      background: linear-gradient(180deg, rgba(226, 232, 244, 0.52) 0%, rgba(165, 178, 202, 0.3) 100%);
+      box-shadow: 0 0 28px rgba(230, 201, 138, 0.18);
+      margin-bottom: -8px;
+    }
+    .char-silhouette .scarf {
+      width: 114px;
+      height: 36px;
+      border-radius: 18px;
+      background: rgba(65, 72, 88, 0.78);
+      z-index: 2;
+      margin-bottom: -14px;
+    }
+    .char-silhouette .body {
+      width: 206px;
+      height: 320px;
+      border-radius: 88px 88px 0 0;
+      background: linear-gradient(180deg, rgba(234, 228, 216, 0.48) 0%, rgba(120, 118, 112, 0.24) 100%);
+    }
+
+    .fade-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 1.5s ease;
+      background: #ffffff;
+    }
+    .fade-overlay.active {
+      opacity: 1;
+    }
+    .fade-overlay.soft-gold {
+      background: radial-gradient(circle, rgba(255, 248, 225, 0.94) 0%, rgba(220, 202, 168, 0.92) 55%, rgba(14, 20, 38, 0.98) 100%);
+    }
+
+    .text-window {
+      position: absolute;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(94vw, 800px);
+      min-height: 152px;
+      padding: 20px 24px 24px;
+      border-radius: 16px;
+      background: rgba(10, 16, 32, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(230, 201, 138, 0.36);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      z-index: 25;
+      cursor: pointer;
+    }
+    .game-stage.morning .text-window {
+      background: rgba(255, 252, 246, 0.88);
+      color: #242b38;
+      border-color: rgba(180, 150, 95, 0.45);
+      box-shadow: 0 12px 36px rgba(60, 75, 100, 0.16);
+    }
+
+    .speaker-badge {
+      display: inline-block;
+      margin-bottom: 8px;
+      padding: 2px 14px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      letter-spacing: 0.14em;
+      color: #0a1020;
+      background: linear-gradient(135deg, #f3dfb0 0%, #d4b168 100%);
+      font-weight: 600;
+    }
+
+    .scene-tag {
+      position: absolute;
+      top: 14px;
+      right: 18px;
+      font-size: 0.72rem;
+      letter-spacing: 0.14em;
+      color: rgba(230, 201, 138, 0.82);
+    }
+    .game-stage.morning .scene-tag {
+      color: rgba(140, 110, 58, 0.85);
+    }
+
+    .dialogue-text {
+      font-size: clamp(0.96rem, 2.4vw, 1.1rem);
+      line-height: 1.88;
+      letter-spacing: 0.04em;
+      min-height: 3.8em;
+      white-space: pre-wrap;
+    }
+
+    .next-indicator {
+      position: absolute;
+      right: 18px;
+      bottom: 12px;
+      font-size: 0.85rem;
+      color: var(--gold);
+      animation: bounceDown 1.3s ease-in-out infinite;
+    }
+    .game-stage.morning .next-indicator {
+      color: #b08840;
+    }
+    @keyframes bounceDown {
+      0%, 100% { transform: translateY(0); opacity: 0.6; }
+      50% { transform: translateY(4px); opacity: 1; }
+    }
+
+    .choice-btn {
+      width: min(90vw, 560px);
+      padding: 15px 22px;
+      border-radius: 14px;
+      background: rgba(12, 20, 40, 0.9);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(230, 201, 138, 0.62);
+      color: #f6f8fc;
+      font-size: clamp(0.95rem, 2.5vw, 1.06rem);
+      letter-spacing: 0.05em;
+      transition: all 0.25s ease;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+    }
+    .choice-btn:hover, .choice-btn:active {
+      background: rgba(230, 201, 138, 0.28);
+      border-color: #f5dfb0;
+      transform: translateY(-2px);
+    }
+
+    .glass-btn {
+      background: rgba(255, 255, 255, 0.11);
+      border: 1px solid rgba(230, 201, 138, 0.45);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: all 0.25s ease;
+      cursor: pointer;
+    }
+    .glass-btn:hover, .glass-btn:active {
+      background: rgba(230, 201, 138, 0.26);
+      border-color: rgba(245, 223, 176, 0.95);
+    }
+
+    .title-glow {
+      text-shadow: 0 0 24px rgba(230, 201, 138, 0.45), 0 2px 12px rgba(0, 0, 0, 0.75);
+    }
+  </style>
+</head>
+<body>
+  <div id="stage" class="game-stage">
+    <img id="bgNightImg" class="bg-image" alt="夜の病室" />
+    <img id="bgMorningImg" class="bg-image" alt="朝の病室" />
+
+    <div id="fallbackScene" class="fallback-scene">
+      <svg id="fallbackSvgNight" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="wallNight" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#171f33" />
+            <stop offset="100%" stop-color="#111624" />
+          </linearGradient>
+          <linearGradient id="skyNight" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#0b1630" />
+            <stop offset="100%" stop-color="#1e355e" />
+          </linearGradient>
+        </defs>
+        <rect width="1280" height="720" fill="url(#wallNight)" />
+        <rect x="179" y="79" width="538" height="317" rx="4" fill="url(#skyNight)" stroke="#2b3348" stroke-width="10" />
+        <line x1="448" y1="79" x2="448" y2="396" stroke="#2b3348" stroke-width="8" />
+        <line x1="179" y1="245" x2="717" y2="245" stroke="#2b3348" stroke-width="6" />
+        <polygon points="105,310 55,445 155,445" fill="#18332c" />
+        <polygon points="105,270 68,370 142,370" fill="#1d3d35" />
+        <rect x="97" y="445" width="16" height="28" fill="#473322" />
+        <text x="95" y="268" fill="#f2d282" font-size="22">★</text>
+        <rect x="48" y="480" width="240" height="190" rx="6" fill="#2c2420" />
+        <rect x="170" y="448" width="28" height="32" rx="4" fill="#d9cfc0" />
+        <rect x="208" y="448" width="28" height="32" rx="4" fill="#c7d0d9" />
+        <rect x="128" y="452" width="20" height="28" rx="3" fill="#fff2d6" opacity="0.85" />
+        <rect x="780" y="390" width="460" height="240" rx="16" fill="#2b3142" />
+        <rect x="810" y="355" width="130" height="50" rx="20" fill="#d6dbe5" opacity="0.8" />
+        <rect x="795" y="405" width="430" height="165" rx="14" fill="#cfd6e3" opacity="0.72" />
+        <line x1="755" y1="150" x2="755" y2="560" stroke="#7d8799" stroke-width="5" />
+        <line x1="725" y1="150" x2="785" y2="150" stroke="#7d8799" stroke-width="5" />
+        <rect x="738" y="170" width="34" height="58" rx="8" fill="#a8c2e0" opacity="0.45" />
+      </svg>
+
+      <svg id="fallbackSvgMorning" class="hidden" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="wallMorning" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#e3edf5" />
+            <stop offset="100%" stop-color="#cfdbe6" />
+          </linearGradient>
+          <linearGradient id="skyMorning" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#b5d7f2" />
+            <stop offset="100%" stop-color="#f7f9fc" />
+          </linearGradient>
+        </defs>
+        <rect width="1280" height="720" fill="url(#wallMorning)" />
+        <rect x="154" y="58" width="550" height="346" rx="4" fill="url(#skyMorning)" stroke="#9ab0c4" stroke-width="10" />
+        <line x1="429" y1="58" x2="429" y2="404" stroke="#9ab0c4" stroke-width="8" />
+        <line x1="154" y1="230" x2="704" y2="230" stroke="#9ab0c4" stroke-width="6" />
+        <rect x="650" y="420" width="210" height="170" rx="6" fill="#bda893" />
+        <rect x="680" y="378" width="58" height="44" rx="4" fill="#f5ede1" stroke="#c9a86a" stroke-width="3" />
+        <rect x="752" y="405" width="76" height="14" rx="2" fill="#fffdf8" transform="rotate(-6 752 405)" />
+        <rect x="820" y="395" width="420" height="230" rx="16" fill="#dce5ed" />
+        <rect x="845" y="360" width="120" height="48" rx="18" fill="#ffffff" />
+        <rect x="835" y="410" width="390" height="160" rx="14" fill="#f4f8fb" />
+      </svg>
+    </div>
+
+    <div id="windowSnowClip" class="window-snow-clip">
+      <canvas id="snowCanvas"></canvas>
+    </div>
+
+    <div id="lightsOffVeil" class="lights-off-veil"></div>
+
+    <div id="lightsLayer" class="lights-layer">
+      <div class="tree-bulb" style="left: 7.5%; bottom: 42%; animation-delay: 0s;"></div>
+      <div class="tree-bulb" style="left: 9.2%; bottom: 37%; animation-delay: 0.9s;"></div>
+      <div class="tree-bulb" style="left: 6.2%; bottom: 35%; animation-delay: 1.7s;"></div>
+      <div class="tree-bulb" style="left: 10.6%; bottom: 33%; animation-delay: 0.4s;"></div>
+      <div class="tree-bulb" style="left: 8.2%; bottom: 46%; animation-delay: 1.3s;"></div>
+      <div class="candle-glow"></div>
+      <div class="candle-flame"></div>
+    </div>
+
+    <div id="charLayer" class="char-layer hidden">
+      <div id="charWrapper" class="char-wrapper">
+        <img id="charImg" class="char-img" alt="雪斗" />
+        <div id="charSilhouette" class="char-silhouette">
+          <div class="head"></div>
+          <div class="scarf"></div>
+          <div class="body"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="fadeOverlay" class="fade-overlay"></div>
+
+    <!-- タイトル画面（画像設定ボタンなし） -->
+    <section id="titleScreen" class="absolute inset-0 flex flex-col items-center justify-between px-6 py-10 text-center" style="z-index: 30;">
+      <div class="w-full flex items-center justify-between max-w-4xl">
+        <a href="./index.html" class="glass-btn px-4 py-2 rounded-full text-xs sm:text-sm tracking-widest text-[#f4f7fc] no-underline pointer-events-auto" style="z-index: 31;">
+          ← メニューへ
+        </a>
+        <button id="titleBgmBtn" type="button" class="glass-btn px-4 py-2 rounded-full text-xs sm:text-sm tracking-widest text-[#f4f7fc]">
+          BGM: ON
+        </button>
+      </div>
+
+      <div class="flex flex-col items-center gap-4 my-auto">
+        <p class="text-xs sm:text-sm tracking-[0.28em] text-[#e6c98a] opacity-95">CHRISTMAS SHORT VISUAL NOVEL</p>
+        <h1 class="title-glow text-3xl sm:text-5xl font-semibold tracking-[0.12em] leading-relaxed text-center">
+          最後のイブ<br>消えない灯り
+        </h1>
+        <p class="text-sm sm:text-base tracking-[0.16em] text-[#d9e2f2] mt-1">
+          — 雪斗と過ごす、二度と来ない夜 —
+        </p>
+
+        <div class="flex items-center justify-center mt-8">
+          <button id="startBtn" type="button" class="cursor-pointer px-10 py-3.5 rounded-full font-semibold tracking-[0.2em] text-[#0a1020] bg-gradient-to-r from-[#f3dfb0] to-[#d4b168] shadow-[0_0_28px_rgba(230,201,138,0.4)] hover:brightness-110 active:scale-95 transition">
+            スタート
+          </button>
+        </div>
+      </div>
+
+      <footer class="text-[11px] sm:text-xs tracking-[0.14em] text-[#b9c6dc]/85">
+        © 2026 アメノウズメ / All Rights Reserved.
+      </footer>
+    </section>
+
+    <!-- ゲーム上部メニューバー（画像設定ボタンなし） -->
+    <header id="gameHud" class="hidden absolute top-0 left-0 right-0 flex items-center justify-between px-4 py-3 max-w-5xl mx-auto" style="z-index: 28;">
+      <button id="backToTitleBtn" type="button" class="glass-btn px-3.5 py-1.5 rounded-full text-xs tracking-widest text-[#f4f7fc]">
+        ← タイトル
+      </button>
+      <button id="hudBgmBtn" type="button" class="glass-btn px-3.5 py-1.5 rounded-full text-xs tracking-widest text-[#f4f7fc]">
+        BGM: ON
+      </button>
+    </header>
+
+    <div id="choiceContainer" class="hidden absolute inset-0 flex flex-col items-center justify-center gap-4 px-4 pb-32" style="z-index: 27;"></div>
+
+    <div id="textWindow" class="text-window hidden">
+      <div id="sceneTag" class="scene-tag"></div>
+      <div id="speakerBadge" class="speaker-badge hidden"></div>
+      <div id="dialogueText" class="dialogue-text"></div>
+      <div id="nextIndicator" class="next-indicator hidden">▼</div>
+    </div>
+
+    <section id="endingScreen" class="hidden absolute inset-0 flex flex-col items-center justify-center px-6 text-center backdrop-blur-md" style="z-index: 35; background: radial-gradient(circle at 50% 45%, rgba(28, 22, 18, 0.9) 0%, rgba(12, 16, 28, 0.95) 100%);">
+      <p class="text-xs tracking-[0.28em] text-[#f5d78e] mb-3 font-medium">ENDING</p>
+      <h2 id="endingTitle" class="text-2xl sm:text-4xl font-semibold tracking-[0.12em] mb-4 text-white" style="text-shadow: 0 2px 18px rgba(0, 0, 0, 0.85);"></h2>
+      <p id="endingSubtitle" class="text-sm sm:text-base text-[#f5d78e] max-w-md leading-relaxed mb-10 font-medium" style="text-shadow: 0 1px 10px rgba(0, 0, 0, 0.8);"></p>
+      <div class="flex flex-col sm:flex-row gap-4 items-center justify-center w-full max-w-md">
+        <button id="replayBtn" type="button" class="whitespace-nowrap cursor-pointer px-7 py-3.5 rounded-full text-sm sm:text-base font-semibold tracking-[0.1em] text-[#0a1020] bg-gradient-to-r from-[#f7e3b2] to-[#d9b366] shadow-[0_0_24px_rgba(230,201,138,0.4)] hover:brightness-110 transition">
+          もう一度遊ぶ（別ルートを見る）
+        </button>
+        <button id="endingTitleBtn" type="button" class="whitespace-nowrap glass-btn px-7 py-3.5 rounded-full text-sm sm:text-base tracking-[0.12em] text-white">
+          タイトルへ戻る
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const IMG_MAP = {
+      bg_night: "./1797855752503.jpg",
+      bg_morning: "./1797855729360.jpg",
+      char_normal: "./1797855645141.png",
+      char_sad: "./1797855666186.png",
+      char_surprise: "./1797855683486.png",
+      char_closed: "./1797855717010.png"
+    };
+
+    const SCRIPT = {
+      start: [
+        { sceneTag: "Scene 1", bg: "bg_night", lightsOff: false, char: "none", speaker: "", text: "静まり返った、クリスマスイブの病室。\n窓の向こうにしんしんと雪が降り続けている。" },
+        { sceneTag: "Scene 1", char: "none", speaker: "", text: "規則的な電子音と、点滴の滴る音。\n消毒液の匂いに混じって、ベッド脇に置いたキャンドルの温かい香りが微かに漂っていた。" },
+        { sceneTag: "Scene 1", char: "char_normal", speaker: "雪斗", text: "「……メリークリスマス。\nせっかくのイブなのに、こんな静かな部屋で過ごすことになって、ごめんね」" },
+        { sceneTag: "Scene 1", char: "char_normal", speaker: "", text: "雪斗はベッドに身を預け、いつも通りの穏やかな声で笑った。\n窓の外を眺める横顔は、雪の光を受けてどこか透き通って見える。" },
+        { sceneTag: "Scene 1", char: "char_normal", speaker: "雪斗", text: "「外、ずいぶん降ってきたな。\n君が帰る頃には積もってるかもしれない。……ちゃんと暖かい格好、してきた？」" },
+        { sceneTag: "Scene 1", char: "char_normal", speaker: "", text: "自分の体のことより、いつも先に私を気遣う人。\nその優しさが嬉しくて、同時に、胸の奥がぎゅっと痛くなる。" },
+        { sceneTag: "Scene 1", char: "char_normal", speaker: "雪斗", text: "「……ん？ なんだ、そんな顔して。俺の顔、なにかついてるか？」" },
+        { sceneTag: "Scene 1", char: "char_sad", speaker: "", text: "サイドテーブルには、お揃いのマグカップがふたつ並んでいる。\n中身はもうぬるくなってしまったのに、片付ける気にはなれなかった。" },
+
+        { sceneTag: "Scene 2", char: "char_normal", speaker: "雪斗", text: "「……そうだ。枕元の小さな箱、取ってくれるか？\n大したものじゃないんだけど……君に渡したかったんだ」" },
+        { sceneTag: "Scene 2", char: "char_normal", speaker: "", text: "そっと手渡された、淡いリボンのかかった小さな箱。\n震えないように意識しながら受け取ると、雪斗は少し照れたように目を細めた。" },
+        { sceneTag: "Scene 2", char: "char_sad", speaker: "雪斗", text: "「ほんとはさ、もっと元気なうちに、イルミネーション見ながら渡したかったんだけどな。\n……少しだけ、かっこ悪かったかな」" },
+        {
+          sceneTag: "Scene 2",
+          char: "char_sad",
+          speaker: "",
+          text: "そんなはずないのに。\n喉の奥が熱くなって、どんな言葉を選べばいいか迷ってしまう。",
+          choices: [
+            { label: "A：「無理して笑わなくていいよ」", next: "choice1_a" },
+            { label: "B：「今日の雪、すごくきれいだね」", next: "choice1_b" }
+          ]
+        }
+      ],
+      choice1_a: [
+        { sceneTag: "Scene 2", char: "char_sad", speaker: "雪斗", text: "「……はは、お見通しか。君にはやっぱり敵わないな」" },
+        { sceneTag: "Scene 2", char: "char_normal", speaker: "雪斗", text: "「……でもね、無理してるわけじゃないんだ。\n君がそばにいてくれると、本当に安心するんだよ」" },
+        { jump: "scene3_memory" }
+      ],
+      choice1_b: [
+        { sceneTag: "Scene 2", char: "char_normal", speaker: "雪斗", text: "「……本当だな。静かで、優しい雪だ」" },
+        { sceneTag: "Scene 2", char: "char_sad", speaker: "雪斗", text: "「こうして君と二人で同じ雪を見られるなら……\nこの冬も、悪いことばかりじゃなかったな」" },
+        { jump: "scene3_memory" }
+      ],
+
+      scene3_memory: [
+        { sceneTag: "Scene 3", lightsOff: true, char: "char_normal", speaker: "", text: "消灯の時間を過ぎ、病室は小さなツリーの灯りとキャンドルだけの世界になった。\nふと、テーブルのお揃いのマグカップに目が落ちる。" },
+        { sceneTag: "Scene 3", lightsOff: true, char: "char_normal", speaker: "", text: "——あの日のことを、思い出す。\nまだ肌寒さの残る季節、仕事も人間関係もうまくいかなくて、私は一人で蹲るように落ち込んでいた。" },
+        { sceneTag: "Scene 3", lightsOff: true, char: "char_normal", speaker: "", text: "そんな時、言葉もなく隣に座って、温かい飲み物を差し出してくれたのが雪斗だった。" },
+        { sceneTag: "Scene 3", lightsOff: true, char: "char_normal", speaker: "雪斗（記憶）", text: "『……無理に元気出さなくていいから。とりあえず、これ飲んで温まりな』" },
+        { sceneTag: "Scene 3", lightsOff: true, char: "char_normal", speaker: "", text: "落ち着いていて、押し付けがましくなくて。\n「頑張れ」の代わりに差し出されたあの温かさに、私は初めて救われたんだ。" },
+        { sceneTag: "Scene 3", lightsOff: true, char: "char_sad", speaker: "", text: "あれから何度も季節が巡って、気づけば雪斗が私の一番大切な場所になっていた。\n……それなのに、どうして。" },
+
+        { sceneTag: "Scene 4", lightsOff: true, char: "char_sad", speaker: "雪斗", text: "「……時計の針、もうすぐ日付を越えそうだな」" },
+        { sceneTag: "Scene 4", lightsOff: true, char: "char_sad", speaker: "", text: "静寂の中で、彼の呼吸が少しだけ浅くなっていることに気づく。\n避けられない瞬間が、すぐそこまで近づいていた。" },
+        { sceneTag: "Scene 4", lightsOff: true, char: "char_sad", speaker: "雪斗", text: "「……なあ。もし俺がいなくなったら、君はどうする？\nちゃんと、ごはん食べて、夜も眠れるかな……」" },
+        { sceneTag: "Scene 4", lightsOff: true, char: "char_sad", speaker: "", text: "少し間があってから、彼はぽつりと続けた。" },
+        { sceneTag: "Scene 4", lightsOff: true, char: "char_sad", speaker: "雪斗", text: "「……怖くないって言ったら、嘘になるかもしれない。\nでも、一番心残りなのは……君を一人にすることだけなんだ」" },
+        {
+          sceneTag: "Scene 4",
+          lightsOff: true,
+          char: "char_sad",
+          speaker: "",
+          text: "彼の冷たい指先が、そっと私の手を探す。\n言葉にできる時間は、もうあと少ししか残っていない。",
+          choices: [
+            { label: "A：「お願い、まだ行かないで」", next: "end_a" },
+            { label: "B：「……今までありがとう。ずっと……愛してる……」", next: "end_b" }
+          ]
+        }
+      ],
+
+      end_a: [
+        { sceneTag: "Ending A", bg: "bg_night", lightsOff: true, char: "char_sad", speaker: "", text: "こらえていた涙が、ぽろりと頬を伝い落ちた。\n離れたくなくて、彼の冷たい手を強く握り返す。" },
+        { sceneTag: "Ending A", lightsOff: true, char: "char_sad", speaker: "雪斗", text: "「……ごめん。困らせるつもりじゃなかったんだ。\n泣くなよ。君の涙、俺が拭ってあげられなくなる前に……」" },
+        { sceneTag: "Ending A", lightsOff: true, char: "char_closed", speaker: "", text: "雪斗はゆっくりと手を伸ばし、私の頬にそっと触れた。\n驚くほど冷たいのに、どうしようもないほど温かい手だった。" },
+        { sceneTag: "Ending A", lightsOff: true, char: "char_closed", speaker: "雪斗", text: "「……ありがとう。君と出会えて、俺の人生は本当に幸せだった。\nもう、姿は見えなくなっても……君が名前を呼んでくれたら、いつでも一番近くにいるよ。」" },
+        { sceneTag: "Ending A", lightsOff: true, char: "char_closed", speaker: "", text: "穏やかに微笑んだまま、雪斗は眠るように静かに目を閉じた。\n窓の外の雪だけが、いつまでも変わらずに降り続けていた。", fade: "soft-gold" },
+        {
+          ending: {
+            title: "END A：消えない約束",
+            subtitle: "彼の姿が見えなくなっても、あの夜に灯った光は消えない。名前を呼ぶたび、ずっと一番近くで微笑んでくれる。"
+          }
+        }
+      ],
+
+      end_b: [
+        { sceneTag: "Ending B", bg: "bg_night", lightsOff: true, char: "char_surprise", speaker: "", text: "絞り出すような私の言葉を聞いた瞬間、雪斗がハッと目を見開いた。" },
+        { sceneTag: "Ending B", lightsOff: true, char: "char_surprise", speaker: "", text: "一瞬、時間が止まったかのような静寂。\nやがて彼の瞳がわずかに揺れ、今にもこぼれそうなほど優しい色に変わった。" },
+        { sceneTag: "Ending B", lightsOff: true, char: "char_surprise", speaker: "雪斗", text: "「……っ、ずるいな、君は。\nそんなこと言われたら……置いて、行けるわけないだろ……」" },
+        { sceneTag: "Ending B", lightsOff: true, char: "char_sad", speaker: "", text: "ぎゅっと握り返される指先。\nさっきまで雪みたいに冷たかったその手が、ほんの少しだけ、確かに温かさを取り戻した気がした。" },
+        { sceneTag: "Ending B", lightsOff: true, char: "char_closed", speaker: "雪斗", text: "「……もう少しだけ、ここにいてもいいかな。……いや、絶対に、君のそばに戻るよ」" },
+        { sceneTag: "Ending B", lightsOff: false, char: "none", speaker: "", text: "やがて夜はゆっくりと溶け、窓の向こうに澄んだ朝の光が差し込む——。", fade: "whiteout", nextBg: "bg_morning", musicMode: "morning" },
+        { sceneTag: "Ending B", bg: "bg_morning", lightsOff: false, char: "none", speaker: "", text: "翌朝。\n雪は止み、白い光に包まれた病室で、医師が信じられないというように微笑んだ。" },
+        { sceneTag: "Ending B", bg: "bg_morning", lightsOff: false, char: "char_normal", speaker: "", text: "奇跡的に危機を脱した雪斗が、ゆっくりとまぶたを開ける。" },
+        { sceneTag: "Ending B", bg: "bg_morning", lightsOff: false, char: "char_normal", speaker: "雪斗", text: "「……ただいま。約束するよ、これからはずっと、君の隣にいる」" },
+        {
+          ending: {
+            title: "END B：クリスマスの奇跡",
+            subtitle: "雪が止み、新しい朝が訪れる。二人の強い想いが灯した光は、これからも何度だって季節を越えていく。"
+          }
+        }
+      ]
+    };
+
+    const stage = document.getElementById("stage");
+    const bgNightImg = document.getElementById("bgNightImg");
+    const bgMorningImg = document.getElementById("bgMorningImg");
+    const fallbackScene = document.getElementById("fallbackScene");
+    const fallbackSvgNight = document.getElementById("fallbackSvgNight");
+    const fallbackSvgMorning = document.getElementById("fallbackSvgMorning");
+    const windowSnowClip = document.getElementById("windowSnowClip");
+
+    const charLayer = document.getElementById("charLayer");
+    const charImg = document.getElementById("charImg");
+    const charSilhouette = document.getElementById("charSilhouette");
+    const fadeOverlay = document.getElementById("fadeOverlay");
+
+    const titleScreen = document.getElementById("titleScreen");
+    const gameHud = document.getElementById("gameHud");
+    const textWindow = document.getElementById("textWindow");
+    const sceneTag = document.getElementById("sceneTag");
+    const speakerBadge = document.getElementById("speakerBadge");
+    const dialogueText = document.getElementById("dialogueText");
+    const nextIndicator = document.getElementById("nextIndicator");
+    const choiceContainer = document.getElementById("choiceContainer");
+    const endingScreen = document.getElementById("endingScreen");
+    const endingTitle = document.getElementById("endingTitle");
+    const endingSubtitle = document.getElementById("endingSubtitle");
+
+    const startBtn = document.getElementById("startBtn");
+    const backToTitleBtn = document.getElementById("backToTitleBtn");
+    const replayBtn = document.getElementById("replayBtn");
+    const endingTitleBtn = document.getElementById("endingTitleBtn");
+    const titleBgmBtn = document.getElementById("titleBgmBtn");
+    const hudBgmBtn = document.getElementById("hudBgmBtn");
+
+    let audioCtx = null;
+    let bgmEnabled = true;
+    let bgmTimer = null;
+    let bgmStep = 0;
+    let currentMusicMode = "night";
+
+    const NOTES = {
+      C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, B4: 493.88,
+      C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00
+    };
+    const MELODY_NIGHT = [
+      "E5", "D5", "C5", "G4", "A4", "C5", "D5", "B4",
+      "E5", "G5", "F5", "E5", "D5", "C5", "D5", "E5"
+    ];
+    const MELODY_MORNING = [
+      "C5", "E5", "G5", "E5", "F5", "A5", "G5", "E5",
+      "D5", "F5", "A5", "G5", "E5", "D5", "C5", "G5"
+    ];
+
+    function ensureAudio() {
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) audioCtx = new AudioContextClass();
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+      } catch (err) {}
+    }
+
+    function playMusicBoxNote(freq, vol = 0.042, duration = 2.0) {
+      if (!audioCtx || !bgmEnabled || !freq) return;
+      try {
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(vol, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.05);
+      } catch (err) {}
+    }
+
+    function playTapSE() {
+      if (!bgmEnabled) return;
+      ensureAudio();
+      playMusicBoxNote(1046.5, 0.022, 0.42);
+    }
+
+    function startBgm() {
+      if (bgmTimer) return;
+      ensureAudio();
+      bgmTimer = setInterval(() => {
+        if (!bgmEnabled || !audioCtx || audioCtx.state !== "running") return;
+        const seq = currentMusicMode === "morning" ? MELODY_MORNING : MELODY_NIGHT;
+        playMusicBoxNote(NOTES[seq[bgmStep % seq.length]], 0.04, 2.2);
+        if (bgmStep % 4 === 0) {
+          playMusicBoxNote(currentMusicMode === "morning" ? NOTES.C4 : NOTES.A4 / 2, 0.022, 3.0);
+        }
+        bgmStep++;
+      }, 680);
+    }
+
+    function toggleBgm() {
+      bgmEnabled = !bgmEnabled;
+      const label = `BGM: ${bgmEnabled ? "ON" : "OFF"}`;
+      titleBgmBtn.textContent = label;
+      hudBgmBtn.textContent = label;
+      if (bgmEnabled) {
+        ensureAudio();
+        startBgm();
+      }
+    }
+
+    const canvas = document.getElementById("snowCanvas");
+    const ctx = canvas.getContext("2d");
+    let flakes = [];
+
+    function resizeSnowCanvas() {
+      const rect = windowSnowClip.getBoundingClientRect();
+      canvas.width = Math.max(1, Math.floor(rect.width));
+      canvas.height = Math.max(1, Math.floor(rect.height));
+      createFlakes();
+    }
+
+    function createFlakes() {
+      const count = Math.min(75, Math.max(30, Math.floor((canvas.width * canvas.height) / 3600)));
+      flakes = [];
+      for (let i = 0; i < count; i++) {
+        const isLarge = i % 5 === 0;
+        flakes.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          r: isLarge ? Math.random() * 2.8 + 1.8 : Math.random() * 1.4 + 0.7,
+          vy: isLarge ? Math.random() * 0.65 + 0.35 : Math.random() * 0.4 + 0.18,
+          vx: Math.random() * 0.28 - 0.14,
+          alpha: isLarge ? Math.random() * 0.4 + 0.35 : Math.random() * 0.55 + 0.25
+        });
+      }
+    }
+
+    function animateSnow() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const isMorning = stage.classList.contains("morning");
+      for (const f of flakes) {
+        f.y += f.vy;
+        f.x += f.vx + Math.sin(f.y * 0.015) * 0.12;
+        if (f.y > canvas.height + 6) {
+          f.y = -6;
+          f.x = Math.random() * canvas.width;
+        }
+        if (f.x > canvas.width + 6) f.x = -6;
+        if (f.x < -6) f.x = canvas.width + 6;
+
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = isMorning
+          ? `rgba(255, 255, 255, ${f.alpha * 0.55})`
+          : `rgba(244, 248, 255, ${f.alpha})`;
+        ctx.fill();
+      }
+      requestAnimationFrame(animateSnow);
+    }
+
+    window.addEventListener("resize", resizeSnowCanvas);
+    window.addEventListener("load", () => {
+      resizeSnowCanvas();
+      animateSnow();
+    });
+    resizeSnowCanvas();
+
+    let currentBgKey = "bg_night";
+    let currentCharKey = "none";
+
+    function bindImageFallback(imgEl, fallbackEl) {
+      imgEl.onload = () => {
+        imgEl.classList.add("active");
+        fallbackScene.style.opacity = "0";
+      };
+      imgEl.onerror = () => {
+        imgEl.classList.remove("active");
+        if (fallbackEl) fallbackScene.style.opacity = "1";
+      };
+    }
+    bindImageFallback(bgNightImg, fallbackSvgNight);
+    bindImageFallback(bgMorningImg, fallbackSvgMorning);
+
+    charImg.onload = () => {
+      charImg.classList.add("visible");
+      charSilhouette.style.display = "none";
+    };
+    charImg.onerror = () => {
+      charImg.classList.remove("visible");
+      charSilhouette.style.display = "flex";
+    };
+
+    function applyBackground(key) {
+      currentBgKey = key;
+      const isMorning = key === "bg_morning";
+      stage.classList.toggle("morning", isMorning);
+      fallbackSvgNight.classList.toggle("hidden", isMorning);
+      fallbackSvgMorning.classList.toggle("hidden", !isMorning);
+
+      const url = IMG_MAP[key];
+      bgNightImg.classList.remove("active");
+      bgMorningImg.classList.remove("active");
+
+      if (url) {
+        const target = isMorning ? bgMorningImg : bgNightImg;
+        if (target.getAttribute("src") !== url) {
+          target.src = url;
+        }
+        if (target.complete && target.naturalWidth > 0) {
+          target.classList.add("active");
+          fallbackScene.style.opacity = "0";
+        }
+      } else {
+        fallbackScene.style.opacity = "1";
+      }
+      setTimeout(resizeSnowCanvas, 60);
+    }
+
+    function applyCharacter(key) {
+      currentCharKey = key;
+      if (!key || key === "none") {
+        charLayer.classList.add("hidden");
+        return;
+      }
+      charLayer.classList.remove("hidden");
+      const url = IMG_MAP[key];
+      if (url) {
+        if (charImg.getAttribute("src") !== url) {
+          charImg.src = url;
+        }
+        if (charImg.complete && charImg.naturalWidth > 0) {
+          charImg.classList.add("visible");
+          charSilhouette.style.display = "none";
+        }
+      } else {
+        charImg.classList.remove("visible");
+        charSilhouette.style.display = "flex";
+      }
+    }
+
+    let currentScene = "start";
+    let stepIndex = 0;
+    let isTyping = false;
+    let typingTimer = null;
+    let fullText = "";
+    let waitingChoice = false;
+    let isTransitioning = false;
+
+    function startGame() {
+      playTapSE();
+      ensureAudio();
+      startBgm();
+      currentMusicMode = "night";
+
+      titleScreen.classList.add("hidden");
+      endingScreen.classList.add("hidden");
+      gameHud.classList.remove("hidden");
+      textWindow.classList.remove("hidden");
+      fadeOverlay.classList.remove("active", "soft-gold");
+
+      currentScene = "start";
+      stepIndex = 0;
+      waitingChoice = false;
+      isTransitioning = false;
+      stage.classList.remove("lights-off");
+      applyBackground("bg_night");
+      showStep();
+    }
+
+    function returnToTitle() {
+      playTapSE();
+      clearInterval(typingTimer);
+      isTyping = false;
+      currentMusicMode = "night";
+      stage.classList.remove("lights-off");
+      titleScreen.classList.remove("hidden");
+      gameHud.classList.add("hidden");
+      textWindow.classList.add("hidden");
+      choiceContainer.classList.add("hidden");
+      endingScreen.classList.add("hidden");
+      charLayer.classList.add("hidden");
+      fadeOverlay.classList.remove("active", "soft-gold");
+      applyBackground("bg_night");
+    }
+
+    function showStep() {
+      const list = SCRIPT[currentScene];
+      if (!list || stepIndex >= list.length) return;
+      const item = list[stepIndex];
+
+      if (item.jump) {
+        currentScene = item.jump;
+        stepIndex = 0;
+        showStep();
+        return;
+      }
+
+      if (item.ending) {
+        endingTitle.textContent = item.ending.title;
+        endingSubtitle.textContent = item.ending.subtitle;
+        endingScreen.classList.remove("hidden");
+        return;
+      }
+
+      if (item.lightsOff !== undefined) {
+        stage.classList.toggle("lights-off", item.lightsOff);
+      }
+      if (item.musicMode) currentMusicMode = item.musicMode;
+      if (item.bg) applyBackground(item.bg);
+      if (item.char !== undefined) applyCharacter(item.char);
+      sceneTag.textContent = item.sceneTag || "";
+
+      if (item.speaker) {
+        speakerBadge.textContent = item.speaker;
+        speakerBadge.classList.remove("hidden");
+      } else {
+        speakerBadge.classList.add("hidden");
+      }
+
+      choiceContainer.classList.add("hidden");
+      choiceContainer.innerHTML = "";
+      waitingChoice = false;
+      nextIndicator.classList.add("hidden");
+
+      fullText = item.text || "";
+      dialogueText.textContent = "";
+      clearInterval(typingTimer);
+      isTyping = true;
+      let idx = 0;
+      typingTimer = setInterval(() => {
+        idx++;
+        dialogueText.textContent = fullText.slice(0, idx);
+        if (idx >= fullText.length) {
+          clearInterval(typingTimer);
+          isTyping = false;
+          onTextComplete(item);
+        }
+      }, 34);
+    }
+
+    function onTextComplete(item) {
+      if (item.choices && item.choices.length > 0) {
+        waitingChoice = true;
+        choiceContainer.classList.remove("hidden");
+        item.choices.forEach((c) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "choice-btn";
+          btn.textContent = c.label;
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            playTapSE();
+            choiceContainer.classList.add("hidden");
+            waitingChoice = false;
+            currentScene = c.next;
+            stepIndex = 0;
+            showStep();
+          });
+          choiceContainer.appendChild(btn);
+        });
+      } else {
+        nextIndicator.classList.remove("hidden");
+      }
+    }
+
+    function advanceDialogue() {
+      if (waitingChoice || isTransitioning || !endingScreen.classList.contains("hidden")) return;
+      if (!titleScreen.classList.contains("hidden")) return;
+
+      const list = SCRIPT[currentScene];
+      const item = list?.[stepIndex];
+      if (!item) return;
+
+      playTapSE();
+
+      if (isTyping) {
+        clearInterval(typingTimer);
+        isTyping = false;
+        dialogueText.textContent = fullText;
+        onTextComplete(item);
+        return;
+      }
+
+      if (item.fade === "whiteout") {
+        isTransitioning = true;
+        fadeOverlay.classList.remove("soft-gold");
+        fadeOverlay.classList.add("active");
+        setTimeout(() => {
+          if (item.nextBg) applyBackground(item.nextBg);
+          stepIndex++;
+          setTimeout(() => {
+            fadeOverlay.classList.remove("active");
+            isTransitioning = false;
+            showStep();
+          }, 700);
+        }, 1200);
+        return;
+      }
+
+      if (item.fade === "soft-gold") {
+        isTransitioning = true;
+        fadeOverlay.classList.add("soft-gold", "active");
+        setTimeout(() => {
+          stepIndex++;
+          isTransitioning = false;
+          showStep();
+        }, 1400);
+        return;
+      }
+
+      stepIndex++;
+      showStep();
+    }
+
+    startBtn.addEventListener("click", startGame);
+    replayBtn.addEventListener("click", startGame);
+    backToTitleBtn.addEventListener("click", (e) => { e.stopPropagation(); returnToTitle(); });
+    endingTitleBtn.addEventListener("click", returnToTitle);
+    titleBgmBtn.addEventListener("click", toggleBgm);
+    hudBgmBtn.addEventListener("click", (e) => { e.stopPropagation(); toggleBgm(); });
+    textWindow.addEventListener("click", advanceDialogue);
+
+    applyBackground("bg_night");
+  </script>
+</body>
+</html>
