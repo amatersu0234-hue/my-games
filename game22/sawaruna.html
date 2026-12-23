@@ -66,12 +66,19 @@
       height: 100%;
       object-fit: cover;
       opacity: 0;
-      transition: opacity 0.85s ease;
+      transition: opacity 0.22s ease;
       filter: contrast(1.08) brightness(0.86);
       pointer-events: none;
+      will-change: opacity;
+      z-index: 1;
+    }
+    .bg-image.prev-layer {
+      opacity: 1;
+      z-index: 1;
     }
     .bg-image.active {
       opacity: 1;
+      z-index: 2;
     }
 
     .fallback-svg {
@@ -80,11 +87,57 @@
       width: 100%;
       height: 100%;
       opacity: 0;
-      transition: opacity 0.85s ease;
+      transition: opacity 0.25s ease;
       pointer-events: none;
+      z-index: 0;
     }
     .fallback-svg.active {
       opacity: 1;
+    }
+
+    /* 赤文字フラッシュ点滅オーバーレイ（アケテ／サワッテ） */
+    .word-flash-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 15;
+      pointer-events: none;
+      opacity: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-bottom: 18vh;
+    }
+    .word-flash-layer.active {
+      opacity: 1;
+    }
+    .word-flash-text {
+      font-family: 'Zen Kurenaido', 'Shippori Mincho', serif;
+      font-weight: 800;
+      letter-spacing: 0.28em;
+      color: #ff2a3c;
+      text-shadow:
+        0 0 12px rgba(255, 42, 60, 0.95),
+        0 0 34px rgba(190, 10, 22, 0.9),
+        0 4px 18px rgba(0, 0, 0, 0.98);
+      transform: translate3d(0, 0, 0) scale(1);
+      opacity: 0;
+    }
+    .word-flash-layer.mode-akete .word-flash-text {
+      font-size: clamp(2.6rem, 11vw, 5.2rem);
+      transform: translate3d(0, -14vh, 0) rotate(-3deg);
+    }
+    .word-flash-layer.mode-sawatte .word-flash-text {
+      font-size: clamp(2.4rem, 10.5vw, 4.8rem);
+      transform: translate3d(6vw, -6vh, 0) rotate(4deg);
+    }
+    .word-flash-layer.pulse-on .word-flash-text {
+      animation: wordFlashPulse 0.24s steps(2, end) forwards;
+    }
+    @keyframes wordFlashPulse {
+      0% { opacity: 0; transform: scale(1.16) skewX(-8deg); filter: blur(2px); }
+      25% { opacity: 0.98; transform: scale(0.98) skewX(5deg); filter: blur(0px); }
+      65% { opacity: 0.72; transform: scale(1.04) skewX(-3deg); filter: blur(0.6px); }
+      100% { opacity: 0; transform: scale(0.94) skewX(0deg); filter: blur(2px); }
     }
 
     #grainCanvas {
@@ -406,10 +459,10 @@
 <body>
   <div id="stage" class="game-stage">
     <div class="bg-layer">
-      <img id="bgLivingImg" class="bg-image" alt="バイト先アパートのリビング" />
-      <img id="bgGenkanImg" class="bg-image" alt="暗い玄関" />
-      <img id="bgHallwayImg" class="bg-image" alt="暗い廊下" />
-      <img id="bgStockingImg" class="bg-image" alt="赤い靴下" />
+      <img id="bgLivingImg" class="bg-image active" alt="バイト先アパートのリビング" decoding="async" />
+      <img id="bgGenkanImg" class="bg-image" alt="暗い玄関" decoding="async" />
+      <img id="bgHallwayImg" class="bg-image" alt="暗い廊下" decoding="async" />
+      <img id="bgStockingImg" class="bg-image" alt="赤い靴下" decoding="async" />
 
       <svg id="svgLiving" class="fallback-svg active" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
         <rect width="1280" height="720" fill="#0d0d10" />
@@ -494,9 +547,11 @@
     <div class="scanlines"></div>
     <div class="red-pulse-layer"></div>
     <div class="flash-layer"></div>
+    <div id="wordFlashLayer" class="word-flash-layer">
+      <div id="wordFlashText" class="word-flash-text"></div>
+    </div>
     <div id="blackoutLayer" class="blackout-layer"></div>
 
-    <!-- タイトル画面（画像設定ボタンなし・メニューへ戻る） -->
     <section id="titleScreen" class="absolute inset-0 flex flex-col items-center justify-between px-6 py-9 text-center" style="z-index: 30;">
       <div class="w-full flex items-center justify-between max-w-5xl gap-2">
         <a href="./index.html" class="horror-btn px-4 py-2 rounded-md text-xs sm:text-sm tracking-widest no-underline whitespace-nowrap">
@@ -530,7 +585,6 @@
       </footer>
     </section>
 
-    <!-- ゲーム上部HUD（画像設定ボタンなし） -->
     <header id="gameHud" class="hidden absolute top-0 left-0 right-0 flex items-center justify-between px-4 py-3 max-w-5xl mx-auto gap-2" style="z-index: 29;">
       <div class="flex items-center gap-2">
         <button id="backToTitleBtn" type="button" class="horror-btn px-3 py-1.5 rounded-md text-xs tracking-widest whitespace-nowrap">
@@ -606,8 +660,8 @@
 
         { sceneTag: "Scene 3", clock: "23:24", bg: "bg_genkan", sfx: "footsteps_stairs", fx: "shake", text: "——コツ、コツ、コツ。\n外のアパートの階段を、誰かがゆっくり上がってくる音がした。" },
         { sceneTag: "Scene 3", clock: "23:24", bg: "bg_genkan", sfx: "doorBang", fx: "door-impact,red-pulse", text: "足音が、ちょうどこの部屋の扉の前で止まった。\n直後、鉄扉が重く鈍い音を立てて叩かれる。" },
-        { sceneTag: "Scene 3", clock: "23:24", bg: "bg_genkan", sfx: "doorknob", text: "ガチャ……ガチャ……。\nドアノブが、外側からゆっくりと捻られていた。" },
-        { sceneTag: "Scene 3", clock: "23:24", bg: "bg_genkan", speaker: "外の声", sfx: "tinnitus", text: "「……ねえ、いるんでしょ……？\n寒いから、開けてよ……」" },
+        { sceneTag: "Scene 3", clock: "23:24", bg: "bg_genkan", sfx: "doorknob", wordFlash: "akete", text: "ガチャ……ガチャ……。\nドアノブが、外側からゆっくりと捻られていた。" },
+        { sceneTag: "Scene 3", clock: "23:24", bg: "bg_genkan", speaker: "外の声", sfx: "tinnitus", wordFlash: "akete", text: "「……ねえ、いるんでしょ……？\n寒いから、開けてよ……」" },
         {
           sceneTag: "Scene 3",
           clock: "23:24",
@@ -675,8 +729,8 @@
 
       scene6: [
         { sceneTag: "Scene 6", clock: "23:55", bg: "bg_stocking", fx: "red-pulse", text: "息を潜めて押し入れから顔を出した時、時計はもうすぐ0時を指そうとしていた。\nなのに——ふと視界の先には、壁の赤い靴下があった。" },
-        { sceneTag: "Scene 6", clock: "23:55", bg: "bg_stocking", sfx: "rustle", fx: "shake", text: "靴下の中身が、どっしりと重く膨らんでいる。\n底からポタ、ポタ……と黒い染みが畳に落ちていた。" },
-        { sceneTag: "Scene 6", clock: "23:55", bg: "bg_stocking", speaker: "？？？", sfx: "tinnitus", fx: "zoom-dark", text: "「……ねえ。触って……。\nクリスマス、だから……早く、開けてよ……」" },
+        { sceneTag: "Scene 6", clock: "23:55", bg: "bg_stocking", sfx: "rustle", fx: "shake", wordFlash: "sawatte", text: "靴下の中身が、どっしりと重く膨らんでいる。\n底からポタ、ポタ……と黒い染みが畳に落ちていた。" },
+        { sceneTag: "Scene 6", clock: "23:55", bg: "bg_stocking", speaker: "？？？", sfx: "tinnitus", fx: "zoom-dark", wordFlash: "sawatte", text: "「……ねえ。触って……。\nクリスマス、だから……早く、開けてよ……」" },
         {
           sceneTag: "Scene 6",
           clock: "23:55",
@@ -743,6 +797,8 @@
       bg_stocking: document.getElementById("svgStocking")
     };
 
+    const wordFlashLayer = document.getElementById("wordFlashLayer");
+    const wordFlashText = document.getElementById("wordFlashText");
     const blackoutLayer = document.getElementById("blackoutLayer");
     const titleScreen = document.getElementById("titleScreen");
     const gameHud = document.getElementById("gameHud");
@@ -791,6 +847,149 @@
     resizeGrain();
     requestAnimationFrame(renderGrain);
 
+    /* =========================================================
+       画像先読み（プリロード＋デコード）＆重ね替え管理
+       ========================================================= */
+    const loadedMap = {
+      bg_living: false,
+      bg_genkan: false,
+      bg_hallway: false,
+      bg_stocking: false
+    };
+
+    function preloadAllImages() {
+      Object.keys(IMG_MAP).forEach((key) => {
+        const url = IMG_MAP[key];
+        const imgEl = bgImages[key];
+        if (!url || !imgEl) return;
+
+        imgEl.src = url;
+        if (imgEl.complete && imgEl.naturalWidth > 0) {
+          loadedMap[key] = true;
+        }
+
+        const pre = new Image();
+        pre.decoding = "async";
+        pre.src = url;
+        pre.onload = () => {
+          loadedMap[key] = true;
+          if (typeof pre.decode === "function") {
+            pre.decode().catch(() => {});
+          }
+          if (currentBgKey === key) {
+            imgEl.classList.add("active");
+            fallbackSvgs[key].classList.remove("active");
+          }
+        };
+        pre.onerror = () => {
+          loadedMap[key] = false;
+        };
+      });
+    }
+
+    let currentBgKey = "bg_living";
+
+    Object.keys(bgImages).forEach((key) => {
+      const imgEl = bgImages[key];
+      const svgEl = fallbackSvgs[key];
+      imgEl.addEventListener("load", () => {
+        loadedMap[key] = imgEl.naturalWidth > 0;
+        if (currentBgKey === key && loadedMap[key]) {
+          imgEl.classList.add("active");
+          svgEl.classList.remove("active");
+        }
+      });
+      imgEl.addEventListener("error", () => {
+        loadedMap[key] = false;
+        imgEl.classList.remove("active");
+        if (currentBgKey === key) {
+          svgEl.classList.add("active");
+        }
+      });
+    });
+
+    function applyBackground(key) {
+      const prevKey = currentBgKey;
+      currentBgKey = key;
+
+      const nextImg = bgImages[key];
+      const nextSvg = fallbackSvgs[key];
+      const hasUrl = Boolean(IMG_MAP[key]);
+      const isReady = hasUrl && ((nextImg && nextImg.complete && nextImg.naturalWidth > 0) || loadedMap[key]);
+
+      if (hasUrl && nextImg && nextImg.getAttribute("src") !== IMG_MAP[key]) {
+        nextImg.src = IMG_MAP[key];
+      }
+
+      Object.keys(bgImages).forEach((k) => {
+        bgImages[k].classList.remove("prev-layer");
+      });
+
+      if (isReady) {
+        if (prevKey && prevKey !== key && loadedMap[prevKey]) {
+          bgImages[prevKey].classList.add("prev-layer");
+        }
+        nextImg.classList.add("active");
+        nextSvg.classList.remove("active");
+
+        setTimeout(() => {
+          Object.keys(bgImages).forEach((k) => {
+            if (k !== currentBgKey) {
+              bgImages[k].classList.remove("active", "prev-layer");
+            }
+            fallbackSvgs[k].classList.remove("active");
+          });
+        }, 240);
+      } else {
+        Object.keys(bgImages).forEach((k) => {
+          if (k !== key) bgImages[k].classList.remove("active", "prev-layer");
+          fallbackSvgs[k].classList.remove("active");
+        });
+        nextSvg.classList.add("active");
+      }
+    }
+
+    /* =========================================================
+       赤文字フラッシュ点滅演出（アケテ／サワッテ）
+       ========================================================= */
+    let wordFlashTimers = [];
+
+    function clearWordFlash() {
+      wordFlashTimers.forEach((id) => clearTimeout(id));
+      wordFlashTimers = [];
+      wordFlashLayer.classList.remove("active", "mode-akete", "mode-sawatte", "pulse-on");
+      wordFlashText.textContent = "";
+    }
+
+    function triggerWordFlash(mode) {
+      clearWordFlash();
+      if (!mode) return;
+
+      const label = mode === "sawatte" ? "サワッテ" : "アケテ";
+      const modeClass = mode === "sawatte" ? "mode-sawatte" : "mode-akete";
+      wordFlashText.textContent = label;
+      wordFlashLayer.classList.add("active", modeClass);
+
+      const pulses = [0, 340, 620, 1080, 1340];
+      pulses.forEach((delay) => {
+        const t1 = setTimeout(() => {
+          if (!wordFlashLayer.classList.contains("active")) return;
+          wordFlashLayer.classList.remove("pulse-on");
+          void wordFlashLayer.offsetWidth;
+          wordFlashLayer.classList.add("pulse-on");
+        }, delay);
+        wordFlashTimers.push(t1);
+      });
+
+      const tEnd = setTimeout(() => {
+        clearWordFlash();
+      }, 1720);
+      wordFlashTimers.push(tEnd);
+    }
+
+    /* =========================================================
+       Web Audio API リアル・ホラー音響エンジン
+       ========================================================= */
     let audioCtx = null;
     let ambientMasterGain = null;
     let sfxEnabled = true;
@@ -1109,49 +1308,6 @@
       }
     }
 
-    let currentBgKey = "bg_living";
-
-    Object.keys(bgImages).forEach((key) => {
-      const imgEl = bgImages[key];
-      const svgEl = fallbackSvgs[key];
-      imgEl.onload = () => {
-        if (currentBgKey === key) {
-          imgEl.classList.add("active");
-          svgEl.classList.remove("active");
-        }
-      };
-      imgEl.onerror = () => {
-        imgEl.classList.remove("active");
-        if (currentBgKey === key) {
-          svgEl.classList.add("active");
-        }
-      };
-    });
-
-    function applyBackground(key) {
-      currentBgKey = key;
-      Object.keys(bgImages).forEach((k) => {
-        bgImages[k].classList.remove("active");
-        fallbackSvgs[k].classList.remove("active");
-      });
-      const url = IMG_MAP[key];
-      const targetImg = bgImages[key];
-      const targetSvg = fallbackSvgs[key];
-
-      if (url) {
-        if (targetImg.getAttribute("src") !== url) {
-          targetImg.src = url;
-        }
-        if (targetImg.complete && targetImg.naturalWidth > 0) {
-          targetImg.classList.add("active");
-        } else {
-          targetSvg.classList.add("active");
-        }
-      } else {
-        targetSvg.classList.add("active");
-      }
-    }
-
     function triggerFx(fxString) {
       stage.classList.remove("shake", "shake-hard", "door-impact", "flash-red", "glitch", "zoom-dark", "red-pulse");
       if (!fxString) return;
@@ -1172,6 +1328,7 @@
     function startGame() {
       ensureAudio();
       startAmbient();
+      preloadAllImages();
       playSFX("click");
 
       titleScreen.classList.add("hidden");
@@ -1180,6 +1337,7 @@
       textWindow.classList.remove("hidden");
       memoOverlay.classList.add("hidden");
       blackoutLayer.classList.remove("active");
+      clearWordFlash();
       triggerFx("");
 
       currentScene = "start";
@@ -1195,6 +1353,7 @@
       playSFX("click");
       clearInterval(typingTimer);
       isTyping = false;
+      clearWordFlash();
       triggerFx("");
       blackoutLayer.classList.remove("active");
       memoOverlay.classList.add("hidden");
@@ -1219,6 +1378,7 @@
       }
 
       if (item.ending) {
+        clearWordFlash();
         endingTitle.textContent = item.ending.title;
         endingSubtitle.textContent = item.ending.subtitle;
         endingScreen.classList.remove("hidden");
@@ -1252,6 +1412,12 @@
       }
       if (item.fx !== undefined) triggerFx(item.fx);
       if (item.sfx) playSFX(item.sfx);
+
+      if (item.wordFlash) {
+        triggerWordFlash(item.wordFlash);
+      } else {
+        clearWordFlash();
+      }
 
       sceneTag.textContent = item.sceneTag || "";
       if (item.speaker) {
@@ -1336,6 +1502,7 @@
     hudSfxBtn.addEventListener("click", (e) => { e.stopPropagation(); toggleSfx(); });
     textWindow.addEventListener("click", advanceDialogue);
 
+    preloadAllImages();
     applyBackground("bg_living");
   </script>
 </body>
