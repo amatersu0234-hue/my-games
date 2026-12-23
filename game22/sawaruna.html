@@ -95,7 +95,9 @@
       opacity: 1;
     }
 
-    /* 赤文字フラッシュ点滅オーバーレイ（アケテ／サワッテ） */
+    /* =========================================================
+       赤文字フラッシュ点滅オーバーレイ（アケテ／サワッテ）強化版
+       ========================================================= */
     .word-flash-layer {
       position: absolute;
       inset: 0;
@@ -105,7 +107,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding-bottom: 18vh;
+      padding-bottom: 14vh;
     }
     .word-flash-layer.active {
       opacity: 1;
@@ -113,31 +115,31 @@
     .word-flash-text {
       font-family: 'Zen Kurenaido', 'Shippori Mincho', serif;
       font-weight: 800;
-      letter-spacing: 0.28em;
-      color: #ff2a3c;
+      letter-spacing: 0.26em;
+      color: #ff2236;
       text-shadow:
-        0 0 12px rgba(255, 42, 60, 0.95),
-        0 0 34px rgba(190, 10, 22, 0.9),
-        0 4px 18px rgba(0, 0, 0, 0.98);
+        -3px 0 2px rgba(0, 220, 255, 0.35),
+        3px 0 2px rgba(255, 0, 24, 0.9),
+        0 0 18px rgba(255, 42, 60, 0.98),
+        0 0 46px rgba(190, 10, 22, 0.95),
+        0 6px 24px rgba(0, 0, 0, 0.98);
       transform: translate3d(0, 0, 0) scale(1);
       opacity: 0;
     }
     .word-flash-layer.mode-akete .word-flash-text {
-      font-size: clamp(2.6rem, 11vw, 5.2rem);
-      transform: translate3d(0, -14vh, 0) rotate(-3deg);
+      font-size: clamp(3rem, 13vw, 6.2rem);
     }
     .word-flash-layer.mode-sawatte .word-flash-text {
-      font-size: clamp(2.4rem, 10.5vw, 4.8rem);
-      transform: translate3d(6vw, -6vh, 0) rotate(4deg);
+      font-size: clamp(2.8rem, 12vw, 5.8rem);
     }
     .word-flash-layer.pulse-on .word-flash-text {
-      animation: wordFlashPulse 0.24s steps(2, end) forwards;
+      animation: wordFlashPulse 0.28s steps(2, end) forwards;
     }
     @keyframes wordFlashPulse {
-      0% { opacity: 0; transform: scale(1.16) skewX(-8deg); filter: blur(2px); }
-      25% { opacity: 0.98; transform: scale(0.98) skewX(5deg); filter: blur(0px); }
-      65% { opacity: 0.72; transform: scale(1.04) skewX(-3deg); filter: blur(0.6px); }
-      100% { opacity: 0; transform: scale(0.94) skewX(0deg); filter: blur(2px); }
+      0% { opacity: 0; transform: scale(1.22) skewX(-10deg) rotate(-1deg); filter: blur(2px); }
+      22% { opacity: 1; transform: scale(0.98) skewX(6deg) rotate(1deg); filter: blur(0px); }
+      58% { opacity: 0.85; transform: scale(1.05) skewX(-4deg) rotate(-0.5deg); filter: blur(0.4px); }
+      100% { opacity: 0; transform: scale(0.94) skewX(0deg) rotate(0deg); filter: blur(2px); }
     }
 
     #grainCanvas {
@@ -167,12 +169,12 @@
       pointer-events: none;
       background: repeating-linear-gradient(
         to bottom,
-        rgba(255,255,255,0.018) 0px,
-        rgba(255,255,255,0.018) 1px,
+        rgba(255,255,255,0.02) 0px,
+        rgba(255,255,255,0.02) 1px,
         transparent 1px,
         transparent 3px
       );
-      opacity: 0.55;
+      opacity: 0.58;
     }
 
     .red-pulse-layer {
@@ -332,17 +334,21 @@
       text-underline-offset: 4px;
     }
 
+    /* =========================================================
+       上部HUD（ホラーゲーム風：時計＆赤Sceneタグ）
+       ========================================================= */
     .clock-badge {
       font-family: 'Courier New', monospace;
       letter-spacing: 0.16em;
       background: rgba(8, 8, 10, 0.88);
-      border: 1px solid rgba(217, 30, 42, 0.55);
-      color: #ff4757;
-      text-shadow: 0 0 10px rgba(255, 42, 60, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      color: #f4f4f6;
+      text-shadow: 0 0 8px rgba(255, 42, 60, 0.45);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7);
     }
     .clock-badge.glitch-clock {
       animation: clockGlitch 0.4s steps(2) 2;
-      color: #ffffff;
+      color: #ff4757;
       border-color: #ff2a3c;
     }
     @keyframes clockGlitch {
@@ -351,95 +357,112 @@
       100% { transform: skewX(0deg); }
     }
 
+    .scene-tag-hud {
+      background: rgba(135, 14, 24, 0.85);
+      border: 1px solid rgba(255, 71, 87, 0.65);
+      color: #f8f8fa;
+      letter-spacing: 0.14em;
+      box-shadow: 0 0 14px rgba(217, 30, 42, 0.38);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+
+    /* =========================================================
+       テキストウィンドウ（ホラーゲーム風：赤発光枠＋赤タブ名札）
+       ========================================================= */
     .text-window {
       position: absolute;
-      bottom: max(14px, env(safe-area-inset-bottom));
+      bottom: max(18px, env(safe-area-inset-bottom));
       left: 50%;
       transform: translateX(-50%);
       width: min(94vw, 820px);
-      min-height: 150px;
-      padding: 20px 22px 24px;
-      border-radius: 10px;
-      background: rgba(6, 6, 8, 0.88);
+      min-height: 146px;
+      padding: 26px 26px 24px;
+      border-radius: 3px;
+      background: linear-gradient(180deg, rgba(10, 6, 8, 0.9) 0%, rgba(5, 4, 6, 0.94) 100%);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
-      border: 1px solid rgba(217, 30, 42, 0.45);
-      box-shadow: 0 14px 44px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      border: 1.5px solid rgba(205, 28, 42, 0.82);
+      box-shadow:
+        0 14px 44px rgba(0, 0, 0, 0.88),
+        0 0 22px rgba(190, 20, 32, 0.35),
+        inset 0 0 22px rgba(140, 12, 22, 0.25);
       z-index: 28;
       cursor: pointer;
       transition: border-color 0.5s ease, box-shadow 0.5s ease;
     }
     .text-window.crimson-bleed {
-      border-color: rgba(255, 42, 60, 0.88);
-      box-shadow: 0 0 28px rgba(185, 18, 30, 0.5), inset 0 0 26px rgba(165, 14, 24, 0.34);
+      border-color: #ff2a3c;
+      box-shadow:
+        0 0 32px rgba(217, 30, 42, 0.65),
+        inset 0 0 32px rgba(180, 14, 24, 0.42);
     }
 
+    /* 左上に重なる赤いタブ型ネームプレート */
     .speaker-badge {
-      display: inline-block;
-      margin-bottom: 8px;
-      padding: 2px 12px;
-      border-radius: 4px;
-      font-size: 0.85rem;
-      letter-spacing: 0.16em;
-      color: #ffffff;
-      background: rgba(190, 22, 34, 0.92);
-      font-weight: 600;
-    }
-
-    .scene-tag {
       position: absolute;
-      top: 14px;
-      right: 18px;
-      font-size: 0.72rem;
-      letter-spacing: 0.16em;
-      color: rgba(255, 90, 100, 0.84);
+      top: -31px;
+      left: -1.5px;
+      padding: 4px 22px;
+      font-size: 0.92rem;
+      letter-spacing: 0.2em;
+      font-weight: 700;
+      color: #ffffff;
+      background: linear-gradient(180deg, #b81624 0%, #7d0c16 100%);
+      border: 1.5px solid rgba(220, 38, 52, 0.9);
+      border-bottom: none;
+      border-radius: 3px 3px 0 0;
+      box-shadow: 0 -2px 12px rgba(217, 30, 42, 0.35);
+      z-index: 3;
     }
 
     .dialogue-text {
-      font-size: clamp(0.95rem, 2.5vw, 1.08rem);
+      font-size: clamp(0.96rem, 2.5vw, 1.12rem);
       line-height: 1.9;
       letter-spacing: 0.05em;
-      min-height: 3.8em;
+      min-height: 3.6em;
       white-space: pre-wrap;
-      color: #f0f0f3;
+      color: #f4f4f6;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
     }
 
     .next-indicator {
       position: absolute;
-      right: 18px;
+      right: 20px;
       bottom: 12px;
-      font-size: 0.85rem;
-      color: var(--crimson-bright);
-      animation: blinkRed 1.2s ease-in-out infinite;
+      font-size: 0.9rem;
+      color: #ff2a3c;
+      text-shadow: 0 0 10px rgba(255, 42, 60, 0.85);
+      animation: blinkRed 1.1s ease-in-out infinite;
     }
     @keyframes blinkRed {
-      0%, 100% { opacity: 0.25; }
-      50% { opacity: 1; }
+      0%, 100% { opacity: 0.25; transform: translateY(0); }
+      50% { opacity: 1; transform: translateY(3px); }
     }
 
     .choice-btn {
       width: min(90vw, 560px);
       padding: 15px 22px;
-      border-radius: 8px;
-      background: rgba(10, 10, 12, 0.94);
-      border: 1px solid rgba(217, 30, 42, 0.78);
+      border-radius: 4px;
+      background: rgba(10, 8, 10, 0.94);
+      border: 1.5px solid rgba(217, 30, 42, 0.8);
       color: #f5f5f7;
       font-size: clamp(0.94rem, 2.5vw, 1.05rem);
       letter-spacing: 0.06em;
       transition: all 0.22s ease;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.78);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.82), 0 0 16px rgba(190, 20, 32, 0.2);
       cursor: pointer;
     }
     .choice-btn:hover, .choice-btn:active {
-      background: rgba(185, 22, 34, 0.38);
+      background: rgba(185, 22, 34, 0.42);
       border-color: #ff4757;
       transform: translateY(-2px);
-      box-shadow: 0 0 22px rgba(255, 42, 60, 0.38);
+      box-shadow: 0 0 24px rgba(255, 42, 60, 0.45);
     }
 
     .horror-btn {
-      background: rgba(12, 12, 16, 0.84);
-      border: 1px solid rgba(217, 30, 42, 0.55);
+      background: rgba(12, 12, 16, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.26);
       color: #ededf0;
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
@@ -447,7 +470,7 @@
       cursor: pointer;
     }
     .horror-btn:hover, .horror-btn:active {
-      background: rgba(217, 30, 42, 0.28);
+      background: rgba(217, 30, 42, 0.3);
       border-color: #ff4757;
     }
 
@@ -585,18 +608,24 @@
       </footer>
     </section>
 
-    <header id="gameHud" class="hidden absolute top-0 left-0 right-0 flex items-center justify-between px-4 py-3 max-w-5xl mx-auto gap-2" style="z-index: 29;">
-      <div class="flex items-center gap-2">
-        <button id="backToTitleBtn" type="button" class="horror-btn px-3 py-1.5 rounded-md text-xs tracking-widest whitespace-nowrap">
+    <!-- 上部HUD：左上「← タイトル＋時計」、右上「音: ON＋赤Sceneタグ」 -->
+    <header id="gameHud" class="hidden absolute top-0 left-0 right-0 flex items-center justify-between px-4 py-3.5 max-w-6xl mx-auto gap-2" style="z-index: 29;">
+      <div class="flex items-center gap-2.5">
+        <button id="backToTitleBtn" type="button" class="horror-btn px-3 py-1.5 rounded text-xs tracking-widest whitespace-nowrap">
           ← タイトル
         </button>
-        <span id="clockBadge" class="clock-badge px-3 py-1.5 rounded-md text-xs sm:text-sm font-bold">
+        <span id="clockBadge" class="clock-badge px-3 py-1 rounded text-sm sm:text-base font-bold">
           23:00
         </span>
       </div>
-      <button id="hudSfxBtn" type="button" class="horror-btn px-3.5 py-1.5 rounded-md text-xs tracking-widest whitespace-nowrap">
-        音: ON
-      </button>
+      <div class="flex flex-col items-end gap-1.5">
+        <button id="hudSfxBtn" type="button" class="horror-btn px-3.5 py-1.5 rounded text-xs tracking-widest whitespace-nowrap">
+          音: ON
+        </button>
+        <div id="sceneTag" class="scene-tag-hud px-3 py-0.5 rounded text-[11px] sm:text-xs font-semibold">
+          Scene 1
+        </div>
+      </div>
     </header>
 
     <div id="memoOverlay" class="memo-overlay hidden">
@@ -614,8 +643,8 @@
 
     <div id="choiceContainer" class="hidden absolute inset-0 flex flex-col items-center justify-center gap-4 px-4 pb-32" style="z-index: 29;"></div>
 
+    <!-- 赤発光枠テキストウィンドウ＋左上タブ型ネームプレート -->
     <div id="textWindow" class="text-window hidden">
-      <div id="sceneTag" class="scene-tag"></div>
       <div id="speakerBadge" class="speaker-badge hidden"></div>
       <div id="dialogueText" class="dialogue-text"></div>
       <div id="nextIndicator" class="next-indicator hidden">▼</div>
@@ -847,9 +876,6 @@
     resizeGrain();
     requestAnimationFrame(renderGrain);
 
-    /* =========================================================
-       画像先読み（プリロード＋デコード）＆重ね替え管理
-       ========================================================= */
     const loadedMap = {
       bg_living: false,
       bg_genkan: false,
@@ -949,9 +975,6 @@
       }
     }
 
-    /* =========================================================
-       赤文字フラッシュ点滅演出（アケテ／サワッテ）
-       ========================================================= */
     let wordFlashTimers = [];
 
     function clearWordFlash() {
@@ -987,9 +1010,6 @@
       wordFlashTimers.push(tEnd);
     }
 
-    /* =========================================================
-       Web Audio API リアル・ホラー音響エンジン
-       ========================================================= */
     let audioCtx = null;
     let ambientMasterGain = null;
     let sfxEnabled = true;
