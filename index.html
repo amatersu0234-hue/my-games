@@ -140,6 +140,22 @@
         inset 0 0 24px rgba(253, 224, 71, 0.14);
     }
 
+    .game-card-tsubo23 {
+      background: rgba(20, 10, 32, 0.94);
+      border: 1.5px solid rgba(251, 191, 36, 0.92);
+      box-shadow:
+        0 14px 44px rgba(0, 0, 0, 0.9),
+        0 0 36px rgba(168, 85, 247, 0.45),
+        inset 0 0 28px rgba(244, 63, 94, 0.25);
+    }
+    .game-card-tsubo23:hover {
+      border-color: rgba(253, 224, 71, 1);
+      box-shadow:
+        0 18px 52px rgba(0, 0, 0, 0.95),
+        0 0 46px rgba(251, 191, 36, 0.65),
+        inset 0 0 32px rgba(168, 85, 247, 0.35);
+    }
+
     .game-card-ward21 {
       background: rgba(18, 6, 12, 0.96);
       border: 1.5px solid rgba(244, 63, 94, 0.95);
@@ -427,6 +443,7 @@
       transition: transform 0.35s ease, filter 0.35s ease;
     }
 
+    .game-card-tsubo23:hover .thumb-wrap img,
     .game-card-ward21:hover .thumb-wrap img,
     .game-card-rain19:hover .thumb-wrap img,
     .game-card-tv18:hover .thumb-wrap .tv18-banner,
@@ -468,6 +485,16 @@
     }
     .play-btn:active {
       transform: scale(0.97);
+    }
+
+    .tsubo23-btn {
+      background: linear-gradient(135deg, #d97706 0%, #c026d3 52%, #e11d48 100%);
+      border: 1px solid rgba(254, 240, 138, 0.85);
+      box-shadow: 0 4px 22px rgba(192, 38, 211, 0.55);
+    }
+    .tsubo23-btn:hover {
+      filter: brightness(1.14);
+      box-shadow: 0 6px 28px rgba(251, 191, 36, 0.78);
     }
 
     .ward21-btn {
@@ -738,7 +765,6 @@
   <div class="relative z-10 flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-10 sm:py-14 flex flex-col justify-between gap-10">
 
     <header class="text-center space-y-4 pt-2 sm:pt-4">
-      <!-- イルミネーションライト -->
       <div class="garland-bar" aria-hidden="true">
         <span class="garland-bulb"></span>
         <span class="garland-bulb"></span>
@@ -779,13 +805,13 @@
     <main class="space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-300/30 pb-3">
         <span class="font-pixel text-sm sm:text-base text-amber-200">SELECT STAGE / NEW FIRST</span>
-        <span id="visibleCountLabel" class="font-pixel text-xs text-sky-200/80">20 GAMES READY</span>
+        <span id="visibleCountLabel" class="font-pixel text-xs text-sky-200/80">21 GAMES READY</span>
       </div>
 
       <!-- ジャンル別タブ切り替え -->
       <div id="genreTabs" class="flex flex-wrap items-center gap-2" role="tablist" aria-label="ジャンル切り替え">
         <button type="button" data-genre="all" class="tab-btn is-active px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="true">
-          ✨ すべて (20)
+          ✨ すべて (21)
         </button>
         <button type="button" data-genre="horror" class="tab-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="false">
           👻 ホラー・ノベル (6)
@@ -794,11 +820,47 @@
           🧩 パズル・3D (6)
         </button>
         <button type="button" data-genre="action" class="tab-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="false">
-          💥 アクション・発掘・RPG (8)
+          💥 アクション・発掘・RPG (9)
         </button>
       </div>
 
       <div id="gamesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+        <!-- ゲーム23（深夜の壺割り 〜444号室の怪異〜） -->
+        <article data-genre="action" class="game-card game-card-tsubo23 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-purple-900/75 border border-amber-300/90 text-amber-200">
+                ★ NEW / お笑いホラーアクション
+              </span>
+              <span class="text-2xl" aria-hidden="true">🏺💥</span>
+            </div>
+
+            <div class="thumb-wrap" style="background: radial-gradient(circle at center, #3b0764 0%, #090512 100%); border-color: rgba(251, 191, 36, 0.75);">
+              <img
+                src="1798020238571.jpg"
+                alt="深夜の壺割り 〜444号室の怪異〜"
+                style="object-position: center center;"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+              />
+              <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-amber-100/95 text-xs">
+                <span class="font-pixel text-sm mb-1">MIDNIGHT POT SMASH</span>
+                <span class="text-[11px] text-amber-200/80">./game23/1798020238571.jpg を配置すると表示されます</span>
+              </div>
+              <div class="thumb-vignette"></div>
+            </div>
+
+            <h2 class="text-lg sm:text-xl font-black text-amber-100 leading-snug">
+              深夜の壺割り 〜444号室の怪異〜
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              深夜の444号室で壺を割りまくるお笑いホラーアクション！わら人形や落ち武者、家賃督促状（コンボリセット😭）が飛び出す！「禁」の壺を割ると壁ドン苦情やBOO!、稀に赤い「アケテ」も…？
+            </p>
+          </div>
+          <a href="./game23/" class="play-btn tsubo23-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
+            ▶ あそぶ
+          </a>
+        </article>
 
         <!-- ゲーム21（喰人病棟） -->
         <article data-genre="action" class="game-card game-card-ward21 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
@@ -1047,8 +1109,8 @@
               忘却の魔塔 ― 封印の末裔 ―
             </h2>
             <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-            　かつて魔塔を封じた魔道師の末裔であるプレイヤーは再び氷の女王ブリキアにより、封印の解かれてしまった魔塔を封印すべく魔塔に向かうことになった--------
-疑似3DダンジョンRPG！全16種の魔物図鑑＆全16種の魔導遺物、エンディング付き。
+              かつて魔塔を封じた魔道師の末裔であるプレイヤーは再び氷の女王ブリキアにより、封印の解かれてしまった魔塔を封印すべく魔塔に向かうことになった--------
+              疑似3DダンジョンRPG！全16種の魔物図鑑＆全16種の魔導遺物、エンディング付き。
             </p>
           </div>
           <a href="./game14/" class="play-btn tower-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
@@ -1190,7 +1252,7 @@
             </div>
 
             <h2 class="text-lg sm:text-xl font-black text-amber-100 leading-snug">
-             CAR CRUSHER 3D　〜車を粉砕してストレス発散！〜
+              CAR CRUSHER 3D　〜車を粉砕してストレス発散！〜
             </h2>
             <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
               3D車両を巨大ハンマー・ロケット弾・レーザー・鉄球・隕石・チェーンソーの6大凶器で徹底粉砕！100%超え追撃モード＆全10車種の3D破壊図鑑・ロックBGM付き。
@@ -1226,7 +1288,7 @@
             </div>
 
             <h2 class="text-lg sm:text-xl font-black text-emerald-100 leading-snug">
-             ハッピー✨クリスマスデコレーションケーキ🎂
+              ハッピー✨クリスマスデコレーションケーキ🎂
             </h2>
             <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
               3Dケーキをくるくる回して、ホイップクリーム絞りやイチゴ・サンタ・チョコプレートを自由に飾り付け！キャンドル点灯や空飛ぶソリの演出＆クリスマスBGM付き。
@@ -1887,7 +1949,6 @@
         }
         ctx.restore();
 
-        /* イルミネーション星 */
         for (let i = 0; i < pixelStars.length; i++) {
           const s = pixelStars[i];
           s.phase += s.speed;
@@ -1903,7 +1964,6 @@
           ctx.restore();
         }
 
-        /* 降る雪の演出 */
         for (let i = 0; i < snowflakes.length; i++) {
           const f = snowflakes[i];
           f.phase += f.swaySpeed;
