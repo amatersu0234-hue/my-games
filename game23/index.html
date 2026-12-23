@@ -1,0 +1,1729 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>深夜の壺割り 〜444号室の怪異〜</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kaisei+Decol:wght@700&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            background-color: #050509;
+            color: #f3f4f6;
+            font-family: 'Zen Kaku Gothic New', sans-serif;
+            touch-action: manipulation;
+        }
+        .font-title {
+            font-family: 'Kaisei Decol', serif;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
+            border: 2px solid #fca5a5;
+            box-shadow: 0 6px 0 #450a0a, 0 12px 24px rgba(220, 38, 38, 0.45);
+            transition: transform 0.08s ease, box-shadow 0.08s ease;
+            touch-action: manipulation;
+        }
+        .btn-primary:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #450a0a, 0 4px 12px rgba(220, 38, 38, 0.4);
+        }
+        .btn-secondary {
+            background: linear-gradient(135deg, #374151 0%, #1f2937 100%);
+            border: 1px solid #6b7280;
+            box-shadow: 0 4px 0 #111827;
+            transition: transform 0.08s ease, box-shadow 0.08s ease;
+            touch-action: manipulation;
+        }
+        .btn-secondary:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #111827;
+        }
+        @keyframes cutin-shake {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            15% { transform: translate(-10px, 7px) scale(1.04); }
+            30% { transform: translate(10px, -6px) scale(1.04); }
+            45% { transform: translate(-8px, -5px) scale(1.02); }
+            60% { transform: translate(8px, 5px) scale(1.03); }
+            75% { transform: translate(-5px, 3px) scale(1.01); }
+        }
+        .animate-cutin {
+            animation: cutin-shake 0.42s ease-in-out;
+        }
+        @keyframes jumpscare-pop {
+            0% { transform: scale(0.25) rotate(-8deg); opacity: 0; }
+            18% { transform: scale(1.22) rotate(4deg); opacity: 1; }
+            36% { transform: scale(1.08) rotate(-3deg); opacity: 1; }
+            58% { transform: scale(1.16) rotate(2deg); opacity: 1; }
+            84% { transform: scale(1.12) rotate(0deg); opacity: 1; }
+            100% { transform: scale(1.32) rotate(0deg); opacity: 0; }
+        }
+        .animate-jumpscare {
+            animation: jumpscare-pop 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @keyframes akete-flash {
+            0% { opacity: 0; transform: scale(1.35) rotate(-4deg); }
+            18% { opacity: 1; transform: scale(1.05) rotate(3deg); }
+            45% { opacity: 0.95; transform: scale(1.18) rotate(-2deg) translate(-6px, 4px); }
+            72% { opacity: 1; transform: scale(1.02) rotate(2deg) translate(6px, -3px); }
+            100% { opacity: 0; transform: scale(1.28) rotate(0deg); }
+        }
+        .animate-akete {
+            animation: akete-flash 0.24s steps(2, end) forwards;
+            text-shadow: 0 0 18px #dc2626, 0 0 42px #7f1d1d, 4px 0 0 #000, -4px 0 0 #450a0a;
+        }
+        @keyframes title-glow {
+            0%, 100% { text-shadow: 0 0 12px rgba(248, 113, 113, 0.85), 0 0 26px rgba(185, 28, 28, 0.55); }
+            50% { text-shadow: 0 0 22px rgba(254, 202, 202, 1), 0 0 40px rgba(220, 38, 38, 0.85); }
+        }
+        .title-glow {
+            animation: title-glow 2.4s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center bg-black">
+
+    <!-- Portrait Mobile Game Container -->
+    <div id="game-container" class="relative w-full h-full max-w-md mx-auto overflow-hidden bg-[#0e0f18] shadow-2xl">
+        
+        <!-- Main Full-Screen Canvas -->
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Brief Dark Flash (for Rent Bill combo reset) -->
+        <div id="dark-flash" class="hidden absolute inset-0 z-20 pointer-events-none bg-black/80 transition-opacity duration-200"></div>
+
+        <!-- Ultra-Rare 'アケテ' Red-Text Subliminal Flash (non-blocking) -->
+        <div id="akete-overlay" class="hidden absolute inset-0 z-40 pointer-events-none flex items-center justify-center bg-black/75">
+            <div class="font-title text-[84px] sm:text-[98px] font-black text-red-600 tracking-[0.18em] leading-none select-none animate-akete">
+                アケテ
+            </div>
+        </div>
+
+        <!-- HUD (Active Gameplay) -->
+        <div id="hud" class="hidden absolute top-0 left-0 right-0 z-20 p-3 pointer-events-none flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-1.5">
+                <!-- Timer -->
+                <div class="bg-black/75 border border-gray-600/80 rounded-xl px-2.5 py-1.5 backdrop-blur-sm min-w-[76px] text-center shadow-lg">
+                    <div class="text-[10px] text-gray-400 font-bold tracking-wider leading-none">TIME</div>
+                    <div id="hud-time" class="text-2xl font-black text-white tabular-nums leading-tight">60.0</div>
+                </div>
+                <!-- Score -->
+                <div class="bg-black/75 border border-amber-500/70 rounded-xl px-3 py-1.5 backdrop-blur-sm flex-1 text-center shadow-lg">
+                    <div class="text-[10px] text-amber-300/90 font-bold tracking-wider leading-none">SCORE</div>
+                    <div id="hud-score" class="text-2xl font-black text-amber-400 tabular-nums leading-tight">0</div>
+                </div>
+                <!-- Top-Right Controls -->
+                <div class="flex items-center gap-1 pointer-events-auto">
+                    <button id="btn-mute-hud" type="button" class="w-10 h-10 rounded-xl bg-black/75 border border-gray-600 flex items-center justify-center text-base active:scale-95 transition" aria-label="サウンド切替">
+                        🔊
+                    </button>
+                    <button id="btn-quit" type="button" class="h-10 px-2.5 rounded-xl bg-black/75 border border-gray-600 text-xs font-bold text-gray-200 active:scale-95 transition" aria-label="終了">
+                        終了
+                    </button>
+                </div>
+            </div>
+            <!-- Combo & Fever Badge -->
+            <div class="flex justify-center items-center gap-2">
+                <div id="hud-combo-wrap" class="opacity-0 transition-opacity duration-150 bg-purple-950/90 border border-amber-400/80 rounded-full px-4 py-0.5 text-sm font-black text-amber-200 shadow-lg">
+                    COMBO <span id="hud-combo" class="text-lg text-yellow-300">0</span> <span id="hud-multiplier" class="text-xs text-white ml-1">x1.0</span>
+                </div>
+                <div id="hud-fever-badge" class="hidden bg-red-600/95 border border-yellow-300 rounded-full px-3 py-0.5 text-xs font-black text-yellow-200 shadow-lg animate-pulse">
+                    🔥 FEVER!
+                </div>
+            </div>
+        </div>
+
+        <!-- Neighbor Room 445 Complaint Cut-in -->
+        <div id="complaint-cutin" class="hidden absolute inset-0 z-30 pointer-events-none flex items-center justify-center bg-red-950/65 backdrop-blur-[2px]">
+            <div class="w-full bg-black/95 border-y-4 border-red-500 py-5 px-4 text-center shadow-2xl animate-cutin">
+                <div class="text-red-400 text-sm font-black tracking-widest mb-1">⚠️ 隣人からの苦情 ⚠️</div>
+                <div class="text-2xl sm:text-3xl font-black text-white tracking-wider my-1">445号室「うるさいぞ444号室！！」</div>
+                <div class="text-yellow-300 text-sm font-bold mt-1.5">ドンッ！ドンッ！（壁ドン） TIME -2.0秒 / コンボリセット</div>
+            </div>
+        </div>
+
+        <!-- Pop-Horror Jumpscare Overlay (Danger pot 30%) -->
+        <div id="jumpscare-overlay" class="hidden absolute inset-0 z-40 pointer-events-none flex flex-col items-center justify-center bg-black/80 backdrop-blur-[2px]">
+            <div class="relative z-10 flex flex-col items-center animate-jumpscare">
+                <div id="jumpscare-visual" class="w-64 h-64 rounded-3xl overflow-hidden flex items-center justify-center"></div>
+                <div class="bg-red-600 text-white font-black text-4xl px-5 py-1.5 rounded-2xl border-4 border-black shadow-2xl -rotate-3 mt-2">
+                    BOO!!
+                </div>
+                <div class="mt-2 bg-black/90 text-yellow-300 font-black text-sm px-4 py-1 rounded-full border border-yellow-400">
+                    TIME -2.0秒 / コンボリセット!
+                </div>
+            </div>
+        </div>
+
+        <!-- Title Screen -->
+        <div id="screen-title" class="absolute inset-0 z-30 flex flex-col items-center justify-between p-5 bg-gradient-to-b from-black/65 via-black/25 to-black/90 pointer-events-auto">
+            <!-- Top Bar -->
+            <div class="w-full flex justify-between items-center">
+                <div class="text-xs font-bold bg-black/65 border border-gray-700 rounded-full px-3 py-1 text-gray-200">
+                    ハイスコア: <span id="title-highscore" class="text-amber-400 font-black">0</span>
+                </div>
+                <button id="btn-mute-title" type="button" class="w-10 h-10 rounded-full bg-black/65 border border-gray-600 flex items-center justify-center text-lg active:scale-95 transition" aria-label="サウンド切替">
+                    🔊
+                </button>
+            </div>
+
+            <!-- Title Logo -->
+            <div class="text-center pointer-events-none">
+                <div class="inline-block text-[11px] font-bold tracking-[0.22em] text-amber-300 border border-amber-500/60 bg-black/65 rounded-full px-3 py-1 mb-2.5">
+                    お笑い系ホラーアクション
+                </div>
+                <h1 class="font-title text-4xl sm:text-5xl font-bold text-white leading-tight title-glow">
+                    深夜の壺割り
+                </h1>
+                <p class="font-title text-lg text-amber-200 mt-1 tracking-widest">
+                    〜444号室の怪異〜
+                </p>
+            </div>
+
+            <!-- Quick Rules -->
+            <div class="w-full max-w-xs bg-black/70 border border-purple-400/40 rounded-2xl p-3.5 backdrop-blur-sm space-y-2 text-sm shadow-xl pointer-events-none">
+                <div class="flex items-center gap-3">
+                    <span class="text-xl w-7 text-center">🏺</span>
+                    <div><span class="font-bold text-white">タップ / スワイプ</span>で60秒間割りまくれ！</div>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span class="text-xl w-7 text-center">✨</span>
+                    <div><span class="font-bold text-amber-300">金縁の壺</span>は落ち武者・目玉の大チャンス！</div>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span class="text-xl w-7 text-center">📄</span>
+                    <div><span class="font-bold text-red-300">家賃督促状</span>だけコンボリセット！</div>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span class="text-xl w-7 text-center">🚫</span>
+                    <div><span class="font-bold text-red-400">「禁」の壺</span>は壁ドンか<span class="text-yellow-300 font-bold">怪異</span>が飛び出す！</div>
+                </div>
+            </div>
+
+            <!-- Buttons -->
+            <div class="relative z-50 w-full flex flex-col items-center gap-2.5 mb-1 pointer-events-auto">
+                <button id="btn-start" type="button" class="btn-primary relative z-50 w-full max-w-xs py-4 rounded-2xl text-xl font-black text-white tracking-widest cursor-pointer pointer-events-auto">
+                    444号室で壺割り開始
+                </button>
+                <a href="https://amatersu0234-hue.github.io/my-games/" class="btn-secondary relative z-50 w-full max-w-xs py-2.5 rounded-xl text-sm font-bold text-gray-200 flex items-center justify-center gap-2 no-underline">
+                    <span>🏠 ホームページへ戻る</span>
+                </a>
+                <div class="text-[11px] text-gray-400 tracking-wide mt-0.5">
+                    © 2026 アメノウズメ / All Rights Reserved.
+                </div>
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="screen-result" class="hidden absolute inset-0 z-30 flex flex-col items-center justify-between p-5 bg-black/88 backdrop-blur-md">
+            <div class="w-full text-center mt-1">
+                <div class="text-xs font-bold text-amber-300 tracking-widest">TIME UP! 444号室の夜が明けた…</div>
+                <h2 class="font-title text-3xl font-bold text-white mt-0.5">今夜の戦績</h2>
+            </div>
+
+            <div class="w-full max-w-xs bg-[#171625] border border-purple-500/40 rounded-2xl p-4 shadow-2xl space-y-3 overflow-y-auto max-h-[58vh]">
+                <div class="text-center bg-black/50 rounded-xl p-3 border border-amber-500/45">
+                    <div class="text-xs text-gray-400 font-bold">最終スコア</div>
+                    <div id="result-score" class="text-4xl font-black text-amber-400 tabular-nums my-0.5">0</div>
+                    <div id="result-newrecord" class="hidden text-[11px] font-black text-yellow-100 bg-amber-600/90 rounded-full inline-block px-2.5 py-0.5 mb-1">NEW RECORD!</div>
+                    <div class="mt-1 pt-2 border-t border-gray-700/80">
+                        <span class="text-[11px] text-gray-400">称号：</span>
+                        <span id="result-rank" class="text-base font-black text-red-300">深夜の騒音モンスター</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 text-center">
+                    <div class="bg-black/40 rounded-xl p-2.5 border border-gray-700/60">
+                        <div class="text-[10px] text-gray-400 font-bold">割った壺の合計</div>
+                        <div class="text-xl font-black text-white"><span id="result-pots">0</span><span class="text-xs ml-0.5">個</span></div>
+                    </div>
+                    <div class="bg-black/40 rounded-xl p-2.5 border border-gray-700/60">
+                        <div class="text-[10px] text-gray-400 font-bold">最高コンボ</div>
+                        <div class="text-xl font-black text-white"><span id="result-maxcombo">0</span><span class="text-xs ml-0.5">回</span></div>
+                    </div>
+                </div>
+
+                <div class="bg-black/40 rounded-xl p-3 border border-gray-700/60 flex items-center gap-3">
+                    <div id="result-topitem-icon" class="text-3xl bg-gray-800/90 w-12 h-12 rounded-xl flex items-center justify-center shrink-0 overflow-hidden">🏺</div>
+                    <div class="min-w-0 flex-1">
+                        <div class="text-[10px] text-gray-400 font-bold">一番多く出た中身</div>
+                        <div id="result-topitem-name" class="text-sm font-black text-white truncate">なし</div>
+                        <div id="result-topitem-count" class="text-xs text-amber-300 font-bold">0回出現</div>
+                    </div>
+                </div>
+
+                <div class="flex justify-center gap-4 text-xs text-gray-400">
+                    <div>壁ドン苦情: <span id="result-complaints" class="font-bold text-red-400">0</span>回</div>
+                    <div>怪異びっくり: <span id="result-scares" class="font-bold text-purple-300">0</span>回</div>
+                </div>
+                <div id="result-akete-badge" class="hidden text-center text-[11px] font-black text-red-200 bg-red-950/90 border border-red-500/80 rounded-xl py-1.5 px-3 tracking-widest">
+                    👁️ 怪異『アケテ』を目撃 (<span id="result-akete-count">0</span>回)
+                </div>
+            </div>
+
+            <div class="w-full max-w-xs flex flex-col gap-2 mb-1">
+                <button id="btn-retry" type="button" class="btn-primary relative z-50 w-full py-3.5 rounded-2xl text-lg font-black text-white tracking-wider pointer-events-auto">
+                    もう一度遊ぶ
+                </button>
+                <div class="flex gap-2">
+                    <button id="btn-share" type="button" class="btn-secondary flex-1 py-2.5 rounded-xl text-xs font-bold text-white flex items-center justify-center gap-1.5">
+                        <span>📋</span> X用テキストをコピー
+                    </button>
+                    <button id="btn-result-title" type="button" class="btn-secondary px-3.5 py-2.5 rounded-xl text-xs font-bold text-gray-200">
+                        タイトル
+                    </button>
+                </div>
+                <a href="https://amatersu0234-hue.github.io/my-games/" class="btn-secondary w-full py-2.5 rounded-xl text-xs font-bold text-gray-200 flex items-center justify-center gap-1.5 no-underline">
+                    <span>🏠 ホームページへ戻る</span>
+                </a>
+                <div id="copy-toast" class="hidden text-center text-xs font-bold text-emerald-400">コピーしました！Xに貼り付けてね！</div>
+                <div class="text-center text-[10px] text-gray-500">
+                    © 2026 アメノウズメ / All Rights Reserved.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * =========================================================
+         * 1. Automatic Asset Preloader (Same-folder Relative Paths)
+         * =========================================================
+         */
+        const ASSET_PATHS = {
+            sheet9: '1797982885386.png',     // 3x3 transparent sprite sheet
+            rarePot: '1797944282285.jpg',    // Rare golden-rimmed pot
+            jumpscare: '1797982874533.png',  // BOO! jumpscare ghost
+            bgRoom: '1797985680042.jpg'      // Room 444 background illustration
+        };
+
+        const assets = {
+            sheet9: null,
+            rarePot: null,
+            jumpscare: null,
+            jumpscareReady: false,
+            bgRoom: null
+        };
+
+        function loadImageAsset(key, src, onSuccess) {
+            const img = new Image();
+            img.onload = () => {
+                if (img.naturalWidth > 0) {
+                    assets[key] = img;
+                    if (onSuccess) onSuccess(img);
+                }
+            };
+            img.onerror = () => {
+                assets[key] = null;
+            };
+            img.src = src;
+        }
+
+        loadImageAsset('sheet9', ASSET_PATHS.sheet9);
+        loadImageAsset('rarePot', ASSET_PATHS.rarePot);
+        loadImageAsset('jumpscare', ASSET_PATHS.jumpscare, () => {
+            assets.jumpscareReady = true;
+        });
+        loadImageAsset('bgRoom', ASSET_PATHS.bgRoom);
+
+        // 3x3 sprite sheet grid mapping: [col, row]
+        const SHEET_GRID = {
+            pot_normal:     { col: 0, row: 0 }, // 普通の呪いの壺
+            pot_danger:     { col: 1, row: 0 }, // 「禁」の危険な壺
+            item_wara:      { col: 2, row: 0 }, // わら人形
+            item_umeboshi:  { col: 0, row: 1 }, // 梅干し
+            item_doll:      { col: 1, row: 1 }, // 日本人形
+            item_natto:     { col: 2, row: 1 }, // 納豆
+            item_ochimusha: { col: 0, row: 2 }, // 落ち武者
+            item_rent:      { col: 1, row: 2 }, // 444号室 家賃督促状
+            item_eyeball:   { col: 2, row: 2 }  // 目玉
+        };
+
+        function drawSheetCell(targetCtx, sheetImg, col, row, x, y, boxSize) {
+            const cellW = sheetImg.naturalWidth / 3;
+            const cellH = sheetImg.naturalHeight / 3;
+            const insetX = cellW * 0.03;
+            const insetY = cellH * 0.03;
+            const sx = col * cellW + insetX;
+            const sy = row * cellH + insetY;
+            const sw = cellW - insetX * 2;
+            const sh = cellH - insetY * 2;
+            const aspect = sw / sh;
+
+            let dw = boxSize;
+            let dh = boxSize;
+            if (aspect > 1) dh = boxSize / aspect;
+            else dw = boxSize * aspect;
+
+            targetCtx.drawImage(sheetImg, sx, sy, sw, sh, x - dw / 2, y - dh / 2, dw, dh);
+        }
+
+        function drawSingleImage(targetCtx, img, x, y, boxSize) {
+            const aspect = img.naturalWidth / img.naturalHeight;
+            let dw = boxSize;
+            let dh = boxSize;
+            if (aspect > 1) dh = boxSize / aspect;
+            else dw = boxSize * aspect;
+            targetCtx.drawImage(img, x - dw / 2, y - dh / 2, dw, dh);
+        }
+
+        function drawImageCover(targetCtx, img, w, h) {
+            const imgAspect = img.naturalWidth / img.naturalHeight;
+            const canvasAspect = w / h;
+            let dw = w;
+            let dh = h;
+            let dx = 0;
+            let dy = 0;
+            if (imgAspect > canvasAspect) {
+                dw = h * imgAspect;
+                dx = (w - dw) / 2;
+            } else {
+                dh = w / imgAspect;
+                dy = (h - dh) / 2;
+            }
+            targetCtx.drawImage(img, dx, dy, dw, dh);
+        }
+
+        /**
+         * =========================================================
+         * 2. Game Data: Scores, Rules & Comments
+         * =========================================================
+         */
+        const POT_TYPES = {
+            NORMAL: 'normal',
+            RARE: 'rare',
+            DANGER: 'danger'
+        };
+
+        const ITEMS = [
+            { id: 'item_wara', name: 'わら人形', icon: '🪆', score: 100, type: 'normal', comment: 'クギ刺さりすぎ！', resetCombo: false },
+            { id: 'item_doll', name: '日本人形', icon: '🎎', score: 150, type: 'normal', comment: '髪が伸びてる気がする…', resetCombo: false },
+            { id: 'item_eyeball', name: '目玉', icon: '👁️', score: 300, type: 'rare', comment: 'こっち見てる！', resetCombo: false },
+            { id: 'item_ochimusha', name: '落ち武者', icon: '👹', score: 500, type: 'rare', comment: '無念じゃ〜！', resetCombo: false },
+            { id: 'item_umeboshi', name: '梅干し', icon: '🔴', score: 10, type: 'gag', comment: '酸っぱ！！', resetCombo: false },
+            { id: 'item_natto', name: '賞味期限切れ納豆', icon: '🫘', score: -50, type: 'gag', comment: 'くさっ！期限切れ！', resetCombo: false },
+            { id: 'item_rent', name: '444号室 家賃督促状', icon: '📄', score: -100, type: 'rent', comment: '現実が一番怖い…', resetCombo: true },
+            { id: 'item_jumpscare', name: 'ジャンプスケア幽霊', icon: '👻', score: 0, type: 'scare', comment: 'BOO!!', resetCombo: true }
+        ];
+
+        const NORMAL_POOL = [
+            ITEMS.find(i => i.id === 'item_wara'),
+            ITEMS.find(i => i.id === 'item_doll'),
+            ITEMS.find(i => i.id === 'item_eyeball'),
+            ITEMS.find(i => i.id === 'item_ochimusha'),
+            ITEMS.find(i => i.id === 'item_umeboshi'),
+            ITEMS.find(i => i.id === 'item_natto'),
+            ITEMS.find(i => i.id === 'item_rent')
+        ];
+
+        const RARE_POOL = [
+            ITEMS.find(i => i.id === 'item_ochimusha'),
+            ITEMS.find(i => i.id === 'item_ochimusha'),
+            ITEMS.find(i => i.id === 'item_eyeball'),
+            ITEMS.find(i => i.id === 'item_eyeball'),
+            ITEMS.find(i => i.id === 'item_doll')
+        ];
+
+        const GHOST_ITEM = ITEMS.find(i => i.id === 'item_jumpscare');
+
+        /**
+         * =========================================================
+         * 3. Sound Engine (Pop-Chiptune BGM + SE via Web Audio API)
+         * =========================================================
+         */
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.isMuted = false;
+                this.bgmTimer = null;
+                this.bgmStep = 0;
+                this.isUrgent = false;
+                this.noiseBuffer = null;
+            }
+
+            init() {
+                try {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioCtx) return;
+                    if (!this.ctx) {
+                        this.ctx = new AudioCtx();
+                        this.createNoiseBuffer();
+                    }
+                    if (this.ctx.state === 'suspended') {
+                        const p = this.ctx.resume();
+                        if (p && typeof p.catch === 'function') p.catch(() => {});
+                    }
+                } catch (e) {}
+            }
+
+            createNoiseBuffer() {
+                try {
+                    if (!this.ctx) return;
+                    const len = Math.floor(this.ctx.sampleRate * 0.12);
+                    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+                    const data = buf.getChannelData(0);
+                    for (let i = 0; i < len; i++) {
+                        data[i] = Math.random() * 2 - 1;
+                    }
+                    this.noiseBuffer = buf;
+                } catch (e) {}
+            }
+
+            toggleMute() {
+                this.isMuted = !this.isMuted;
+                try {
+                    if (this.isMuted) {
+                        this.stopBGM();
+                    } else if (typeof game !== 'undefined' && game.state === 'playing') {
+                        this.startBGM(game.timeLeft <= 10.0);
+                    }
+                } catch (e) {}
+            }
+
+            playSmash(isRare) {
+                try {
+                    if (this.isMuted || !this.ctx) return;
+                    const now = this.ctx.currentTime;
+                    const len = Math.floor(this.ctx.sampleRate * 0.16);
+                    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+                    const data = buf.getChannelData(0);
+                    for (let i = 0; i < len; i++) {
+                        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.24));
+                    }
+                    const src = this.ctx.createBufferSource();
+                    src.buffer = buf;
+
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = 'highpass';
+                    filter.frequency.setValueAtTime(isRare ? 1900 : 1200, now);
+
+                    const g = this.ctx.createGain();
+                    g.gain.setValueAtTime(isRare ? 0.28 : 0.22, now);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+                    src.connect(filter);
+                    filter.connect(g);
+                    g.connect(this.ctx.destination);
+                    src.start(now);
+
+                    if (isRare) {
+                        [880, 1174.66, 1567.98].forEach((freq, idx) => {
+                            const osc = this.ctx.createOscillator();
+                            const og = this.ctx.createGain();
+                            osc.type = 'triangle';
+                            const t = now + idx * 0.04;
+                            osc.frequency.setValueAtTime(freq, t);
+                            og.gain.setValueAtTime(0.13, t);
+                            og.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+                            osc.connect(og);
+                            og.connect(this.ctx.destination);
+                            osc.start(t);
+                            osc.stop(t + 0.3);
+                        });
+                    }
+                } catch (e) {}
+            }
+
+            playGag() {
+                try {
+                    if (this.isMuted || !this.ctx) return;
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const g = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(360, now);
+                    osc.frequency.exponentialRampToValueAtTime(115, now + 0.14);
+                    osc.frequency.exponentialRampToValueAtTime(280, now + 0.26);
+                    g.gain.setValueAtTime(0.11, now);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+                    osc.connect(g);
+                    g.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                } catch (e) {}
+            }
+
+            playRentThud() {
+                try {
+                    if (this.isMuted || !this.ctx) return;
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const g = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(125, now);
+                    osc.frequency.exponentialRampToValueAtTime(42, now + 0.45);
+                    g.gain.setValueAtTime(0.26, now);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+                    osc.connect(g);
+                    g.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.5);
+                } catch (e) {}
+            }
+
+            playOchimusha() {
+                try {
+                    if (this.isMuted || !this.ctx) return;
+                    const now = this.ctx.currentTime;
+                    [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+                        const osc = this.ctx.createOscillator();
+                        const g = this.ctx.createGain();
+                        osc.type = 'triangle';
+                        const t = now + idx * 0.035;
+                        osc.frequency.setValueAtTime(freq, t);
+                        g.gain.setValueAtTime(0.14, t);
+                        g.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+                        osc.connect(g);
+                        g.connect(this.ctx.destination);
+                        osc.start(t);
+                        osc.stop(t + 0.34);
+                    });
+                } catch (e) {}
+            }
+
+            playComplaint() {
+                try {
+                    if (this.isMuted || !this.ctx) return;
+                    const now = this.ctx.currentTime;
+                    [0, 0.19].forEach(offset => {
+                        const t = now + offset;
+                        const osc = this.ctx.createOscillator();
+                        const g = this.ctx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(145, t);
+                        osc.frequency.exponentialRampToValueAtTime(32, t + 0.28);
+                        g.gain.setValueAtTime(0.95, t);
+                        g.gain.exponentialRampToValueAtTime(0.01, t + 0.32);
+                        osc.connect(g);
+                        g.connect(this.ctx.destination);
+                        osc.start(t);
+                        osc.stop(t + 0.34);
+                    });
+                } catch (e) {}
+            }
+
+            playJumpscare() {
+                try {
+                    if (this.isMuted || !this.ctx) return;
+                    const now = this.ctx.currentTime;
+                    const chord = [185, 196, 277, 392, 554, 740];
+                    chord.forEach(freq => {
+                        const osc = this.ctx.createOscillator();
+                        const g = this.ctx.createGain();
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(freq * 1.15, now);
+                        osc.frequency.exponentialRampToValueAtTime(freq * 0.85, now + 0.55);
+                        g.gain.setValueAtTime(0.09, now);
+                        g.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+                        osc.connect(g);
+                        g.connect(this.ctx.destination);
+                        osc.start(now);
+                        osc.stop(now + 0.62);
+                    });
+                } catch (e) {}
+            }
+
+            playAketeThud() {
+                try {
+                    if (this.isMuted || !this.ctx) return;
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const g = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(98, now);
+                    osc.frequency.exponentialRampToValueAtTime(28, now + 0.38);
+                    g.gain.setValueAtTime(0.95, now);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+                    osc.connect(g);
+                    g.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.44);
+
+                    const sub = this.ctx.createOscillator();
+                    const sg = this.ctx.createGain();
+                    sub.type = 'sawtooth';
+                    sub.frequency.setValueAtTime(62, now);
+                    sub.frequency.exponentialRampToValueAtTime(34, now + 0.28);
+                    sg.gain.setValueAtTime(0.16, now);
+                    sg.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+                    sub.connect(sg);
+                    sg.connect(this.ctx.destination);
+                    sub.start(now);
+                    sub.stop(now + 0.32);
+                } catch (e) {}
+            }
+
+            playChiptuneStep(step, urgent) {
+                try {
+                    if (this.isMuted || !this.ctx || this.ctx.state !== 'running') return;
+                    const now = this.ctx.currentTime;
+                    const dur = urgent ? 0.11 : 0.145;
+
+                    const lead = [
+                        523.25, 0, 659.25, 783.99,
+                        698.46, 0, 659.25, 587.33,
+                        523.25, 659.25, 783.99, 1046.50,
+                        987.77, 880.00, 783.99, 0,
+                        698.46, 0, 880.00, 698.46,
+                        659.25, 0, 783.99, 659.25,
+                        587.33, 622.25, 659.25, 783.99,
+                        1046.50, 0, 783.99, 0
+                    ];
+                    const bass = [
+                        130.81, 0, 196.00, 0,
+                        146.83, 0, 196.00, 0,
+                        130.81, 0, 196.00, 0,
+                        196.00, 185.00, 174.61, 196.00,
+                        174.61, 0, 220.00, 0,
+                        164.81, 0, 196.00, 0,
+                        146.83, 0, 196.00, 0,
+                        130.81, 0, 196.00, 130.81
+                    ];
+
+                    const idx = step % lead.length;
+                    const leadFreq = lead[idx];
+                    const bassFreq = bass[idx];
+
+                    if (leadFreq > 0) {
+                        const osc = this.ctx.createOscillator();
+                        const g = this.ctx.createGain();
+                        osc.type = 'square';
+                        osc.frequency.setValueAtTime(urgent ? leadFreq * 1.06 : leadFreq, now);
+                        g.gain.setValueAtTime(0.032, now);
+                        g.gain.exponentialRampToValueAtTime(0.001, now + dur * 0.92);
+                        osc.connect(g);
+                        g.connect(this.ctx.destination);
+                        osc.start(now);
+                        osc.stop(now + dur);
+                    }
+
+                    if (bassFreq > 0) {
+                        const osc = this.ctx.createOscillator();
+                        const g = this.ctx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(urgent ? bassFreq * 1.06 : bassFreq, now);
+                        g.gain.setValueAtTime(0.075, now);
+                        g.gain.exponentialRampToValueAtTime(0.001, now + dur * 1.05);
+                        osc.connect(g);
+                        g.connect(this.ctx.destination);
+                        osc.start(now);
+                        osc.stop(now + dur * 1.1);
+                    }
+
+                    if (this.noiseBuffer && (idx % 4 === 2 || idx % 2 === 1)) {
+                        const src = this.ctx.createBufferSource();
+                        src.buffer = this.noiseBuffer;
+                        const filter = this.ctx.createBiquadFilter();
+                        filter.type = idx % 4 === 2 ? 'bandpass' : 'highpass';
+                        filter.frequency.setValueAtTime(idx % 4 === 2 ? 1400 : 4800, now);
+                        const g = this.ctx.createGain();
+                        g.gain.setValueAtTime(idx % 4 === 2 ? 0.045 : 0.016, now);
+                        g.gain.exponentialRampToValueAtTime(0.001, now + (idx % 4 === 2 ? 0.08 : 0.035));
+                        src.connect(filter);
+                        filter.connect(g);
+                        g.connect(this.ctx.destination);
+                        src.start(now);
+                        src.stop(now + 0.09);
+                    }
+                } catch (e) {}
+            }
+
+            startBGM(urgent = false) {
+                try {
+                    if (this.isMuted) return;
+                    if (this.bgmTimer && this.isUrgent === urgent) return;
+                    this.stopBGM();
+                    this.init();
+                    this.isUrgent = urgent;
+                    const stepMs = urgent ? 120 : 160;
+                    this.bgmTimer = setInterval(() => {
+                        this.playChiptuneStep(this.bgmStep, this.isUrgent);
+                        this.bgmStep++;
+                    }, stepMs);
+                } catch (e) {}
+            }
+
+            stopBGM() {
+                try {
+                    if (this.bgmTimer) {
+                        clearInterval(this.bgmTimer);
+                        this.bgmTimer = null;
+                    }
+                } catch (e) {}
+            }
+        }
+
+        const sound = new SoundEngine();
+
+        /**
+         * =========================================================
+         * 4. Game State & DOM References
+         * =========================================================
+         */
+        const ROUND_SECONDS = 60.0;
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const container = document.getElementById('game-container');
+
+        const game = {
+            state: 'title',
+            width: 390,
+            height: 740,
+            timeLeft: ROUND_SECONDS,
+            score: 0,
+            combo: 0,
+            maxCombo: 0,
+            potsBroken: 0,
+            complaints: 0,
+            scares: 0,
+            aketeCount: 0,
+            itemCounts: {},
+            highScore: 0,
+            hitstopTime: 0,
+            shakeTime: 0,
+            shakeIntensity: 0,
+            spawnTimer: 0,
+            pots: [],
+            particles: [],
+            popups: [],
+            slashTrail: [],
+            wisps: [],
+            isPointerDown: false,
+            lastTime: 0,
+            clockAngle: 0,
+            titlePotAngle: 0,
+            cutinTimeout: null,
+            scareTimeout: null,
+            flashTimeout: null,
+            aketeTimeout: null,
+            lastStartAt: 0
+        };
+
+        try {
+            const saved = localStorage.getItem('tsubowari_444_highscore');
+            if (saved) game.highScore = parseInt(saved, 10) || 0;
+        } catch (e) {}
+        document.getElementById('title-highscore').textContent = game.highScore.toLocaleString();
+
+        for (let i = 0; i < 10; i++) {
+            game.wisps.push({
+                x: Math.random(),
+                y: Math.random(),
+                r: 2 + Math.random() * 3.5,
+                speed: 0.012 + Math.random() * 0.025,
+                phase: Math.random() * Math.PI * 2
+            });
+        }
+
+        const ui = {
+            hud: document.getElementById('hud'),
+            time: document.getElementById('hud-time'),
+            score: document.getElementById('hud-score'),
+            comboWrap: document.getElementById('hud-combo-wrap'),
+            combo: document.getElementById('hud-combo'),
+            multiplier: document.getElementById('hud-multiplier'),
+            feverBadge: document.getElementById('hud-fever-badge'),
+            screenTitle: document.getElementById('screen-title'),
+            screenResult: document.getElementById('screen-result'),
+            cutin: document.getElementById('complaint-cutin'),
+            jumpscare: document.getElementById('jumpscare-overlay'),
+            jumpscareVisual: document.getElementById('jumpscare-visual'),
+            aketeOverlay: document.getElementById('akete-overlay'),
+            darkFlash: document.getElementById('dark-flash'),
+            btnMuteTitle: document.getElementById('btn-mute-title'),
+            btnMuteHud: document.getElementById('btn-mute-hud')
+        };
+
+        function resizeCanvas() {
+            const rect = container.getBoundingClientRect();
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            game.width = rect.width || window.innerWidth;
+            game.height = rect.height || window.innerHeight;
+            canvas.width = Math.floor(game.width * dpr);
+            canvas.height = Math.floor(game.height * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        function updateMuteIcons() {
+            const icon = sound.isMuted ? '🔇' : '🔊';
+            ui.btnMuteTitle.textContent = icon;
+            ui.btnMuteHud.textContent = icon;
+        }
+
+        function getMultiplier() {
+            return 1 + Math.min(Math.floor(game.combo / 5) * 0.25, 2.0);
+        }
+
+        /**
+         * =========================================================
+         * 5. Pot & Item Drawing (Auto-loaded Assets + Fallbacks)
+         * =========================================================
+         */
+        function drawPot(targetCtx, x, y, radius, type, scale, wobble) {
+            targetCtx.save();
+            targetCtx.translate(x, y);
+            targetCtx.rotate(Math.sin(wobble) * 0.06);
+            targetCtx.scale(scale, scale);
+
+            // Ground shadow
+            targetCtx.fillStyle = 'rgba(0, 0, 0, 0.56)';
+            targetCtx.beginPath();
+            targetCtx.ellipse(0, radius * 0.88, radius * 0.82, radius * 0.24, 0, 0, Math.PI * 2);
+            targetCtx.fill();
+
+            // Aura for rare & danger pots
+            if (type === POT_TYPES.RARE || type === POT_TYPES.DANGER) {
+                const aura = targetCtx.createRadialGradient(0, 0, radius * 0.3, 0, 0, radius * 1.48);
+                if (type === POT_TYPES.RARE) {
+                    aura.addColorStop(0, 'rgba(251, 191, 36, 0.78)');
+                    aura.addColorStop(1, 'rgba(251, 191, 36, 0)');
+                } else {
+                    aura.addColorStop(0, 'rgba(220, 38, 38, 0.72)');
+                    aura.addColorStop(1, 'rgba(220, 38, 38, 0)');
+                }
+                targetCtx.fillStyle = aura;
+                targetCtx.beginPath();
+                targetCtx.arc(0, 0, radius * 1.48, 0, Math.PI * 2);
+                targetCtx.fill();
+            }
+
+            if (type === POT_TYPES.RARE && assets.rarePot && assets.rarePot.naturalWidth > 0) {
+                drawSingleImage(targetCtx, assets.rarePot, 0, -4, radius * 2.45);
+                targetCtx.restore();
+                return;
+            }
+            if (type === POT_TYPES.NORMAL && assets.sheet9 && assets.sheet9.naturalWidth > 0) {
+                const cell = SHEET_GRID.pot_normal;
+                drawSheetCell(targetCtx, assets.sheet9, cell.col, cell.row, 0, -4, radius * 2.5);
+                targetCtx.restore();
+                return;
+            }
+            if (type === POT_TYPES.DANGER && assets.sheet9 && assets.sheet9.naturalWidth > 0) {
+                const cell = SHEET_GRID.pot_danger;
+                drawSheetCell(targetCtx, assets.sheet9, cell.col, cell.row, 0, -4, radius * 2.5);
+                targetCtx.restore();
+                return;
+            }
+
+            // Clean Canvas fallback
+            const bodyGrad = targetCtx.createRadialGradient(-radius * 0.3, -radius * 0.25, 4, 0, 0, radius);
+            if (type === POT_TYPES.RARE) {
+                bodyGrad.addColorStop(0, '#c084fc');
+                bodyGrad.addColorStop(0.55, '#581c87');
+                bodyGrad.addColorStop(1, '#2e1065');
+            } else if (type === POT_TYPES.DANGER) {
+                bodyGrad.addColorStop(0, '#52525b');
+                bodyGrad.addColorStop(0.5, '#27272a');
+                bodyGrad.addColorStop(1, '#09090b');
+            } else {
+                bodyGrad.addColorStop(0, '#b47b48');
+                bodyGrad.addColorStop(0.55, '#6b3e26');
+                bodyGrad.addColorStop(1, '#2b1810');
+            }
+            targetCtx.fillStyle = bodyGrad;
+            targetCtx.beginPath();
+            targetCtx.ellipse(0, 4, radius * 0.88, radius * 0.82, 0, 0, Math.PI * 2);
+            targetCtx.fill();
+
+            targetCtx.fillStyle = type === POT_TYPES.RARE ? '#f59e0b' : type === POT_TYPES.DANGER ? '#18181b' : '#4a2b1a';
+            targetCtx.beginPath();
+            targetCtx.roundRect(-radius * 0.42, -radius * 0.92, radius * 0.84, radius * 0.34, 6);
+            targetCtx.fill();
+
+            targetCtx.fillStyle = type === POT_TYPES.RARE ? '#fde047' : type === POT_TYPES.DANGER ? '#dc2626' : '#8b5a2b';
+            targetCtx.beginPath();
+            targetCtx.ellipse(0, -radius * 0.9, radius * 0.46, radius * 0.14, 0, 0, Math.PI * 2);
+            targetCtx.fill();
+
+            if (type === POT_TYPES.NORMAL) {
+                targetCtx.fillStyle = '#fef2f2';
+                targetCtx.beginPath();
+                targetCtx.ellipse(0, 6, radius * 0.36, radius * 0.28, 0, 0, Math.PI * 2);
+                targetCtx.fill();
+                targetCtx.fillStyle = '#18181b';
+                targetCtx.beginPath();
+                targetCtx.arc(0, 6, radius * 0.14, 0, Math.PI * 2);
+                targetCtx.fill();
+            } else if (type === POT_TYPES.RARE) {
+                targetCtx.strokeStyle = '#fde047';
+                targetCtx.lineWidth = 3;
+                targetCtx.beginPath();
+                targetCtx.ellipse(0, 4, radius * 0.72, radius * 0.2, 0, 0, Math.PI * 2);
+                targetCtx.stroke();
+                targetCtx.font = 'bold 18px sans-serif';
+                targetCtx.textAlign = 'center';
+                targetCtx.fillStyle = '#fef08a';
+                targetCtx.fillText('✨', radius * 0.65, -radius * 0.5);
+            } else {
+                targetCtx.fillStyle = '#fef2f2';
+                targetCtx.strokeStyle = '#dc2626';
+                targetCtx.lineWidth = 2.5;
+                targetCtx.beginPath();
+                targetCtx.roundRect(-15, -16, 30, 38, 4);
+                targetCtx.fill();
+                targetCtx.stroke();
+                targetCtx.fillStyle = '#dc2626';
+                targetCtx.font = '900 20px sans-serif';
+                targetCtx.textAlign = 'center';
+                targetCtx.textBaseline = 'middle';
+                targetCtx.fillText('禁', 0, 4);
+            }
+            targetCtx.restore();
+        }
+
+        function drawItem(targetCtx, item, x, y, size) {
+            const cell = SHEET_GRID[item.id];
+            if (cell && assets.sheet9 && assets.sheet9.naturalWidth > 0) {
+                drawSheetCell(targetCtx, assets.sheet9, cell.col, cell.row, x, y, size);
+                return;
+            }
+            if (item.id === 'item_jumpscare' && assets.jumpscare && assets.jumpscare.naturalWidth > 0) {
+                drawSingleImage(targetCtx, assets.jumpscare, x, y, size);
+                return;
+            }
+            targetCtx.font = `${Math.round(size * 0.76)}px sans-serif`;
+            targetCtx.textAlign = 'center';
+            targetCtx.textBaseline = 'middle';
+            targetCtx.fillText(item.icon, x, y);
+        }
+
+        /**
+         * =========================================================
+         * 6. Gameplay Logic (High Spawn Rate & Balanced Ratios)
+         * =========================================================
+         */
+        function spawnPot() {
+            const marginX = 52;
+            const minY = game.height * 0.25;
+            const maxY = game.height * 0.82;
+
+            let x = marginX + Math.random() * (game.width - marginX * 2);
+            let y = minY + Math.random() * (maxY - minY);
+            for (let attempt = 0; attempt < 8; attempt++) {
+                const tx = marginX + Math.random() * (game.width - marginX * 2);
+                const ty = minY + Math.random() * (maxY - minY);
+                if (!game.pots.some(p => Math.hypot(p.x - tx, p.y - ty) < 82)) {
+                    x = tx;
+                    y = ty;
+                    break;
+                }
+            }
+
+            const r = Math.random();
+            let type = POT_TYPES.NORMAL;
+            if (r < 0.20) type = POT_TYPES.RARE;
+            else if (r < 0.35) type = POT_TYPES.DANGER;
+
+            const baseLife = type === POT_TYPES.RARE ? 2.8 : type === POT_TYPES.DANGER ? 2.6 : 3.4;
+            const speedBonus = Math.min(game.combo * 0.015, 0.55);
+
+            game.pots.push({
+                id: Math.random(),
+                x,
+                y,
+                radius: type === POT_TYPES.RARE ? 40 : 37,
+                type,
+                life: Math.max(1.6, baseLife - speedBonus),
+                scale: 0.1,
+                wobble: Math.random() * Math.PI * 2,
+                hit: false
+            });
+        }
+
+        function spawnShards(x, y, type) {
+            const colors = type === POT_TYPES.RARE
+                ? ['#fde047', '#f59e0b', '#a855f7', '#fef9c3']
+                : type === POT_TYPES.DANGER
+                    ? ['#ef4444', '#7f1d1d', '#fca5a5', '#27272a']
+                    : ['#c28550', '#784826', '#d6a172', '#4a2b1a'];
+
+            const count = type === POT_TYPES.RARE ? 24 : 16;
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 130 + Math.random() * 270;
+                game.particles.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 90,
+                    size: 6 + Math.random() * 9,
+                    rot: Math.random() * Math.PI * 2,
+                    vRot: (Math.random() - 0.5) * 14,
+                    color: colors[i % colors.length],
+                    life: 0.45 + Math.random() * 0.25,
+                    maxLife: 0.7
+                });
+            }
+        }
+
+        function triggerDarkFlash() {
+            ui.darkFlash.classList.remove('hidden');
+            clearTimeout(game.flashTimeout);
+            game.flashTimeout = setTimeout(() => {
+                ui.darkFlash.classList.add('hidden');
+            }, 260);
+        }
+
+        function triggerJumpscare() {
+            sound.playJumpscare();
+            game.scares++;
+            game.combo = 0;
+            game.timeLeft = Math.max(0, game.timeLeft - 2.0);
+            game.shakeTime = 0.55;
+            game.shakeIntensity = 18;
+            game.itemCounts[GHOST_ITEM.id] = (game.itemCounts[GHOST_ITEM.id] || 0) + 1;
+
+            ui.jumpscareVisual.innerHTML = '';
+            if (assets.jumpscareReady) {
+                const imgEl = document.createElement('img');
+                imgEl.src = ASSET_PATHS.jumpscare;
+                imgEl.className = 'w-64 h-64 object-contain drop-shadow-2xl';
+                ui.jumpscareVisual.appendChild(imgEl);
+            } else {
+                const div = document.createElement('div');
+                div.className = 'text-[140px] leading-none drop-shadow-2xl';
+                div.textContent = '👻';
+                ui.jumpscareVisual.appendChild(div);
+            }
+
+            ui.jumpscare.classList.remove('hidden');
+            clearTimeout(game.scareTimeout);
+            game.scareTimeout = setTimeout(() => {
+                ui.jumpscare.classList.add('hidden');
+            }, 850);
+        }
+
+        function triggerComplaint() {
+            sound.playComplaint();
+            game.complaints++;
+            game.combo = 0;
+            game.timeLeft = Math.max(0, game.timeLeft - 2.0);
+            game.shakeTime = 0.42;
+            game.shakeIntensity = 15;
+
+            ui.cutin.classList.remove('hidden');
+            clearTimeout(game.cutinTimeout);
+            game.cutinTimeout = setTimeout(() => {
+                ui.cutin.classList.add('hidden');
+            }, 720);
+        }
+
+        function triggerAketeFlash() {
+            sound.playAketeThud();
+            game.aketeCount++;
+            game.shakeTime = 0.22;
+            game.shakeIntensity = 12;
+
+            ui.aketeOverlay.classList.add('hidden');
+            void ui.aketeOverlay.offsetWidth;
+            ui.aketeOverlay.classList.remove('hidden');
+            clearTimeout(game.aketeTimeout);
+            game.aketeTimeout = setTimeout(() => {
+                ui.aketeOverlay.classList.add('hidden');
+            }, 240);
+        }
+
+        function smashPot(pot) {
+            if (pot.hit) return;
+            pot.hit = true;
+            spawnShards(pot.x, pot.y, pot.type);
+
+            if (pot.type === POT_TYPES.DANGER) {
+                const roll = Math.random();
+                if (roll < 0.10) triggerAketeFlash();
+                else if (roll < 0.40) triggerJumpscare();
+                else triggerComplaint();
+                updateHUD();
+                return;
+            }
+
+            game.potsBroken++;
+            const pool = pot.type === POT_TYPES.RARE ? RARE_POOL : NORMAL_POOL;
+            const item = pool[Math.floor(Math.random() * pool.length)];
+            game.itemCounts[item.id] = (game.itemCounts[item.id] || 0) + 1;
+
+            if (item.resetCombo) {
+                game.combo = 0;
+            } else {
+                game.combo++;
+                if (game.combo > game.maxCombo) game.maxCombo = game.combo;
+            }
+
+            const mult = item.score >= 0 ? getMultiplier() : 1;
+            const earned = item.score >= 0 ? Math.round(item.score * mult) : item.score;
+            game.score = Math.max(0, game.score + earned);
+
+            if (item.id === 'item_rent') {
+                sound.playSmash(false);
+                sound.playRentThud();
+                triggerDarkFlash();
+                game.shakeTime = 0.25;
+                game.shakeIntensity = 10;
+            } else if (item.id === 'item_ochimusha') {
+                sound.playSmash(true);
+                sound.playOchimusha();
+                game.hitstopTime = 0.05;
+                game.shakeTime = 0.28;
+                game.shakeIntensity = 14;
+            } else if (item.type === 'gag') {
+                sound.playSmash(false);
+                sound.playGag();
+                game.shakeTime = 0.14;
+                game.shakeIntensity = 6;
+            } else if (pot.type === POT_TYPES.RARE) {
+                sound.playSmash(true);
+                game.shakeTime = 0.22;
+                game.shakeIntensity = 10;
+            } else {
+                sound.playSmash(false);
+                game.shakeTime = 0.12;
+                game.shakeIntensity = 6;
+            }
+
+            game.popups.push({
+                x: pot.x,
+                y: pot.y - 8,
+                vy: -95,
+                item,
+                scoreText: earned >= 0 ? `+${earned}` : `${earned}`,
+                isRare: item.type === 'rare' || pot.type === POT_TYPES.RARE,
+                life: 1.05,
+                maxLife: 1.05
+            });
+
+            updateHUD();
+        }
+
+        function handlePointerHit(clientX, clientY) {
+            if (game.state !== 'playing') return;
+            const rect = canvas.getBoundingClientRect();
+            const x = clientX - rect.left;
+            const y = clientY - rect.top;
+
+            game.slashTrail.push({ x, y, life: 0.18 });
+
+            for (let i = game.pots.length - 1; i >= 0; i--) {
+                const pot = game.pots[i];
+                if (pot.hit) continue;
+                if (Math.hypot(pot.x - x, pot.y - y) <= pot.radius + 22) {
+                    smashPot(pot);
+                }
+            }
+        }
+
+        canvas.addEventListener('pointerdown', (e) => {
+            sound.init();
+            game.isPointerDown = true;
+            handlePointerHit(e.clientX, e.clientY);
+        });
+        canvas.addEventListener('pointermove', (e) => {
+            if (!game.isPointerDown) return;
+            handlePointerHit(e.clientX, e.clientY);
+        });
+        window.addEventListener('pointerup', () => { game.isPointerDown = false; });
+        window.addEventListener('pointercancel', () => { game.isPointerDown = false; });
+
+        function updateHUD() {
+            ui.time.textContent = game.timeLeft.toFixed(1);
+            ui.time.className = game.timeLeft <= 10.0
+                ? 'text-2xl font-black text-red-400 tabular-nums leading-tight animate-pulse'
+                : 'text-2xl font-black text-white tabular-nums leading-tight';
+            ui.score.textContent = game.score.toLocaleString();
+            ui.feverBadge.classList.toggle('hidden', !(game.state === 'playing' && game.timeLeft <= 10.0));
+
+            if (game.combo >= 2) {
+                ui.comboWrap.style.opacity = '1';
+                ui.combo.textContent = game.combo;
+                ui.multiplier.textContent = `x${getMultiplier().toFixed(2).replace(/\.00$/, '')}`;
+            } else {
+                ui.comboWrap.style.opacity = '0';
+            }
+        }
+
+        function startGame(e) {
+            if (e && typeof e.preventDefault === 'function' && e.type === 'touchend') {
+                e.preventDefault();
+            }
+            const now = Date.now();
+            if (now - game.lastStartAt < 300) return;
+            game.lastStartAt = now;
+
+            ui.screenTitle.classList.add('hidden');
+            ui.screenTitle.style.display = 'none';
+            ui.screenResult.classList.add('hidden');
+            ui.screenResult.style.display = '';
+            ui.cutin.classList.add('hidden');
+            ui.jumpscare.classList.add('hidden');
+            ui.aketeOverlay.classList.add('hidden');
+            ui.darkFlash.classList.add('hidden');
+            ui.hud.classList.remove('hidden');
+
+            game.state = 'playing';
+            game.timeLeft = ROUND_SECONDS;
+            game.score = 0;
+            game.combo = 0;
+            game.maxCombo = 0;
+            game.potsBroken = 0;
+            game.complaints = 0;
+            game.scares = 0;
+            game.aketeCount = 0;
+            game.itemCounts = {};
+            game.pots = [];
+            game.particles = [];
+            game.popups = [];
+            game.slashTrail = [];
+            game.spawnTimer = 0.05;
+            game.hitstopTime = 0;
+            game.lastTime = 0;
+
+            resizeCanvas();
+            updateHUD();
+            for (let i = 0; i < 4; i++) spawnPot();
+
+            try {
+                sound.init();
+                sound.bgmStep = 0;
+                sound.startBGM(false);
+            } catch (err) {}
+        }
+
+        function backToTitle() {
+            sound.stopBGM();
+            game.state = 'title';
+            game.pots = [];
+            ui.hud.classList.add('hidden');
+            ui.feverBadge.classList.add('hidden');
+            ui.screenResult.classList.add('hidden');
+            ui.cutin.classList.add('hidden');
+            ui.jumpscare.classList.add('hidden');
+            ui.aketeOverlay.classList.add('hidden');
+            ui.darkFlash.classList.add('hidden');
+            ui.screenTitle.classList.remove('hidden');
+            ui.screenTitle.style.display = '';
+            document.getElementById('title-highscore').textContent = game.highScore.toLocaleString();
+        }
+
+        function getRankTitle(score) {
+            if (score >= 16000) return '444号室の破壊神（即退去）';
+            if (score >= 11000) return '深夜の騒音モンスター';
+            if (score >= 7000) return '熟練の壺クラッシャー';
+            if (score >= 4000) return '怪異よりうるさい住人';
+            if (score >= 1500) return 'うっかり壺割り名人';
+            return '寝ぼけてただけの人';
+        }
+
+        function showResult() {
+            sound.stopBGM();
+            game.state = 'result';
+            ui.hud.classList.add('hidden');
+            ui.feverBadge.classList.add('hidden');
+            ui.cutin.classList.add('hidden');
+            ui.jumpscare.classList.add('hidden');
+            ui.aketeOverlay.classList.add('hidden');
+            ui.darkFlash.classList.add('hidden');
+            ui.screenResult.classList.remove('hidden');
+            ui.screenResult.style.display = '';
+
+            const isNew = game.score > game.highScore;
+            if (isNew) {
+                game.highScore = game.score;
+                try {
+                    localStorage.setItem('tsubowari_444_highscore', String(game.highScore));
+                } catch (e) {}
+            }
+
+            document.getElementById('result-score').textContent = game.score.toLocaleString();
+            document.getElementById('result-newrecord').classList.toggle('hidden', !isNew);
+            document.getElementById('result-rank').textContent = getRankTitle(game.score);
+            document.getElementById('result-pots').textContent = game.potsBroken;
+            document.getElementById('result-maxcombo').textContent = game.maxCombo;
+            document.getElementById('result-complaints').textContent = game.complaints;
+            document.getElementById('result-scares').textContent = game.scares;
+            document.getElementById('result-akete-count').textContent = game.aketeCount;
+            document.getElementById('result-akete-badge').classList.toggle('hidden', game.aketeCount === 0);
+
+            let topId = null;
+            let topCount = 0;
+            for (const [id, count] of Object.entries(game.itemCounts)) {
+                if (count > topCount) {
+                    topCount = count;
+                    topId = id;
+                }
+            }
+            const topItem = ITEMS.find(i => i.id === topId);
+            const iconBox = document.getElementById('result-topitem-icon');
+            iconBox.innerHTML = '';
+            if (topItem) {
+                const cell = SHEET_GRID[topItem.id];
+                if (cell && assets.sheet9 && assets.sheet9.naturalWidth > 0) {
+                    const tc = document.createElement('canvas');
+                    tc.width = 96;
+                    tc.height = 96;
+                    tc.className = 'w-full h-full';
+                    drawSheetCell(tc.getContext('2d'), assets.sheet9, cell.col, cell.row, 48, 48, 86);
+                    iconBox.appendChild(tc);
+                } else if (topItem.id === 'item_jumpscare' && assets.jumpscareReady) {
+                    const imgEl = document.createElement('img');
+                    imgEl.src = ASSET_PATHS.jumpscare;
+                    imgEl.className = 'w-full h-full object-contain p-0.5';
+                    iconBox.appendChild(imgEl);
+                } else {
+                    iconBox.textContent = topItem.icon;
+                }
+                document.getElementById('result-topitem-name').textContent = topItem.name;
+                document.getElementById('result-topitem-count').textContent = `${topCount}回出現`;
+            } else {
+                iconBox.textContent = '🏺';
+                document.getElementById('result-topitem-name').textContent = 'まだ割ってない';
+                document.getElementById('result-topitem-count').textContent = '0回出現';
+            }
+        }
+
+        function copyShareText() {
+            const rank = getRankTitle(game.score);
+            const aketeLine = game.aketeCount > 0 ? `\n👁️ 怪異『アケテ』を目撃 (${game.aketeCount}回)` : '';
+            const text = `『深夜の壺割り 〜444号室の怪異〜』\nスコア: ${game.score.toLocaleString()}点\n割った壺: ${game.potsBroken}個 / 最高コンボ: ${game.maxCombo}\n称号: 【${rank}】${aketeLine}\n#深夜の壺割り #444号室の怪異`;
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.left = '-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                const toast = document.getElementById('copy-toast');
+                toast.classList.remove('hidden');
+                setTimeout(() => toast.classList.add('hidden'), 2200);
+            } catch (e) {}
+            document.body.removeChild(ta);
+        }
+
+        const btnStart = document.getElementById('btn-start');
+        btnStart.addEventListener('click', startGame);
+        btnStart.addEventListener('touchend', startGame, { passive: false });
+
+        const btnRetry = document.getElementById('btn-retry');
+        btnRetry.addEventListener('click', startGame);
+        btnRetry.addEventListener('touchend', startGame, { passive: false });
+
+        document.getElementById('btn-quit').addEventListener('click', backToTitle);
+        document.getElementById('btn-result-title').addEventListener('click', backToTitle);
+        document.getElementById('btn-share').addEventListener('click', copyShareText);
+        ui.btnMuteTitle.addEventListener('click', () => { sound.toggleMute(); updateMuteIcons(); });
+        ui.btnMuteHud.addEventListener('click', () => { sound.toggleMute(); updateMuteIcons(); });
+
+        /**
+         * =========================================================
+         * 7. Background: Room 444 Illustration + Fallback
+         * =========================================================
+         */
+        function drawRoomBackground() {
+            const w = game.width;
+            const h = game.height;
+
+            if (assets.bgRoom && assets.bgRoom.naturalWidth > 0) {
+                drawImageCover(ctx, assets.bgRoom, w, h);
+
+                const vig = ctx.createRadialGradient(w / 2, h * 0.54, w * 0.16, w / 2, h * 0.54, w * 0.85);
+                vig.addColorStop(0, 'rgba(0, 0, 0, 0.08)');
+                vig.addColorStop(1, 'rgba(0, 0, 0, 0.52)');
+                ctx.fillStyle = vig;
+                ctx.fillRect(0, 0, w, h);
+
+                game.wisps.forEach(wisp => {
+                    const wx = wisp.x * w + Math.sin(game.clockAngle * 1.5 + wisp.phase) * 14;
+                    const wy = wisp.y * h;
+                    ctx.fillStyle = 'rgba(196, 181, 253, 0.28)';
+                    ctx.beginPath();
+                    ctx.arc(wx, wy, wisp.r, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+                return;
+            }
+
+            // Procedural fallback Room 444
+            const horizon = h * 0.56;
+            const wallGrad = ctx.createLinearGradient(0, 0, 0, horizon);
+            wallGrad.addColorStop(0, '#100e20');
+            wallGrad.addColorStop(1, '#231f3a');
+            ctx.fillStyle = wallGrad;
+            ctx.fillRect(0, 0, w, horizon);
+
+            const winW = Math.min(w * 0.42, 165);
+            const winH = h * 0.21;
+            const winX = (w - winW) / 2;
+            const winY = h * 0.14;
+
+            ctx.fillStyle = '#2d2848';
+            ctx.fillRect(winX - 7, winY - 7, winW + 14, winH + 14);
+            const skyGrad = ctx.createLinearGradient(0, winY, 0, winY + winH);
+            skyGrad.addColorStop(0, '#0f172a');
+            skyGrad.addColorStop(1, '#312e81');
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(winX, winY, winW, winH);
+
+            ctx.fillStyle = '#fef9c3';
+            ctx.beginPath();
+            ctx.arc(winX + winW * 0.72, winY + winH * 0.29, 17, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#1b1730';
+            ctx.fillRect(winX + winW / 2 - 3, winY, 6, winH);
+            ctx.fillRect(winX, winY + winH * 0.55 - 3, winW, 6);
+
+            ctx.save();
+            ctx.translate(w * 0.16, h * 0.28);
+            ctx.rotate(-0.08);
+            ctx.fillStyle = '#fef3c7';
+            ctx.strokeStyle = '#92400e';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.roundRect(-26, -16, 52, 32, 6);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#7f1d1d';
+            ctx.font = '900 18px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('444', 0, 1);
+            ctx.restore();
+
+            const clkX = w * 0.84;
+            const clkY = h * 0.28;
+            ctx.fillStyle = '#3b335c';
+            ctx.beginPath();
+            ctx.arc(clkX, clkY, 20, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#e2e8f0';
+            ctx.beginPath();
+            ctx.arc(clkX, clkY, 16, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#1e1b4b';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(clkX, clkY);
+            ctx.lineTo(clkX + Math.cos(game.clockAngle) * 11, clkY + Math.sin(game.clockAngle) * 11);
+            ctx.stroke();
+
+            const floorGrad = ctx.createLinearGradient(0, horizon, 0, h);
+            floorGrad.addColorStop(0, '#2a221c');
+            floorGrad.addColorStop(1, '#14100d');
+            ctx.fillStyle = floorGrad;
+            ctx.fillRect(0, horizon, w, h - horizon);
+
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+            ctx.lineWidth = 2;
+            for (let i = -3; i <= 3; i++) {
+                ctx.beginPath();
+                ctx.moveTo(w / 2 + i * 36, horizon);
+                ctx.lineTo(w / 2 + i * 112, h);
+                ctx.stroke();
+            }
+
+            const spotGrad = ctx.createRadialGradient(w / 2, h * 0.54, 24, w / 2, h * 0.54, w * 0.72);
+            spotGrad.addColorStop(0, 'rgba(255, 245, 200, 0.16)');
+            spotGrad.addColorStop(0.55, 'rgba(167, 139, 250, 0.05)');
+            spotGrad.addColorStop(1, 'rgba(0, 0, 0, 0.58)');
+            ctx.fillStyle = spotGrad;
+            ctx.fillRect(0, 0, w, h);
+
+            game.wisps.forEach(wisp => {
+                const wx = wisp.x * w + Math.sin(game.clockAngle * 1.5 + wisp.phase) * 14;
+                const wy = wisp.y * h;
+                ctx.fillStyle = 'rgba(125, 211, 252, 0.25)';
+                ctx.beginPath();
+                ctx.arc(wx, wy, wisp.r, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+
+        /**
+         * =========================================================
+         * 8. Main Animation Loop
+         * =========================================================
+         */
+        function loop(timestamp) {
+            if (!game.lastTime) game.lastTime = timestamp;
+            const rawDt = Math.min((timestamp - game.lastTime) / 1000, 0.05);
+            game.lastTime = timestamp;
+
+            if (game.hitstopTime > 0) {
+                game.hitstopTime = Math.max(0, game.hitstopTime - rawDt);
+                requestAnimationFrame(loop);
+                return;
+            }
+            const dt = rawDt;
+
+            game.clockAngle += dt * 0.9;
+            game.titlePotAngle += dt * 2.4;
+
+            game.wisps.forEach(wisp => {
+                wisp.y -= wisp.speed * dt;
+                if (wisp.y < -0.05) {
+                    wisp.y = 1.05;
+                    wisp.x = Math.random();
+                }
+            });
+
+            let shakeX = 0;
+            let shakeY = 0;
+            if (game.shakeTime > 0) {
+                game.shakeTime = Math.max(0, game.shakeTime - dt);
+                shakeX = (Math.random() - 0.5) * 2 * game.shakeIntensity;
+                shakeY = (Math.random() - 0.5) * 2 * game.shakeIntensity;
+            }
+
+            ctx.save();
+            ctx.translate(shakeX, shakeY);
+
+            drawRoomBackground();
+
+            if (game.state === 'title') {
+                drawPot(ctx, game.width / 2, game.height * 0.54, 56, POT_TYPES.NORMAL, 1, game.titlePotAngle);
+            } else if (game.state === 'playing') {
+                game.timeLeft -= dt;
+                const isFever = game.timeLeft <= 10.0;
+                if (isFever && !sound.isUrgent && !sound.isMuted) {
+                    sound.startBGM(true);
+                }
+                if (game.timeLeft <= 0) {
+                    game.timeLeft = 0;
+                    updateHUD();
+                    showResult();
+                } else {
+                    updateHUD();
+                }
+
+                const maxPots = isFever ? 8 : 6;
+                const minPots = isFever ? 6 : 4;
+                if (game.pots.length < minPots) {
+                    spawnPot();
+                } else {
+                    game.spawnTimer -= dt;
+                    if (game.spawnTimer <= 0 && game.pots.length < maxPots) {
+                        spawnPot();
+                        game.spawnTimer = isFever ? 0.16 : 0.28;
+                    }
+                }
+
+                for (let i = game.pots.length - 1; i >= 0; i--) {
+                    const p = game.pots[i];
+                    p.wobble += dt * 5.4;
+                    p.scale = Math.min(1, p.scale + dt * 8.5);
+                    p.life -= dt;
+                    if (p.hit || p.life <= 0) {
+                        game.pots.splice(i, 1);
+                        continue;
+                    }
+                    drawPot(ctx, p.x, p.y, p.radius, p.type, p.scale, p.wobble);
+                }
+            }
+
+            if (game.slashTrail.length > 1) {
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+                ctx.lineWidth = 4.5;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                for (let i = 0; i < game.slashTrail.length; i++) {
+                    const t = game.slashTrail[i];
+                    if (i === 0) ctx.moveTo(t.x, t.y);
+                    else ctx.lineTo(t.x, t.y);
+                }
+                ctx.stroke();
+            }
+            for (let i = game.slashTrail.length - 1; i >= 0; i--) {
+                game.slashTrail[i].life -= dt;
+                if (game.slashTrail[i].life <= 0) game.slashTrail.splice(i, 1);
+            }
+
+            for (let i = game.particles.length - 1; i >= 0; i--) {
+                const pt = game.particles[i];
+                pt.life -= dt;
+                if (pt.life <= 0) {
+                    game.particles.splice(i, 1);
+                    continue;
+                }
+                pt.vy += 660 * dt;
+                pt.x += pt.vx * dt;
+                pt.y += pt.vy * dt;
+                pt.rot += pt.vRot * dt;
+
+                ctx.save();
+                ctx.globalAlpha = pt.life / pt.maxLife;
+                ctx.translate(pt.x, pt.y);
+                ctx.rotate(pt.rot);
+                ctx.fillStyle = pt.color;
+                ctx.beginPath();
+                ctx.moveTo(0, -pt.size);
+                ctx.lineTo(pt.size * 0.8, pt.size * 0.6);
+                ctx.lineTo(-pt.size * 0.7, pt.size * 0.4);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            }
+
+            for (let i = game.popups.length - 1; i >= 0; i--) {
+                const pop = game.popups[i];
+                pop.life -= dt;
+                if (pop.life <= 0) {
+                    game.popups.splice(i, 1);
+                    continue;
+                }
+                pop.y += pop.vy * dt;
+                pop.vy *= 0.94;
+
+                const alpha = Math.min(1, (pop.life / pop.maxLife) * 1.4);
+                ctx.save();
+                ctx.globalAlpha = alpha;
+                ctx.textAlign = 'center';
+
+                drawItem(ctx, pop.item, pop.x, pop.y, 76);
+
+                ctx.font = '900 17px "Zen Kaku Gothic New", sans-serif';
+                ctx.lineWidth = 4;
+                ctx.strokeStyle = 'rgba(0,0,0,0.88)';
+                const scoreColor = pop.item.id === 'item_rent' ? '#f87171' : pop.isRare ? '#fde047' : pop.item.type === 'gag' ? '#fb923c' : '#ffffff';
+                ctx.strokeText(`${pop.scoreText} ${pop.item.comment}`, pop.x, pop.y - 46);
+                ctx.fillStyle = scoreColor;
+                ctx.fillText(`${pop.scoreText} ${pop.item.comment}`, pop.x, pop.y - 46);
+
+                ctx.font = '700 12px "Zen Kaku Gothic New", sans-serif';
+                ctx.strokeText(pop.item.name, pop.x, pop.y + 46);
+                ctx.fillStyle = '#f3f4f6';
+                ctx.fillText(pop.item.name, pop.x, pop.y + 46);
+
+                ctx.restore();
+            }
+
+            ctx.restore();
+            requestAnimationFrame(loop);
+        }
+
+        window.onload = function () {
+            resizeCanvas();
+            requestAnimationFrame(loop);
+        };
+    </script>
+</body>
+</html>
