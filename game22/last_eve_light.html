@@ -53,19 +53,25 @@
       height: 100%;
       object-fit: cover;
       opacity: 0;
-      transition: opacity 1.2s ease;
+      transition: opacity 0.45s ease;
       z-index: 1;
       pointer-events: none;
+      will-change: opacity;
+    }
+    .bg-image.prev-layer {
+      opacity: 1;
+      z-index: 1;
     }
     .bg-image.active {
       opacity: 1;
+      z-index: 2;
     }
 
     .fallback-scene {
       position: absolute;
       inset: 0;
-      z-index: 1;
-      transition: opacity 1.2s ease;
+      z-index: 0;
+      transition: opacity 0.45s ease;
       pointer-events: none;
     }
     .fallback-scene svg {
@@ -228,16 +234,24 @@
       pointer-events: none;
     }
     .char-img {
+      position: absolute;
+      bottom: 0;
       max-height: 100%;
       max-width: 92vw;
       object-fit: contain;
       filter: drop-shadow(0 8px 26px rgba(0, 0, 0, 0.42));
       opacity: 0;
-      transition: opacity 0.5s ease;
+      transition: opacity 0.24s ease;
       pointer-events: none;
+      will-change: opacity;
+    }
+    .char-img.prev-layer {
+      opacity: 1;
+      z-index: 1;
     }
     .char-img.visible {
       opacity: 1;
+      z-index: 2;
     }
 
     .char-silhouette {
@@ -250,8 +264,9 @@
       align-items: center;
       justify-content: flex-end;
       opacity: 0.62;
-      transition: opacity 0.5s ease;
+      transition: opacity 0.4s ease;
       pointer-events: none;
+      z-index: 0;
     }
     .char-silhouette .head {
       width: 94px;
@@ -405,8 +420,8 @@
 </head>
 <body>
   <div id="stage" class="game-stage">
-    <img id="bgNightImg" class="bg-image" alt="夜の病室" />
-    <img id="bgMorningImg" class="bg-image" alt="朝の病室" />
+    <img id="bgNightImg" class="bg-image active" alt="夜の病室" decoding="async" />
+    <img id="bgMorningImg" class="bg-image" alt="朝の病室" decoding="async" />
 
     <div id="fallbackScene" class="fallback-scene">
       <svg id="fallbackSvgNight" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
@@ -482,7 +497,10 @@
 
     <div id="charLayer" class="char-layer hidden">
       <div id="charWrapper" class="char-wrapper">
-        <img id="charImg" class="char-img" alt="雪斗" />
+        <img id="charNormalImg" class="char-img" alt="雪斗（通常）" decoding="async" />
+        <img id="charSadImg" class="char-img" alt="雪斗（切ない）" decoding="async" />
+        <img id="charSurpriseImg" class="char-img" alt="雪斗（驚き）" decoding="async" />
+        <img id="charClosedImg" class="char-img" alt="雪斗（閉眼）" decoding="async" />
         <div id="charSilhouette" class="char-silhouette">
           <div class="head"></div>
           <div class="scarf"></div>
@@ -493,7 +511,6 @@
 
     <div id="fadeOverlay" class="fade-overlay"></div>
 
-    <!-- タイトル画面（画像設定ボタンなし） -->
     <section id="titleScreen" class="absolute inset-0 flex flex-col items-center justify-between px-6 py-10 text-center" style="z-index: 30;">
       <div class="w-full flex items-center justify-between max-w-4xl">
         <a href="./index.html" class="glass-btn px-4 py-2 rounded-full text-xs sm:text-sm tracking-widest text-[#f4f7fc] no-underline pointer-events-auto" style="z-index: 31;">
@@ -525,7 +542,6 @@
       </footer>
     </section>
 
-    <!-- ゲーム上部メニューバー（画像設定ボタンなし） -->
     <header id="gameHud" class="hidden absolute top-0 left-0 right-0 flex items-center justify-between px-4 py-3 max-w-5xl mx-auto" style="z-index: 28;">
       <button id="backToTitleBtn" type="button" class="glass-btn px-3.5 py-1.5 rounded-full text-xs tracking-widest text-[#f4f7fc]">
         ← タイトル
@@ -572,16 +588,16 @@
     const SCRIPT = {
       start: [
         { sceneTag: "Scene 1", bg: "bg_night", lightsOff: false, char: "none", speaker: "", text: "静まり返った、クリスマスイブの病室。\n窓の向こうにしんしんと雪が降り続けている。" },
-        { sceneTag: "Scene 1", char: "none", speaker: "", text: "規則的な電子音と、点滴の滴る音。\n消毒液の匂いに混じって、ベッド脇に置いたキャンドルの温かい香りが微かに漂っていた。" },
+        { sceneTag: "Scene 1", char: "none", speaker: "", text: "規則的な電子音と、点滴の滴る音。\n消毒液の匂いに混じって、ベッドサイドに置いたキャンドルの温かみのある香りがほのかに漂っていた。" },
         { sceneTag: "Scene 1", char: "char_normal", speaker: "雪斗", text: "「……メリークリスマス。\nせっかくのイブなのに、こんな静かな部屋で過ごすことになって、ごめんね」" },
-        { sceneTag: "Scene 1", char: "char_normal", speaker: "", text: "雪斗はベッドに身を預け、いつも通りの穏やかな声で笑った。\n窓の外を眺める横顔は、雪の光を受けてどこか透き通って見える。" },
+        { sceneTag: "Scene 1", char: "char_normal", speaker: "", text: "雪斗はベッドに身を預け、いつものように穏やかな声で笑みをこぼした。\n窓の外を眺める横顔は、雪の光を受けてどこか透き通って見える。" },
         { sceneTag: "Scene 1", char: "char_normal", speaker: "雪斗", text: "「外、ずいぶん降ってきたな。\n君が帰る頃には積もってるかもしれない。……ちゃんと暖かい格好、してきた？」" },
         { sceneTag: "Scene 1", char: "char_normal", speaker: "", text: "自分の体のことより、いつも先に私を気遣う人。\nその優しさが嬉しくて、同時に、胸の奥がぎゅっと痛くなる。" },
         { sceneTag: "Scene 1", char: "char_normal", speaker: "雪斗", text: "「……ん？ なんだ、そんな顔して。俺の顔、なにかついてるか？」" },
         { sceneTag: "Scene 1", char: "char_sad", speaker: "", text: "サイドテーブルには、お揃いのマグカップがふたつ並んでいる。\n中身はもうぬるくなってしまったのに、片付ける気にはなれなかった。" },
 
         { sceneTag: "Scene 2", char: "char_normal", speaker: "雪斗", text: "「……そうだ。枕元の小さな箱、取ってくれるか？\n大したものじゃないんだけど……君に渡したかったんだ」" },
-        { sceneTag: "Scene 2", char: "char_normal", speaker: "", text: "そっと手渡された、淡いリボンのかかった小さな箱。\n震えないように意識しながら受け取ると、雪斗は少し照れたように目を細めた。" },
+        { sceneTag: "Scene 2", char: "char_normal", speaker: "", text: "そっと手渡された、淡いリボンのかかった小さな箱。\n震えないように意識しながらそれを受け取ると、雪斗は少し照れくさそうに目を細めた。" },
         { sceneTag: "Scene 2", char: "char_sad", speaker: "雪斗", text: "「ほんとはさ、もっと元気なうちに、イルミネーション見ながら渡したかったんだけどな。\n……少しだけ、かっこ悪かったかな」" },
         {
           sceneTag: "Scene 2",
@@ -606,7 +622,7 @@
       ],
 
       scene3_memory: [
-        { sceneTag: "Scene 3", lightsOff: true, char: "char_normal", speaker: "", text: "消灯の時間を過ぎ、病室は小さなツリーの灯りとキャンドルだけの世界になった。\nふと、テーブルのお揃いのマグカップに目が落ちる。" },
+        { sceneTag: "Scene 3", lightsOff: true, char: "char_normal", speaker: "", text: "消灯後、病室は小さなツリーとキャンドルの灯りだけに包まれた。\nふと、テーブルのお揃いのマグカップに目が落ちる。" },
         { sceneTag: "Scene 3", lightsOff: true, char: "char_normal", speaker: "", text: "——あの日のことを、思い出す。\nまだ肌寒さの残る季節、仕事も人間関係もうまくいかなくて、私は一人で蹲るように落ち込んでいた。" },
         { sceneTag: "Scene 3", lightsOff: true, char: "char_normal", speaker: "", text: "そんな時、言葉もなく隣に座って、温かい飲み物を差し出してくれたのが雪斗だった。" },
         { sceneTag: "Scene 3", lightsOff: true, char: "char_normal", speaker: "雪斗（記憶）", text: "『……無理に元気出さなくていいから。とりあえず、これ飲んで温まりな』" },
@@ -623,7 +639,7 @@
           lightsOff: true,
           char: "char_sad",
           speaker: "",
-          text: "彼の冷たい指先が、そっと私の手を探す。\n言葉にできる時間は、もうあと少ししか残っていない。",
+          text: "彼の冷たい指先が、そっと私の手を探す。\n言葉で伝えられる時間は、あとわずかしか残されていない。",
           choices: [
             { label: "A：「お願い、まだ行かないで」", next: "end_a" },
             { label: "B：「……今までありがとう。ずっと……愛してる……」", next: "end_b" }
@@ -633,7 +649,7 @@
 
       end_a: [
         { sceneTag: "Ending A", bg: "bg_night", lightsOff: true, char: "char_sad", speaker: "", text: "こらえていた涙が、ぽろりと頬を伝い落ちた。\n離れたくなくて、彼の冷たい手を強く握り返す。" },
-        { sceneTag: "Ending A", lightsOff: true, char: "char_sad", speaker: "雪斗", text: "「……ごめん。困らせるつもりじゃなかったんだ。\n泣くなよ。君の涙、俺が拭ってあげられなくなる前に……」" },
+        { sceneTag: "Ending A", lightsOff: true, char: "char_sad", speaker: "雪斗", text: "「……ごめん。困らせるつもりじゃなかったんだ。\n泣くなよ。君の涙、俺が拭えなくなる前に……」" },
         { sceneTag: "Ending A", lightsOff: true, char: "char_closed", speaker: "", text: "雪斗はゆっくりと手を伸ばし、私の頬にそっと触れた。\n驚くほど冷たいのに、どうしようもないほど温かい手だった。" },
         { sceneTag: "Ending A", lightsOff: true, char: "char_closed", speaker: "雪斗", text: "「……ありがとう。君と出会えて、俺の人生は本当に幸せだった。\nもう、姿は見えなくなっても……君が名前を呼んでくれたら、いつでも一番近くにいるよ。」" },
         { sceneTag: "Ending A", lightsOff: true, char: "char_closed", speaker: "", text: "穏やかに微笑んだまま、雪斗は眠るように静かに目を閉じた。\n窓の外の雪だけが、いつまでも変わらずに降り続けていた。", fade: "soft-gold" },
@@ -646,12 +662,12 @@
       ],
 
       end_b: [
-        { sceneTag: "Ending B", bg: "bg_night", lightsOff: true, char: "char_surprise", speaker: "", text: "絞り出すような私の言葉を聞いた瞬間、雪斗がハッと目を見開いた。" },
+        { sceneTag: "Ending B", bg: "bg_night", lightsOff: true, char: "char_surprise", speaker: "", text: "絞り出すような私の言葉を聞いた瞬間、雪斗は驚いたように目を見開いた。" },
         { sceneTag: "Ending B", lightsOff: true, char: "char_surprise", speaker: "", text: "一瞬、時間が止まったかのような静寂。\nやがて彼の瞳がわずかに揺れ、今にもこぼれそうなほど優しい色に変わった。" },
         { sceneTag: "Ending B", lightsOff: true, char: "char_surprise", speaker: "雪斗", text: "「……っ、ずるいな、君は。\nそんなこと言われたら……置いて、行けるわけないだろ……」" },
         { sceneTag: "Ending B", lightsOff: true, char: "char_sad", speaker: "", text: "ぎゅっと握り返される指先。\nさっきまで雪みたいに冷たかったその手が、ほんの少しだけ、確かに温かさを取り戻した気がした。" },
         { sceneTag: "Ending B", lightsOff: true, char: "char_closed", speaker: "雪斗", text: "「……もう少しだけ、ここにいてもいいかな。……いや、絶対に、君のそばに戻るよ」" },
-        { sceneTag: "Ending B", lightsOff: false, char: "none", speaker: "", text: "やがて夜はゆっくりと溶け、窓の向こうに澄んだ朝の光が差し込む——。", fade: "whiteout", nextBg: "bg_morning", musicMode: "morning" },
+        { sceneTag: "Ending B", lightsOff: false, char: "none", speaker: "", text: "やがて夜はゆっくりと溶けていき、窓の向こうには澄み渡った朝の光が差し込んできた——。", fade: "whiteout", nextBg: "bg_morning", musicMode: "morning" },
         { sceneTag: "Ending B", bg: "bg_morning", lightsOff: false, char: "none", speaker: "", text: "翌朝。\n雪は止み、白い光に包まれた病室で、医師が信じられないというように微笑んだ。" },
         { sceneTag: "Ending B", bg: "bg_morning", lightsOff: false, char: "char_normal", speaker: "", text: "奇跡的に危機を脱した雪斗が、ゆっくりとまぶたを開ける。" },
         { sceneTag: "Ending B", bg: "bg_morning", lightsOff: false, char: "char_normal", speaker: "雪斗", text: "「……ただいま。約束するよ、これからはずっと、君の隣にいる」" },
@@ -665,15 +681,23 @@
     };
 
     const stage = document.getElementById("stage");
-    const bgNightImg = document.getElementById("bgNightImg");
-    const bgMorningImg = document.getElementById("bgMorningImg");
+    const bgImages = {
+      bg_night: document.getElementById("bgNightImg"),
+      bg_morning: document.getElementById("bgMorningImg")
+    };
+    const charImages = {
+      char_normal: document.getElementById("charNormalImg"),
+      char_sad: document.getElementById("charSadImg"),
+      char_surprise: document.getElementById("charSurpriseImg"),
+      char_closed: document.getElementById("charClosedImg")
+    };
+
     const fallbackScene = document.getElementById("fallbackScene");
     const fallbackSvgNight = document.getElementById("fallbackSvgNight");
     const fallbackSvgMorning = document.getElementById("fallbackSvgMorning");
     const windowSnowClip = document.getElementById("windowSnowClip");
 
     const charLayer = document.getElementById("charLayer");
-    const charImg = document.getElementById("charImg");
     const charSilhouette = document.getElementById("charSilhouette");
     const fadeOverlay = document.getElementById("fadeOverlay");
 
@@ -833,75 +857,165 @@
     });
     resizeSnowCanvas();
 
+    /* =========================================================
+       画像先読み（背景＋立ち絵）＆重ね替え管理
+       ========================================================= */
+    const loadedMap = {
+      bg_night: false,
+      bg_morning: false,
+      char_normal: false,
+      char_sad: false,
+      char_surprise: false,
+      char_closed: false
+    };
+
+    function preloadAllImages() {
+      Object.keys(IMG_MAP).forEach((key) => {
+        const url = IMG_MAP[key];
+        if (!url) return;
+        const targetEl = bgImages[key] || charImages[key];
+        if (targetEl) {
+          targetEl.src = url;
+          if (targetEl.complete && targetEl.naturalWidth > 0) {
+            loadedMap[key] = true;
+          }
+        }
+
+        const pre = new Image();
+        pre.decoding = "async";
+        pre.src = url;
+        pre.onload = () => {
+          loadedMap[key] = true;
+          if (typeof pre.decode === "function") {
+            pre.decode().catch(() => {});
+          }
+          if (key === currentBgKey && bgImages[key]) {
+            bgImages[key].classList.add("active");
+            fallbackScene.style.opacity = "0";
+          }
+          if (key === currentCharKey && charImages[key]) {
+            charLayer.classList.remove("hidden");
+            charImages[key].classList.add("visible");
+            charSilhouette.style.display = "none";
+          }
+        };
+        pre.onerror = () => {
+          loadedMap[key] = false;
+        };
+      });
+    }
+
     let currentBgKey = "bg_night";
     let currentCharKey = "none";
 
-    function bindImageFallback(imgEl, fallbackEl) {
-      imgEl.onload = () => {
-        imgEl.classList.add("active");
-        fallbackScene.style.opacity = "0";
-      };
-      imgEl.onerror = () => {
+    Object.keys(bgImages).forEach((key) => {
+      const imgEl = bgImages[key];
+      imgEl.addEventListener("load", () => {
+        loadedMap[key] = imgEl.naturalWidth > 0;
+        if (currentBgKey === key && loadedMap[key]) {
+          imgEl.classList.add("active");
+          fallbackScene.style.opacity = "0";
+        }
+      });
+      imgEl.addEventListener("error", () => {
+        loadedMap[key] = false;
         imgEl.classList.remove("active");
-        if (fallbackEl) fallbackScene.style.opacity = "1";
-      };
-    }
-    bindImageFallback(bgNightImg, fallbackSvgNight);
-    bindImageFallback(bgMorningImg, fallbackSvgMorning);
+        if (currentBgKey === key) fallbackScene.style.opacity = "1";
+      });
+    });
 
-    charImg.onload = () => {
-      charImg.classList.add("visible");
-      charSilhouette.style.display = "none";
-    };
-    charImg.onerror = () => {
-      charImg.classList.remove("visible");
-      charSilhouette.style.display = "flex";
-    };
+    Object.keys(charImages).forEach((key) => {
+      const imgEl = charImages[key];
+      imgEl.addEventListener("load", () => {
+        loadedMap[key] = imgEl.naturalWidth > 0;
+        if (currentCharKey === key && loadedMap[key]) {
+          imgEl.classList.add("visible");
+          charSilhouette.style.display = "none";
+        }
+      });
+      imgEl.addEventListener("error", () => {
+        loadedMap[key] = false;
+        imgEl.classList.remove("visible");
+        if (currentCharKey === key) charSilhouette.style.display = "flex";
+      });
+    });
 
     function applyBackground(key) {
+      const prevKey = currentBgKey;
       currentBgKey = key;
       const isMorning = key === "bg_morning";
       stage.classList.toggle("morning", isMorning);
       fallbackSvgNight.classList.toggle("hidden", isMorning);
       fallbackSvgMorning.classList.toggle("hidden", !isMorning);
 
-      const url = IMG_MAP[key];
-      bgNightImg.classList.remove("active");
-      bgMorningImg.classList.remove("active");
+      const nextImg = bgImages[key];
+      const hasUrl = Boolean(IMG_MAP[key]);
+      const isReady = hasUrl && nextImg && ((nextImg.complete && nextImg.naturalWidth > 0) || loadedMap[key]);
 
-      if (url) {
-        const target = isMorning ? bgMorningImg : bgNightImg;
-        if (target.getAttribute("src") !== url) {
-          target.src = url;
+      if (hasUrl && nextImg && nextImg.getAttribute("src") !== IMG_MAP[key]) {
+        nextImg.src = IMG_MAP[key];
+      }
+
+      Object.keys(bgImages).forEach((k) => bgImages[k].classList.remove("prev-layer"));
+
+      if (isReady) {
+        if (prevKey && prevKey !== key && loadedMap[prevKey]) {
+          bgImages[prevKey].classList.add("prev-layer");
         }
-        if (target.complete && target.naturalWidth > 0) {
-          target.classList.add("active");
-          fallbackScene.style.opacity = "0";
-        }
+        nextImg.classList.add("active");
+        fallbackScene.style.opacity = "0";
+
+        setTimeout(() => {
+          Object.keys(bgImages).forEach((k) => {
+            if (k !== currentBgKey) bgImages[k].classList.remove("active", "prev-layer");
+          });
+        }, 460);
       } else {
+        Object.keys(bgImages).forEach((k) => {
+          if (k !== key) bgImages[k].classList.remove("active", "prev-layer");
+        });
         fallbackScene.style.opacity = "1";
       }
       setTimeout(resizeSnowCanvas, 60);
     }
 
     function applyCharacter(key) {
+      const prevKey = currentCharKey;
       currentCharKey = key;
+
       if (!key || key === "none") {
         charLayer.classList.add("hidden");
+        Object.keys(charImages).forEach((k) => charImages[k].classList.remove("visible", "prev-layer"));
         return;
       }
+
       charLayer.classList.remove("hidden");
-      const url = IMG_MAP[key];
-      if (url) {
-        if (charImg.getAttribute("src") !== url) {
-          charImg.src = url;
+      const nextImg = charImages[key];
+      const hasUrl = Boolean(IMG_MAP[key]);
+      const isReady = hasUrl && nextImg && ((nextImg.complete && nextImg.naturalWidth > 0) || loadedMap[key]);
+
+      if (hasUrl && nextImg && nextImg.getAttribute("src") !== IMG_MAP[key]) {
+        nextImg.src = IMG_MAP[key];
+      }
+
+      Object.keys(charImages).forEach((k) => charImages[k].classList.remove("prev-layer"));
+
+      if (isReady) {
+        if (prevKey && prevKey !== "none" && prevKey !== key && loadedMap[prevKey] && charImages[prevKey]) {
+          charImages[prevKey].classList.add("prev-layer");
         }
-        if (charImg.complete && charImg.naturalWidth > 0) {
-          charImg.classList.add("visible");
-          charSilhouette.style.display = "none";
-        }
+        nextImg.classList.add("visible");
+        charSilhouette.style.display = "none";
+
+        setTimeout(() => {
+          Object.keys(charImages).forEach((k) => {
+            if (k !== currentCharKey) charImages[k].classList.remove("visible", "prev-layer");
+          });
+        }, 260);
       } else {
-        charImg.classList.remove("visible");
+        Object.keys(charImages).forEach((k) => {
+          if (k !== key) charImages[k].classList.remove("visible", "prev-layer");
+        });
         charSilhouette.style.display = "flex";
       }
     }
@@ -918,6 +1032,7 @@
       playTapSE();
       ensureAudio();
       startBgm();
+      preloadAllImages();
       currentMusicMode = "night";
 
       titleScreen.classList.add("hidden");
@@ -946,7 +1061,7 @@
       textWindow.classList.add("hidden");
       choiceContainer.classList.add("hidden");
       endingScreen.classList.add("hidden");
-      charLayer.classList.add("hidden");
+      applyCharacter("none");
       fadeOverlay.classList.remove("active", "soft-gold");
       applyBackground("bg_night");
     }
@@ -1088,6 +1203,7 @@
     hudBgmBtn.addEventListener("click", (e) => { e.stopPropagation(); toggleBgm(); });
     textWindow.addEventListener("click", advanceDialogue);
 
+    preloadAllImages();
     applyBackground("bg_night");
   </script>
 </body>
