@@ -58,14 +58,8 @@
       pointer-events: none;
       will-change: opacity;
     }
-    .bg-image.prev-layer {
-      opacity: 1;
-      z-index: 1;
-    }
-    .bg-image.active {
-      opacity: 1;
-      z-index: 2;
-    }
+    .bg-image.prev-layer { opacity: 1; z-index: 1; }
+    .bg-image.active { opacity: 1; z-index: 2; }
 
     .fallback-scene {
       position: absolute;
@@ -74,96 +68,42 @@
       transition: opacity 0.45s ease;
       pointer-events: none;
     }
-    .fallback-scene svg {
-      width: 100%;
-      height: 100%;
-      display: block;
-      pointer-events: none;
-    }
+    .fallback-scene svg { width: 100%; height: 100%; display: block; pointer-events: none; }
 
     .window-snow-clip {
       position: absolute;
-      top: 11%;
-      left: 14%;
-      width: 42%;
-      height: 44%;
-      overflow: hidden;
-      border-radius: 4px;
-      z-index: 3;
-      pointer-events: none;
+      top: 11%; left: 14%; width: 42%; height: 44%;
+      overflow: hidden; border-radius: 4px; z-index: 3; pointer-events: none;
       transition: top 1.2s ease, left 1.2s ease, width 1.2s ease, height 1.2s ease;
     }
-    .game-stage.morning .window-snow-clip {
-      top: 8%;
-      left: 12%;
-      width: 43%;
-      height: 48%;
-    }
+    .game-stage.morning .window-snow-clip { top: 8%; left: 12%; width: 43%; height: 48%; }
     @media (max-width: 640px) {
-      .window-snow-clip {
-        top: 12%;
-        left: 10%;
-        width: 52%;
-        height: 40%;
-      }
-      .game-stage.morning .window-snow-clip {
-        top: 10%;
-        left: 10%;
-        width: 52%;
-        height: 42%;
-      }
+      .window-snow-clip { top: 12%; left: 10%; width: 52%; height: 40%; }
+      .game-stage.morning .window-snow-clip { top: 10%; left: 10%; width: 52%; height: 42%; }
     }
-
-    #snowCanvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-      pointer-events: none;
-    }
+    #snowCanvas { width: 100%; height: 100%; display: block; pointer-events: none; }
 
     .lights-off-veil {
-      position: absolute;
-      inset: 0;
-      z-index: 2;
-      pointer-events: none;
-      opacity: 0;
+      position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0;
       background: radial-gradient(circle at 14% 72%, rgba(255, 165, 70, 0.16) 0%, rgba(12, 18, 38, 0.62) 42%, rgba(6, 10, 24, 0.78) 100%);
       transition: opacity 1.6s ease;
     }
-    .game-stage.lights-off .lights-off-veil {
-      opacity: 1;
-    }
-    .game-stage.morning .lights-off-veil {
-      opacity: 0;
-    }
+    .game-stage.lights-off .lights-off-veil { opacity: 1; }
+    .game-stage.morning .lights-off-veil { opacity: 0; }
 
-    .lights-layer {
-      position: absolute;
-      inset: 0;
-      z-index: 4;
-      pointer-events: none;
-      transition: opacity 1.4s ease;
-    }
-    .game-stage.morning .lights-layer {
-      opacity: 0.18;
-    }
+    .lights-layer { position: absolute; inset: 0; z-index: 4; pointer-events: none; transition: opacity 1.4s ease; }
+    .game-stage.morning .lights-layer { opacity: 0.18; }
 
     .tree-bulb {
-      position: absolute;
-      width: 11px;
-      height: 11px;
-      border-radius: 50%;
+      position: absolute; width: 11px; height: 11px; border-radius: 50%;
       background: radial-gradient(circle, #fff8d6 0%, #e6c98a 45%, rgba(230,201,138,0) 75%);
       animation: twinkle 3.2s ease-in-out infinite alternate;
-      transition: width 1.2s ease, height 1.2s ease, box-shadow 1.2s ease;
-      pointer-events: none;
+      transition: width 1.2s ease, height 1.2s ease, box-shadow 1.2s ease; pointer-events: none;
     }
     .game-stage.lights-off .tree-bulb {
-      width: 15px;
-      height: 15px;
+      width: 15px; height: 15px;
       box-shadow: 0 0 18px rgba(245, 215, 142, 0.85), 0 0 36px rgba(255, 180, 80, 0.48);
     }
-
     @keyframes twinkle {
       0% { opacity: 0.25; transform: scale(0.85); }
       50% { opacity: 0.98; transform: scale(1.25); }
@@ -171,37 +111,21 @@
     }
 
     .candle-glow {
-      position: absolute;
-      bottom: 20%;
-      left: 11%;
-      width: 170px;
-      height: 170px;
-      border-radius: 50%;
+      position: absolute; bottom: 20%; left: 11%; width: 170px; height: 170px; border-radius: 50%;
       background: radial-gradient(circle, rgba(255, 175, 85, 0.36) 0%, rgba(255, 140, 50, 0.14) 40%, rgba(255, 140, 50, 0) 72%);
       animation: flicker 2.8s ease-in-out infinite;
-      transition: width 1.2s ease, height 1.2s ease, bottom 1.2s ease, left 1.2s ease;
-      pointer-events: none;
+      transition: width 1.2s ease, height 1.2s ease, bottom 1.2s ease, left 1.2s ease; pointer-events: none;
     }
     .game-stage.lights-off .candle-glow {
-      width: 240px;
-      height: 240px;
-      bottom: calc(20% - 35px);
-      left: calc(11% - 35px);
+      width: 240px; height: 240px; bottom: calc(20% - 35px); left: calc(11% - 35px);
       background: radial-gradient(circle, rgba(255, 185, 95, 0.54) 0%, rgba(255, 140, 50, 0.26) 42%, rgba(255, 140, 50, 0) 74%);
     }
-
     .candle-flame {
-      position: absolute;
-      bottom: calc(20% + 76px);
-      left: calc(11% + 80px);
-      width: 9px;
-      height: 16px;
+      position: absolute; bottom: calc(20% + 76px); left: calc(11% + 80px); width: 9px; height: 16px;
       border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%;
       background: radial-gradient(circle at 50% 70%, #ffffff 0%, #ffd57a 45%, #ff8c2a 90%);
       box-shadow: 0 0 16px #ff9d42, 0 0 32px rgba(255, 157, 66, 0.55);
-      transform-origin: center bottom;
-      animation: flameMove 2.1s ease-in-out infinite;
-      pointer-events: none;
+      transform-origin: center bottom; animation: flameMove 2.1s ease-in-out infinite; pointer-events: none;
     }
     @keyframes flicker {
       0%, 100% { transform: scale(1); opacity: 0.82; }
@@ -215,183 +139,176 @@
     }
 
     .char-layer {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-      z-index: 5;
-      pointer-events: none;
-      padding-bottom: 10vh;
+      position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center;
+      z-index: 5; pointer-events: none; padding-bottom: 10vh;
     }
     .char-wrapper {
-      position: relative;
-      height: 78vh;
-      max-height: 740px;
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-      pointer-events: none;
+      position: relative; height: 78vh; max-height: 740px;
+      display: flex; align-items: flex-end; justify-content: center; pointer-events: none;
     }
     .char-img {
-      position: absolute;
-      bottom: 0;
-      max-height: 100%;
-      max-width: 92vw;
-      object-fit: contain;
+      position: absolute; bottom: 0; max-height: 100%; max-width: 92vw; object-fit: contain;
       filter: drop-shadow(0 8px 26px rgba(0, 0, 0, 0.42));
-      opacity: 0;
-      transition: opacity 0.24s ease;
-      pointer-events: none;
-      will-change: opacity;
+      opacity: 0; transition: opacity 0.24s ease; pointer-events: none; will-change: opacity;
     }
-    .char-img.prev-layer {
-      opacity: 1;
-      z-index: 1;
-    }
-    .char-img.visible {
-      opacity: 1;
-      z-index: 2;
-    }
+    .char-img.prev-layer { opacity: 1; z-index: 1; }
+    .char-img.visible { opacity: 1; z-index: 2; }
 
     .char-silhouette {
-      position: absolute;
-      bottom: 0;
-      width: 220px;
-      height: 460px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: flex-end;
-      opacity: 0.62;
-      transition: opacity 0.4s ease;
-      pointer-events: none;
-      z-index: 0;
+      position: absolute; bottom: 0; width: 220px; height: 460px;
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+      opacity: 0.62; transition: opacity 0.4s ease; pointer-events: none; z-index: 0;
     }
     .char-silhouette .head {
-      width: 94px;
-      height: 110px;
-      border-radius: 48% 48% 44% 44%;
+      width: 94px; height: 110px; border-radius: 48% 48% 44% 44%;
       background: linear-gradient(180deg, rgba(226, 232, 244, 0.52) 0%, rgba(165, 178, 202, 0.3) 100%);
-      box-shadow: 0 0 28px rgba(230, 201, 138, 0.18);
-      margin-bottom: -8px;
+      box-shadow: 0 0 28px rgba(230, 201, 138, 0.18); margin-bottom: -8px;
     }
-    .char-silhouette .scarf {
-      width: 114px;
-      height: 36px;
-      border-radius: 18px;
-      background: rgba(65, 72, 88, 0.78);
-      z-index: 2;
-      margin-bottom: -14px;
-    }
-    .char-silhouette .body {
-      width: 206px;
-      height: 320px;
-      border-radius: 88px 88px 0 0;
-      background: linear-gradient(180deg, rgba(234, 228, 216, 0.48) 0%, rgba(120, 118, 112, 0.24) 100%);
-    }
+    .char-silhouette .scarf { width: 114px; height: 36px; border-radius: 18px; background: rgba(65, 72, 88, 0.78); z-index: 2; margin-bottom: -14px; }
+    .char-silhouette .body { width: 206px; height: 320px; border-radius: 88px 88px 0 0; background: linear-gradient(180deg, rgba(234, 228, 216, 0.48) 0%, rgba(120, 118, 112, 0.24) 100%); }
 
     .fade-overlay {
-      position: absolute;
-      inset: 0;
-      z-index: 20;
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 1.5s ease;
-      background: #ffffff;
+      position: absolute; inset: 0; z-index: 20; pointer-events: none; opacity: 0;
+      transition: opacity 1.5s ease; background: #ffffff;
     }
-    .fade-overlay.active {
-      opacity: 1;
-    }
+    .fade-overlay.active { opacity: 1; }
     .fade-overlay.soft-gold {
       background: radial-gradient(circle, rgba(255, 248, 225, 0.94) 0%, rgba(220, 202, 168, 0.92) 55%, rgba(14, 20, 38, 0.98) 100%);
     }
 
+    /* =========================================================
+       上部HUD（イラスト風ガラスバッジ）
+       ========================================================= */
+    .hud-pill {
+      background: rgba(12, 18, 32, 0.65);
+      border: 1px solid rgba(230, 201, 138, 0.45);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #f4efe2;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+    .hud-pill:hover, .hud-pill:active {
+      background: rgba(230, 201, 138, 0.22);
+      border-color: rgba(245, 223, 176, 0.9);
+    }
+    .hud-scene-badge {
+      background: rgba(12, 18, 32, 0.55);
+      border: 1px solid rgba(230, 201, 138, 0.35);
+      color: #e6c98a;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      letter-spacing: 0.14em;
+    }
+
+    /* =========================================================
+       テキストウィンドウ（ゴールド二重枠＋ダイヤ装飾＋ネームプレート）
+       ========================================================= */
     .text-window {
       position: absolute;
-      bottom: max(16px, env(safe-area-inset-bottom));
+      bottom: max(18px, env(safe-area-inset-bottom));
       left: 50%;
       transform: translateX(-50%);
-      width: min(94vw, 800px);
-      min-height: 152px;
-      padding: 20px 24px 24px;
-      border-radius: 16px;
-      background: rgba(10, 16, 32, 0.78);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(230, 201, 138, 0.36);
-      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      width: min(94vw, 840px);
+      min-height: 150px;
+      padding: 28px 28px 26px;
+      background: linear-gradient(180deg, rgba(16, 22, 36, 0.88) 0%, rgba(10, 15, 26, 0.92) 100%);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(230, 201, 138, 0.72);
+      border-radius: 6px;
+      box-shadow: 0 14px 42px rgba(0, 0, 0, 0.62), inset 0 0 0 1px rgba(230, 201, 138, 0.18);
       z-index: 25;
       cursor: pointer;
     }
+    .text-window::before {
+      content: "";
+      position: absolute;
+      inset: 5px;
+      border: 1px solid rgba(230, 201, 138, 0.38);
+      border-radius: 3px;
+      pointer-events: none;
+    }
+    .corner-gem {
+      position: absolute;
+      width: 7px;
+      height: 7px;
+      background: #f0d79c;
+      border: 1px solid #8c6a2d;
+      transform: rotate(45deg);
+      pointer-events: none;
+      z-index: 2;
+    }
+    .corner-gem.tl { top: 2px; left: 2px; }
+    .corner-gem.tr { top: 2px; right: 2px; }
+    .corner-gem.bl { bottom: 2px; left: 2px; }
+    .corner-gem.br { bottom: 2px; right: 2px; }
+
     .game-stage.morning .text-window {
-      background: rgba(255, 252, 246, 0.88);
+      background: linear-gradient(180deg, rgba(255, 252, 245, 0.92) 0%, rgba(244, 238, 224, 0.94) 100%);
       color: #242b38;
-      border-color: rgba(180, 150, 95, 0.45);
-      box-shadow: 0 12px 36px rgba(60, 75, 100, 0.16);
+      border-color: rgba(180, 145, 78, 0.78);
+      box-shadow: 0 12px 36px rgba(60, 75, 100, 0.22);
     }
 
     .speaker-badge {
-      display: inline-block;
-      margin-bottom: 8px;
-      padding: 2px 14px;
-      border-radius: 999px;
-      font-size: 0.9rem;
-      letter-spacing: 0.14em;
-      color: #0a1020;
-      background: linear-gradient(135deg, #f3dfb0 0%, #d4b168 100%);
-      font-weight: 600;
-    }
-
-    .scene-tag {
       position: absolute;
-      top: 14px;
-      right: 18px;
-      font-size: 0.72rem;
-      letter-spacing: 0.14em;
-      color: rgba(230, 201, 138, 0.82);
-    }
-    .game-stage.morning .scene-tag {
-      color: rgba(140, 110, 58, 0.85);
+      top: -19px;
+      left: 26px;
+      padding: 4px 28px;
+      font-size: 0.96rem;
+      letter-spacing: 0.2em;
+      font-weight: 600;
+      color: #fff6df;
+      background: linear-gradient(180deg, #6e5730 0%, #3d2e17 100%);
+      border: 1.5px solid #e6c98a;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 245, 210, 0.35);
+      clip-path: polygon(10px 0%, calc(100% - 10px) 0%, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0% 50%);
+      z-index: 3;
     }
 
     .dialogue-text {
-      font-size: clamp(0.96rem, 2.4vw, 1.1rem);
-      line-height: 1.88;
-      letter-spacing: 0.04em;
-      min-height: 3.8em;
+      position: relative;
+      z-index: 2;
+      font-size: clamp(0.98rem, 2.5vw, 1.14rem);
+      line-height: 1.9;
+      letter-spacing: 0.05em;
+      min-height: 3.6em;
       white-space: pre-wrap;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
     }
+    .game-stage.morning .dialogue-text { text-shadow: none; }
 
     .next-indicator {
       position: absolute;
-      right: 18px;
-      bottom: 12px;
+      right: 22px;
+      bottom: 14px;
       font-size: 0.85rem;
-      color: var(--gold);
+      color: #f0d79c;
+      text-shadow: 0 0 8px rgba(230, 201, 138, 0.6);
       animation: bounceDown 1.3s ease-in-out infinite;
+      z-index: 2;
     }
-    .game-stage.morning .next-indicator {
-      color: #b08840;
-    }
+    .game-stage.morning .next-indicator { color: #b08840; text-shadow: none; }
     @keyframes bounceDown {
-      0%, 100% { transform: translateY(0); opacity: 0.6; }
+      0%, 100% { transform: translateY(0); opacity: 0.65; }
       50% { transform: translateY(4px); opacity: 1; }
     }
 
     .choice-btn {
       width: min(90vw, 560px);
       padding: 15px 22px;
-      border-radius: 14px;
-      background: rgba(12, 20, 40, 0.9);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(230, 201, 138, 0.62);
+      border-radius: 8px;
+      background: rgba(14, 20, 36, 0.9);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(230, 201, 138, 0.68);
       color: #f6f8fc;
       font-size: clamp(0.95rem, 2.5vw, 1.06rem);
-      letter-spacing: 0.05em;
+      letter-spacing: 0.06em;
       transition: all 0.25s ease;
-      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(230, 201, 138, 0.16);
       cursor: pointer;
     }
     .choice-btn:hover, .choice-btn:active {
@@ -426,14 +343,8 @@
     <div id="fallbackScene" class="fallback-scene">
       <svg id="fallbackSvgNight" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <linearGradient id="wallNight" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#171f33" />
-            <stop offset="100%" stop-color="#111624" />
-          </linearGradient>
-          <linearGradient id="skyNight" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#0b1630" />
-            <stop offset="100%" stop-color="#1e355e" />
-          </linearGradient>
+          <linearGradient id="wallNight" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#171f33" /><stop offset="100%" stop-color="#111624" /></linearGradient>
+          <linearGradient id="skyNight" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0b1630" /><stop offset="100%" stop-color="#1e355e" /></linearGradient>
         </defs>
         <rect width="1280" height="720" fill="url(#wallNight)" />
         <rect x="179" y="79" width="538" height="317" rx="4" fill="url(#skyNight)" stroke="#2b3348" stroke-width="10" />
@@ -457,14 +368,8 @@
 
       <svg id="fallbackSvgMorning" class="hidden" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <linearGradient id="wallMorning" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#e3edf5" />
-            <stop offset="100%" stop-color="#cfdbe6" />
-          </linearGradient>
-          <linearGradient id="skyMorning" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#b5d7f2" />
-            <stop offset="100%" stop-color="#f7f9fc" />
-          </linearGradient>
+          <linearGradient id="wallMorning" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e3edf5" /><stop offset="100%" stop-color="#cfdbe6" /></linearGradient>
+          <linearGradient id="skyMorning" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#b5d7f2" /><stop offset="100%" stop-color="#f7f9fc" /></linearGradient>
         </defs>
         <rect width="1280" height="720" fill="url(#wallMorning)" />
         <rect x="154" y="58" width="550" height="346" rx="4" fill="url(#skyMorning)" stroke="#9ab0c4" stroke-width="10" />
@@ -479,10 +384,7 @@
       </svg>
     </div>
 
-    <div id="windowSnowClip" class="window-snow-clip">
-      <canvas id="snowCanvas"></canvas>
-    </div>
-
+    <div id="windowSnowClip" class="window-snow-clip"><canvas id="snowCanvas"></canvas></div>
     <div id="lightsOffVeil" class="lights-off-veil"></div>
 
     <div id="lightsLayer" class="lights-layer">
@@ -501,11 +403,7 @@
         <img id="charSadImg" class="char-img" alt="雪斗（切ない）" decoding="async" />
         <img id="charSurpriseImg" class="char-img" alt="雪斗（驚き）" decoding="async" />
         <img id="charClosedImg" class="char-img" alt="雪斗（閉眼）" decoding="async" />
-        <div id="charSilhouette" class="char-silhouette">
-          <div class="head"></div>
-          <div class="scarf"></div>
-          <div class="body"></div>
-        </div>
+        <div id="charSilhouette" class="char-silhouette"><div class="head"></div><div class="scarf"></div><div class="body"></div></div>
       </div>
     </div>
 
@@ -513,48 +411,35 @@
 
     <section id="titleScreen" class="absolute inset-0 flex flex-col items-center justify-between px-6 py-10 text-center" style="z-index: 30;">
       <div class="w-full flex items-center justify-between max-w-4xl">
-        <a href="./index.html" class="glass-btn px-4 py-2 rounded-full text-xs sm:text-sm tracking-widest text-[#f4f7fc] no-underline pointer-events-auto" style="z-index: 31;">
-          ← メニューへ
-        </a>
-        <button id="titleBgmBtn" type="button" class="glass-btn px-4 py-2 rounded-full text-xs sm:text-sm tracking-widest text-[#f4f7fc]">
-          BGM: ON
-        </button>
+        <a href="./index.html" class="hud-pill px-4 py-2 rounded-full text-xs sm:text-sm tracking-widest no-underline pointer-events-auto" style="z-index: 31;">← メニューへ</a>
+        <button id="titleBgmBtn" type="button" class="hud-pill px-4 py-2 rounded-full text-xs sm:text-sm tracking-widest">♪ BGM: ON</button>
       </div>
-
       <div class="flex flex-col items-center gap-4 my-auto">
         <p class="text-xs sm:text-sm tracking-[0.28em] text-[#e6c98a] opacity-95">CHRISTMAS SHORT VISUAL NOVEL</p>
-        <h1 class="title-glow text-3xl sm:text-5xl font-semibold tracking-[0.12em] leading-relaxed text-center">
-          最後のイブ<br>消えない灯り
-        </h1>
-        <p class="text-sm sm:text-base tracking-[0.16em] text-[#d9e2f2] mt-1">
-          — 雪斗と過ごす、二度と来ない夜 —
-        </p>
-
+        <h1 class="title-glow text-3xl sm:text-5xl font-semibold tracking-[0.12em] leading-relaxed text-center">最後のイブ<br>消えない灯り</h1>
+        <p class="text-sm sm:text-base tracking-[0.16em] text-[#d9e2f2] mt-1">— 雪斗と過ごす、二度と来ない夜 —</p>
         <div class="flex items-center justify-center mt-8">
-          <button id="startBtn" type="button" class="cursor-pointer px-10 py-3.5 rounded-full font-semibold tracking-[0.2em] text-[#0a1020] bg-gradient-to-r from-[#f3dfb0] to-[#d4b168] shadow-[0_0_28px_rgba(230,201,138,0.4)] hover:brightness-110 active:scale-95 transition">
-            スタート
-          </button>
+          <button id="startBtn" type="button" class="cursor-pointer px-10 py-3.5 rounded-full font-semibold tracking-[0.2em] text-[#0a1020] bg-gradient-to-r from-[#f3dfb0] to-[#d4b168] shadow-[0_0_28px_rgba(230,201,138,0.4)] hover:brightness-110 active:scale-95 transition">スタート</button>
         </div>
       </div>
-
-      <footer class="text-[11px] sm:text-xs tracking-[0.14em] text-[#b9c6dc]/85">
-        © 2026 アメノウズメ / All Rights Reserved.
-      </footer>
+      <footer class="text-[11px] sm:text-xs tracking-[0.14em] text-[#b9c6dc]/85">© 2026 アメノウズメ / All Rights Reserved.</footer>
     </section>
 
-    <header id="gameHud" class="hidden absolute top-0 left-0 right-0 flex items-center justify-between px-4 py-3 max-w-5xl mx-auto" style="z-index: 28;">
-      <button id="backToTitleBtn" type="button" class="glass-btn px-3.5 py-1.5 rounded-full text-xs tracking-widest text-[#f4f7fc]">
-        ← タイトル
-      </button>
-      <button id="hudBgmBtn" type="button" class="glass-btn px-3.5 py-1.5 rounded-full text-xs tracking-widest text-[#f4f7fc]">
-        BGM: ON
-      </button>
+    <header id="gameHud" class="hidden absolute top-0 left-0 right-0 flex items-center justify-between px-4 py-3.5 max-w-6xl mx-auto" style="z-index: 28;">
+      <div id="sceneTag" class="hud-scene-badge px-3.5 py-1.5 rounded text-xs sm:text-sm font-medium">Scene 1</div>
+      <div class="flex items-center gap-2.5">
+        <button id="backToTitleBtn" type="button" class="hud-pill px-3.5 py-1.5 rounded-md text-xs tracking-wider">← タイトル</button>
+        <button id="hudBgmBtn" type="button" class="hud-pill px-3.5 py-1.5 rounded-md text-xs tracking-wider">♪ BGM: ON</button>
+      </div>
     </header>
 
     <div id="choiceContainer" class="hidden absolute inset-0 flex flex-col items-center justify-center gap-4 px-4 pb-32" style="z-index: 27;"></div>
 
     <div id="textWindow" class="text-window hidden">
-      <div id="sceneTag" class="scene-tag"></div>
+      <span class="corner-gem tl"></span>
+      <span class="corner-gem tr"></span>
+      <span class="corner-gem bl"></span>
+      <span class="corner-gem br"></span>
       <div id="speakerBadge" class="speaker-badge hidden"></div>
       <div id="dialogueText" class="dialogue-text"></div>
       <div id="nextIndicator" class="next-indicator hidden">▼</div>
@@ -565,12 +450,8 @@
       <h2 id="endingTitle" class="text-2xl sm:text-4xl font-semibold tracking-[0.12em] mb-4 text-white" style="text-shadow: 0 2px 18px rgba(0, 0, 0, 0.85);"></h2>
       <p id="endingSubtitle" class="text-sm sm:text-base text-[#f5d78e] max-w-md leading-relaxed mb-10 font-medium" style="text-shadow: 0 1px 10px rgba(0, 0, 0, 0.8);"></p>
       <div class="flex flex-col sm:flex-row gap-4 items-center justify-center w-full max-w-md">
-        <button id="replayBtn" type="button" class="whitespace-nowrap cursor-pointer px-7 py-3.5 rounded-full text-sm sm:text-base font-semibold tracking-[0.1em] text-[#0a1020] bg-gradient-to-r from-[#f7e3b2] to-[#d9b366] shadow-[0_0_24px_rgba(230,201,138,0.4)] hover:brightness-110 transition">
-          もう一度遊ぶ（別ルートを見る）
-        </button>
-        <button id="endingTitleBtn" type="button" class="whitespace-nowrap glass-btn px-7 py-3.5 rounded-full text-sm sm:text-base tracking-[0.12em] text-white">
-          タイトルへ戻る
-        </button>
+        <button id="replayBtn" type="button" class="whitespace-nowrap cursor-pointer px-7 py-3.5 rounded-full text-sm sm:text-base font-semibold tracking-[0.1em] text-[#0a1020] bg-gradient-to-r from-[#f7e3b2] to-[#d9b366] shadow-[0_0_24px_rgba(230,201,138,0.4)] hover:brightness-110 transition">もう一度遊ぶ（別ルートを見る）</button>
+        <button id="endingTitleBtn" type="button" class="whitespace-nowrap glass-btn px-7 py-3.5 rounded-full text-sm sm:text-base tracking-[0.12em] text-white">タイトルへ戻る</button>
       </div>
     </section>
   </div>
@@ -681,26 +562,15 @@
     };
 
     const stage = document.getElementById("stage");
-    const bgImages = {
-      bg_night: document.getElementById("bgNightImg"),
-      bg_morning: document.getElementById("bgMorningImg")
-    };
-    const charImages = {
-      char_normal: document.getElementById("charNormalImg"),
-      char_sad: document.getElementById("charSadImg"),
-      char_surprise: document.getElementById("charSurpriseImg"),
-      char_closed: document.getElementById("charClosedImg")
-    };
-
+    const bgImages = { bg_night: document.getElementById("bgNightImg"), bg_morning: document.getElementById("bgMorningImg") };
+    const charImages = { char_normal: document.getElementById("charNormalImg"), char_sad: document.getElementById("charSadImg"), char_surprise: document.getElementById("charSurpriseImg"), char_closed: document.getElementById("charClosedImg") };
     const fallbackScene = document.getElementById("fallbackScene");
     const fallbackSvgNight = document.getElementById("fallbackSvgNight");
     const fallbackSvgMorning = document.getElementById("fallbackSvgMorning");
     const windowSnowClip = document.getElementById("windowSnowClip");
-
     const charLayer = document.getElementById("charLayer");
     const charSilhouette = document.getElementById("charSilhouette");
     const fadeOverlay = document.getElementById("fadeOverlay");
-
     const titleScreen = document.getElementById("titleScreen");
     const gameHud = document.getElementById("gameHud");
     const textWindow = document.getElementById("textWindow");
@@ -712,7 +582,6 @@
     const endingScreen = document.getElementById("endingScreen");
     const endingTitle = document.getElementById("endingTitle");
     const endingSubtitle = document.getElementById("endingSubtitle");
-
     const startBtn = document.getElementById("startBtn");
     const backToTitleBtn = document.getElementById("backToTitleBtn");
     const replayBtn = document.getElementById("replayBtn");
@@ -720,479 +589,216 @@
     const titleBgmBtn = document.getElementById("titleBgmBtn");
     const hudBgmBtn = document.getElementById("hudBgmBtn");
 
-    let audioCtx = null;
-    let bgmEnabled = true;
-    let bgmTimer = null;
-    let bgmStep = 0;
-    let currentMusicMode = "night";
-
-    const NOTES = {
-      C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, B4: 493.88,
-      C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00
-    };
-    const MELODY_NIGHT = [
-      "E5", "D5", "C5", "G4", "A4", "C5", "D5", "B4",
-      "E5", "G5", "F5", "E5", "D5", "C5", "D5", "E5"
-    ];
-    const MELODY_MORNING = [
-      "C5", "E5", "G5", "E5", "F5", "A5", "G5", "E5",
-      "D5", "F5", "A5", "G5", "E5", "D5", "C5", "G5"
-    ];
+    let audioCtx = null, bgmEnabled = true, bgmTimer = null, bgmStep = 0, currentMusicMode = "night";
+    const NOTES = { C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00 };
+    const MELODY_NIGHT = ["E5", "D5", "C5", "G4", "A4", "C5", "D5", "B4", "E5", "G5", "F5", "E5", "D5", "C5", "D5", "E5"];
+    const MELODY_MORNING = ["C5", "E5", "G5", "E5", "F5", "A5", "G5", "E5", "D5", "F5", "A5", "G5", "E5", "D5", "C5", "G5"];
 
     function ensureAudio() {
       try {
         if (!audioCtx) {
-          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-          if (AudioContextClass) audioCtx = new AudioContextClass();
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
         }
-        if (audioCtx && audioCtx.state === "suspended") {
-          audioCtx.resume().catch(() => {});
-        }
-      } catch (err) {}
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+      } catch (e) {}
     }
-
     function playMusicBoxNote(freq, vol = 0.042, duration = 2.0) {
       if (!audioCtx || !bgmEnabled || !freq) return;
       try {
         const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(freq, now);
+        const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+        osc.type = "sine"; osc.frequency.setValueAtTime(freq, now);
         gain.gain.setValueAtTime(0.0001, now);
         gain.gain.exponentialRampToValueAtTime(vol, now + 0.02);
         gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start(now);
-        osc.stop(now + duration + 0.05);
-      } catch (err) {}
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(now); osc.stop(now + duration + 0.05);
+      } catch (e) {}
     }
-
-    function playTapSE() {
-      if (!bgmEnabled) return;
-      ensureAudio();
-      playMusicBoxNote(1046.5, 0.022, 0.42);
-    }
-
+    function playTapSE() { if (!bgmEnabled) return; ensureAudio(); playMusicBoxNote(1046.5, 0.022, 0.42); }
     function startBgm() {
-      if (bgmTimer) return;
-      ensureAudio();
+      if (bgmTimer) return; ensureAudio();
       bgmTimer = setInterval(() => {
         if (!bgmEnabled || !audioCtx || audioCtx.state !== "running") return;
         const seq = currentMusicMode === "morning" ? MELODY_MORNING : MELODY_NIGHT;
         playMusicBoxNote(NOTES[seq[bgmStep % seq.length]], 0.04, 2.2);
-        if (bgmStep % 4 === 0) {
-          playMusicBoxNote(currentMusicMode === "morning" ? NOTES.C4 : NOTES.A4 / 2, 0.022, 3.0);
-        }
+        if (bgmStep % 4 === 0) playMusicBoxNote(currentMusicMode === "morning" ? NOTES.C4 : NOTES.A4 / 2, 0.022, 3.0);
         bgmStep++;
       }, 680);
     }
-
     function toggleBgm() {
       bgmEnabled = !bgmEnabled;
-      const label = `BGM: ${bgmEnabled ? "ON" : "OFF"}`;
-      titleBgmBtn.textContent = label;
-      hudBgmBtn.textContent = label;
-      if (bgmEnabled) {
-        ensureAudio();
-        startBgm();
-      }
+      const label = `♪ BGM: ${bgmEnabled ? "ON" : "OFF"}`;
+      titleBgmBtn.textContent = label; hudBgmBtn.textContent = label;
+      if (bgmEnabled) { ensureAudio(); startBgm(); }
     }
 
-    const canvas = document.getElementById("snowCanvas");
-    const ctx = canvas.getContext("2d");
+    const canvas = document.getElementById("snowCanvas"), ctx = canvas.getContext("2d");
     let flakes = [];
-
     function resizeSnowCanvas() {
       const rect = windowSnowClip.getBoundingClientRect();
       canvas.width = Math.max(1, Math.floor(rect.width));
       canvas.height = Math.max(1, Math.floor(rect.height));
-      createFlakes();
+      flakes = Array.from({ length: Math.min(75, Math.max(30, Math.floor((canvas.width * canvas.height) / 3600))) }, (_, i) => ({
+        x: Math.random() * canvas.width, y: Math.random() * canvas.height,
+        r: i % 5 === 0 ? Math.random() * 2.8 + 1.8 : Math.random() * 1.4 + 0.7,
+        vy: i % 5 === 0 ? Math.random() * 0.65 + 0.35 : Math.random() * 0.4 + 0.18,
+        vx: Math.random() * 0.28 - 0.14, alpha: Math.random() * 0.5 + 0.25
+      }));
     }
-
-    function createFlakes() {
-      const count = Math.min(75, Math.max(30, Math.floor((canvas.width * canvas.height) / 3600)));
-      flakes = [];
-      for (let i = 0; i < count; i++) {
-        const isLarge = i % 5 === 0;
-        flakes.push({
-          x: Math.random() * canvas.width,
-          y: Math.random() * canvas.height,
-          r: isLarge ? Math.random() * 2.8 + 1.8 : Math.random() * 1.4 + 0.7,
-          vy: isLarge ? Math.random() * 0.65 + 0.35 : Math.random() * 0.4 + 0.18,
-          vx: Math.random() * 0.28 - 0.14,
-          alpha: isLarge ? Math.random() * 0.4 + 0.35 : Math.random() * 0.55 + 0.25
-        });
-      }
-    }
-
     function animateSnow() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       const isMorning = stage.classList.contains("morning");
       for (const f of flakes) {
-        f.y += f.vy;
-        f.x += f.vx + Math.sin(f.y * 0.015) * 0.12;
-        if (f.y > canvas.height + 6) {
-          f.y = -6;
-          f.x = Math.random() * canvas.width;
-        }
-        if (f.x > canvas.width + 6) f.x = -6;
-        if (f.x < -6) f.x = canvas.width + 6;
-
-        ctx.beginPath();
-        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        ctx.fillStyle = isMorning
-          ? `rgba(255, 255, 255, ${f.alpha * 0.55})`
-          : `rgba(244, 248, 255, ${f.alpha})`;
+        f.y += f.vy; f.x += f.vx + Math.sin(f.y * 0.015) * 0.12;
+        if (f.y > canvas.height + 6) { f.y = -6; f.x = Math.random() * canvas.width; }
+        if (f.x > canvas.width + 6) f.x = -6; if (f.x < -6) f.x = canvas.width + 6;
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = isMorning ? `rgba(255,255,255,${f.alpha * 0.55})` : `rgba(244,248,255,${f.alpha})`;
         ctx.fill();
       }
       requestAnimationFrame(animateSnow);
     }
-
     window.addEventListener("resize", resizeSnowCanvas);
-    window.addEventListener("load", () => {
-      resizeSnowCanvas();
-      animateSnow();
-    });
+    window.addEventListener("load", () => { resizeSnowCanvas(); animateSnow(); });
     resizeSnowCanvas();
 
-    /* =========================================================
-       画像先読み（背景＋立ち絵）＆重ね替え管理
-       ========================================================= */
-    const loadedMap = {
-      bg_night: false,
-      bg_morning: false,
-      char_normal: false,
-      char_sad: false,
-      char_surprise: false,
-      char_closed: false
-    };
+    const loadedMap = { bg_night: false, bg_morning: false, char_normal: false, char_sad: false, char_surprise: false, char_closed: false };
+    let currentBgKey = "bg_night", currentCharKey = "none";
 
     function preloadAllImages() {
       Object.keys(IMG_MAP).forEach((key) => {
-        const url = IMG_MAP[key];
-        if (!url) return;
+        const url = IMG_MAP[key]; if (!url) return;
         const targetEl = bgImages[key] || charImages[key];
         if (targetEl) {
           targetEl.src = url;
-          if (targetEl.complete && targetEl.naturalWidth > 0) {
-            loadedMap[key] = true;
-          }
+          if (targetEl.complete && targetEl.naturalWidth > 0) loadedMap[key] = true;
         }
-
-        const pre = new Image();
-        pre.decoding = "async";
-        pre.src = url;
+        const pre = new Image(); pre.decoding = "async"; pre.src = url;
         pre.onload = () => {
           loadedMap[key] = true;
-          if (typeof pre.decode === "function") {
-            pre.decode().catch(() => {});
-          }
-          if (key === currentBgKey && bgImages[key]) {
-            bgImages[key].classList.add("active");
-            fallbackScene.style.opacity = "0";
-          }
-          if (key === currentCharKey && charImages[key]) {
-            charLayer.classList.remove("hidden");
-            charImages[key].classList.add("visible");
-            charSilhouette.style.display = "none";
-          }
-        };
-        pre.onerror = () => {
-          loadedMap[key] = false;
+          if (typeof pre.decode === "function") pre.decode().catch(() => {});
+          if (key === currentBgKey && bgImages[key]) { bgImages[key].classList.add("active"); fallbackScene.style.opacity = "0"; }
+          if (key === currentCharKey && charImages[key]) { charLayer.classList.remove("hidden"); charImages[key].classList.add("visible"); charSilhouette.style.display = "none"; }
         };
       });
     }
 
-    let currentBgKey = "bg_night";
-    let currentCharKey = "none";
-
     Object.keys(bgImages).forEach((key) => {
-      const imgEl = bgImages[key];
-      imgEl.addEventListener("load", () => {
-        loadedMap[key] = imgEl.naturalWidth > 0;
-        if (currentBgKey === key && loadedMap[key]) {
-          imgEl.classList.add("active");
-          fallbackScene.style.opacity = "0";
-        }
-      });
-      imgEl.addEventListener("error", () => {
-        loadedMap[key] = false;
-        imgEl.classList.remove("active");
-        if (currentBgKey === key) fallbackScene.style.opacity = "1";
-      });
+      const el = bgImages[key];
+      el.addEventListener("load", () => { loadedMap[key] = el.naturalWidth > 0; if (currentBgKey === key && loadedMap[key]) { el.classList.add("active"); fallbackScene.style.opacity = "0"; } });
+      el.addEventListener("error", () => { loadedMap[key] = false; el.classList.remove("active"); if (currentBgKey === key) fallbackScene.style.opacity = "1"; });
     });
-
     Object.keys(charImages).forEach((key) => {
-      const imgEl = charImages[key];
-      imgEl.addEventListener("load", () => {
-        loadedMap[key] = imgEl.naturalWidth > 0;
-        if (currentCharKey === key && loadedMap[key]) {
-          imgEl.classList.add("visible");
-          charSilhouette.style.display = "none";
-        }
-      });
-      imgEl.addEventListener("error", () => {
-        loadedMap[key] = false;
-        imgEl.classList.remove("visible");
-        if (currentCharKey === key) charSilhouette.style.display = "flex";
-      });
+      const el = charImages[key];
+      el.addEventListener("load", () => { loadedMap[key] = el.naturalWidth > 0; if (currentCharKey === key && loadedMap[key]) { el.classList.add("visible"); charSilhouette.style.display = "none"; } });
+      el.addEventListener("error", () => { loadedMap[key] = false; el.classList.remove("visible"); if (currentCharKey === key) charSilhouette.style.display = "flex"; });
     });
 
     function applyBackground(key) {
-      const prevKey = currentBgKey;
-      currentBgKey = key;
+      const prevKey = currentBgKey; currentBgKey = key;
       const isMorning = key === "bg_morning";
       stage.classList.toggle("morning", isMorning);
       fallbackSvgNight.classList.toggle("hidden", isMorning);
       fallbackSvgMorning.classList.toggle("hidden", !isMorning);
-
       const nextImg = bgImages[key];
-      const hasUrl = Boolean(IMG_MAP[key]);
-      const isReady = hasUrl && nextImg && ((nextImg.complete && nextImg.naturalWidth > 0) || loadedMap[key]);
-
-      if (hasUrl && nextImg && nextImg.getAttribute("src") !== IMG_MAP[key]) {
-        nextImg.src = IMG_MAP[key];
-      }
-
+      const isReady = nextImg && ((nextImg.complete && nextImg.naturalWidth > 0) || loadedMap[key]);
       Object.keys(bgImages).forEach((k) => bgImages[k].classList.remove("prev-layer"));
-
       if (isReady) {
-        if (prevKey && prevKey !== key && loadedMap[prevKey]) {
-          bgImages[prevKey].classList.add("prev-layer");
-        }
-        nextImg.classList.add("active");
-        fallbackScene.style.opacity = "0";
-
-        setTimeout(() => {
-          Object.keys(bgImages).forEach((k) => {
-            if (k !== currentBgKey) bgImages[k].classList.remove("active", "prev-layer");
-          });
-        }, 460);
+        if (prevKey && prevKey !== key && loadedMap[prevKey]) bgImages[prevKey].classList.add("prev-layer");
+        nextImg.classList.add("active"); fallbackScene.style.opacity = "0";
+        setTimeout(() => Object.keys(bgImages).forEach((k) => { if (k !== currentBgKey) bgImages[k].classList.remove("active", "prev-layer"); }), 460);
       } else {
-        Object.keys(bgImages).forEach((k) => {
-          if (k !== key) bgImages[k].classList.remove("active", "prev-layer");
-        });
+        Object.keys(bgImages).forEach((k) => { if (k !== key) bgImages[k].classList.remove("active", "prev-layer"); });
         fallbackScene.style.opacity = "1";
       }
       setTimeout(resizeSnowCanvas, 60);
     }
 
     function applyCharacter(key) {
-      const prevKey = currentCharKey;
-      currentCharKey = key;
-
+      const prevKey = currentCharKey; currentCharKey = key;
       if (!key || key === "none") {
         charLayer.classList.add("hidden");
         Object.keys(charImages).forEach((k) => charImages[k].classList.remove("visible", "prev-layer"));
         return;
       }
-
       charLayer.classList.remove("hidden");
       const nextImg = charImages[key];
-      const hasUrl = Boolean(IMG_MAP[key]);
-      const isReady = hasUrl && nextImg && ((nextImg.complete && nextImg.naturalWidth > 0) || loadedMap[key]);
-
-      if (hasUrl && nextImg && nextImg.getAttribute("src") !== IMG_MAP[key]) {
-        nextImg.src = IMG_MAP[key];
-      }
-
+      const isReady = nextImg && ((nextImg.complete && nextImg.naturalWidth > 0) || loadedMap[key]);
       Object.keys(charImages).forEach((k) => charImages[k].classList.remove("prev-layer"));
-
       if (isReady) {
-        if (prevKey && prevKey !== "none" && prevKey !== key && loadedMap[prevKey] && charImages[prevKey]) {
-          charImages[prevKey].classList.add("prev-layer");
-        }
-        nextImg.classList.add("visible");
-        charSilhouette.style.display = "none";
-
-        setTimeout(() => {
-          Object.keys(charImages).forEach((k) => {
-            if (k !== currentCharKey) charImages[k].classList.remove("visible", "prev-layer");
-          });
-        }, 260);
+        if (prevKey && prevKey !== "none" && prevKey !== key && loadedMap[prevKey]) charImages[prevKey].classList.add("prev-layer");
+        nextImg.classList.add("visible"); charSilhouette.style.display = "none";
+        setTimeout(() => Object.keys(charImages).forEach((k) => { if (k !== currentCharKey) charImages[k].classList.remove("visible", "prev-layer"); }), 260);
       } else {
-        Object.keys(charImages).forEach((k) => {
-          if (k !== key) charImages[k].classList.remove("visible", "prev-layer");
-        });
+        Object.keys(charImages).forEach((k) => { if (k !== key) charImages[k].classList.remove("visible", "prev-layer"); });
         charSilhouette.style.display = "flex";
       }
     }
 
-    let currentScene = "start";
-    let stepIndex = 0;
-    let isTyping = false;
-    let typingTimer = null;
-    let fullText = "";
-    let waitingChoice = false;
-    let isTransitioning = false;
+    let currentScene = "start", stepIndex = 0, isTyping = false, typingTimer = null, fullText = "", waitingChoice = false, isTransitioning = false;
 
     function startGame() {
-      playTapSE();
-      ensureAudio();
-      startBgm();
-      preloadAllImages();
-      currentMusicMode = "night";
-
-      titleScreen.classList.add("hidden");
-      endingScreen.classList.add("hidden");
-      gameHud.classList.remove("hidden");
-      textWindow.classList.remove("hidden");
+      playTapSE(); ensureAudio(); startBgm(); preloadAllImages(); currentMusicMode = "night";
+      titleScreen.classList.add("hidden"); endingScreen.classList.add("hidden");
+      gameHud.classList.remove("hidden"); textWindow.classList.remove("hidden");
       fadeOverlay.classList.remove("active", "soft-gold");
-
-      currentScene = "start";
-      stepIndex = 0;
-      waitingChoice = false;
-      isTransitioning = false;
-      stage.classList.remove("lights-off");
-      applyBackground("bg_night");
-      showStep();
+      currentScene = "start"; stepIndex = 0; waitingChoice = false; isTransitioning = false;
+      stage.classList.remove("lights-off"); applyBackground("bg_night"); showStep();
     }
-
     function returnToTitle() {
-      playTapSE();
-      clearInterval(typingTimer);
-      isTyping = false;
-      currentMusicMode = "night";
-      stage.classList.remove("lights-off");
-      titleScreen.classList.remove("hidden");
-      gameHud.classList.add("hidden");
-      textWindow.classList.add("hidden");
-      choiceContainer.classList.add("hidden");
-      endingScreen.classList.add("hidden");
-      applyCharacter("none");
-      fadeOverlay.classList.remove("active", "soft-gold");
-      applyBackground("bg_night");
+      playTapSE(); clearInterval(typingTimer); isTyping = false; currentMusicMode = "night";
+      stage.classList.remove("lights-off"); titleScreen.classList.remove("hidden");
+      gameHud.classList.add("hidden"); textWindow.classList.add("hidden");
+      choiceContainer.classList.add("hidden"); endingScreen.classList.add("hidden");
+      applyCharacter("none"); fadeOverlay.classList.remove("active", "soft-gold"); applyBackground("bg_night");
     }
-
     function showStep() {
-      const list = SCRIPT[currentScene];
-      if (!list || stepIndex >= list.length) return;
+      const list = SCRIPT[currentScene]; if (!list || stepIndex >= list.length) return;
       const item = list[stepIndex];
-
-      if (item.jump) {
-        currentScene = item.jump;
-        stepIndex = 0;
-        showStep();
-        return;
-      }
-
-      if (item.ending) {
-        endingTitle.textContent = item.ending.title;
-        endingSubtitle.textContent = item.ending.subtitle;
-        endingScreen.classList.remove("hidden");
-        return;
-      }
-
-      if (item.lightsOff !== undefined) {
-        stage.classList.toggle("lights-off", item.lightsOff);
-      }
+      if (item.jump) { currentScene = item.jump; stepIndex = 0; showStep(); return; }
+      if (item.ending) { endingTitle.textContent = item.ending.title; endingSubtitle.textContent = item.ending.subtitle; endingScreen.classList.remove("hidden"); return; }
+      if (item.lightsOff !== undefined) stage.classList.toggle("lights-off", item.lightsOff);
       if (item.musicMode) currentMusicMode = item.musicMode;
       if (item.bg) applyBackground(item.bg);
       if (item.char !== undefined) applyCharacter(item.char);
       sceneTag.textContent = item.sceneTag || "";
-
-      if (item.speaker) {
-        speakerBadge.textContent = item.speaker;
-        speakerBadge.classList.remove("hidden");
-      } else {
-        speakerBadge.classList.add("hidden");
-      }
-
-      choiceContainer.classList.add("hidden");
-      choiceContainer.innerHTML = "";
-      waitingChoice = false;
-      nextIndicator.classList.add("hidden");
-
-      fullText = item.text || "";
-      dialogueText.textContent = "";
-      clearInterval(typingTimer);
-      isTyping = true;
+      if (item.speaker) { speakerBadge.textContent = item.speaker; speakerBadge.classList.remove("hidden"); } else speakerBadge.classList.add("hidden");
+      choiceContainer.classList.add("hidden"); choiceContainer.innerHTML = ""; waitingChoice = false; nextIndicator.classList.add("hidden");
+      fullText = item.text || ""; dialogueText.textContent = ""; clearInterval(typingTimer); isTyping = true;
       let idx = 0;
       typingTimer = setInterval(() => {
-        idx++;
-        dialogueText.textContent = fullText.slice(0, idx);
-        if (idx >= fullText.length) {
-          clearInterval(typingTimer);
-          isTyping = false;
-          onTextComplete(item);
-        }
+        idx++; dialogueText.textContent = fullText.slice(0, idx);
+        if (idx >= fullText.length) { clearInterval(typingTimer); isTyping = false; onTextComplete(item); }
       }, 34);
     }
-
     function onTextComplete(item) {
       if (item.choices && item.choices.length > 0) {
-        waitingChoice = true;
-        choiceContainer.classList.remove("hidden");
+        waitingChoice = true; choiceContainer.classList.remove("hidden");
         item.choices.forEach((c) => {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "choice-btn";
-          btn.textContent = c.label;
-          btn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            playTapSE();
-            choiceContainer.classList.add("hidden");
-            waitingChoice = false;
-            currentScene = c.next;
-            stepIndex = 0;
-            showStep();
-          });
+          const btn = document.createElement("button"); btn.type = "button"; btn.className = "choice-btn"; btn.textContent = c.label;
+          btn.addEventListener("click", (e) => { e.stopPropagation(); playTapSE(); choiceContainer.classList.add("hidden"); waitingChoice = false; currentScene = c.next; stepIndex = 0; showStep(); });
           choiceContainer.appendChild(btn);
         });
-      } else {
-        nextIndicator.classList.remove("hidden");
-      }
+      } else nextIndicator.classList.remove("hidden");
     }
-
     function advanceDialogue() {
-      if (waitingChoice || isTransitioning || !endingScreen.classList.contains("hidden")) return;
-      if (!titleScreen.classList.contains("hidden")) return;
-
-      const list = SCRIPT[currentScene];
-      const item = list?.[stepIndex];
-      if (!item) return;
-
+      if (waitingChoice || isTransitioning || !endingScreen.classList.contains("hidden") || !titleScreen.classList.contains("hidden")) return;
+      const item = SCRIPT[currentScene]?.[stepIndex]; if (!item) return;
       playTapSE();
-
-      if (isTyping) {
-        clearInterval(typingTimer);
-        isTyping = false;
-        dialogueText.textContent = fullText;
-        onTextComplete(item);
-        return;
-      }
-
+      if (isTyping) { clearInterval(typingTimer); isTyping = false; dialogueText.textContent = fullText; onTextComplete(item); return; }
       if (item.fade === "whiteout") {
-        isTransitioning = true;
-        fadeOverlay.classList.remove("soft-gold");
-        fadeOverlay.classList.add("active");
-        setTimeout(() => {
-          if (item.nextBg) applyBackground(item.nextBg);
-          stepIndex++;
-          setTimeout(() => {
-            fadeOverlay.classList.remove("active");
-            isTransitioning = false;
-            showStep();
-          }, 700);
-        }, 1200);
+        isTransitioning = true; fadeOverlay.classList.remove("soft-gold"); fadeOverlay.classList.add("active");
+        setTimeout(() => { if (item.nextBg) applyBackground(item.nextBg); stepIndex++; setTimeout(() => { fadeOverlay.classList.remove("active"); isTransitioning = false; showStep(); }, 700); }, 1200);
         return;
       }
-
       if (item.fade === "soft-gold") {
-        isTransitioning = true;
-        fadeOverlay.classList.add("soft-gold", "active");
-        setTimeout(() => {
-          stepIndex++;
-          isTransitioning = false;
-          showStep();
-        }, 1400);
+        isTransitioning = true; fadeOverlay.classList.add("soft-gold", "active");
+        setTimeout(() => { stepIndex++; isTransitioning = false; showStep(); }, 1400);
         return;
       }
-
-      stepIndex++;
-      showStep();
+      stepIndex++; showStep();
     }
 
     startBtn.addEventListener("click", startGame);
