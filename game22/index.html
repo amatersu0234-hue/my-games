@@ -260,7 +260,7 @@
            カード1：純愛『最後のイブ、消えない灯り』
            ※ HTMLファイル名を変更する場合は下の href を編集
            ===================================================== -->
-      <article class="story-card card-romance p-7 sm:p-9 min-h-[340px] sm:min-h-[400px] flex flex-col justify-between">
+      <article id="romanceCard" class="story-card card-romance p-7 sm:p-9 min-h-[340px] sm:min-h-[400px] flex flex-col justify-between">
         <canvas id="snowCanvas"></canvas>
         <div class="lantern-glow"></div>
 
@@ -293,7 +293,7 @@
            カード2：ホラー『サワルナ』
            ※ HTMLファイル名を変更する場合は下の href を編集
            ===================================================== -->
-      <article class="story-card card-horror p-7 sm:p-9 min-h-[340px] sm:min-h-[400px] flex flex-col justify-between">
+      <article id="horrorCard" class="story-card card-horror p-7 sm:p-9 min-h-[340px] sm:min-h-[400px] flex flex-col justify-between">
         <canvas id="grainCanvas"></canvas>
         <div class="horror-scanlines"></div>
         <div class="crimson-stain"></div>
@@ -335,12 +335,14 @@
 
   <script>
     /* =========================================================
-       リンク先ファイル名の設定（ここだけ書き換えれば変更できます）
+       リンク先ファイル名＆タイトル画面（1枚目）先読み設定
        ========================================================= */
     const LINK_CONFIG = {
       backToTop: "../index.html",
       romanceStory: "./last_eve_light.html",
-      horrorStory: "./sawaruna.html"
+      romanceCover: "./1797855752503.jpg",
+      horrorStory: "./sawaruna.html",
+      horrorCover: "./1797906336110.jpg"
     };
 
     try {
@@ -350,6 +352,43 @@
     } catch (e) {
       // 万が一DOM取得に失敗してもHTMLのデフォルトhrefで動作
     }
+
+    const prefetchedUrls = new Set();
+    function prefetchCover(url) {
+      if (!url || prefetchedUrls.has(url)) return;
+      prefetchedUrls.add(url);
+
+      try {
+        if (!document.querySelector(`link[rel="prefetch"][href="${url}"]`)) {
+          const link = document.createElement("link");
+          link.rel = "prefetch";
+          link.as = "image";
+          link.href = url;
+          document.head.appendChild(link);
+        }
+        const img = new Image();
+        img.decoding = "async";
+        img.src = url;
+      } catch (e) {}
+    }
+
+    function scheduleCoverPrefetch() {
+      const run = () => {
+        prefetchCover(LINK_CONFIG.romanceCover);
+        prefetchCover(LINK_CONFIG.horrorCover);
+      };
+      if ("requestIdleCallback" in window) {
+        requestIdleCallback(run, { timeout: 1800 });
+      } else {
+        setTimeout(run, 600);
+      }
+    }
+
+    window.addEventListener("load", scheduleCoverPrefetch);
+    document.getElementById("romanceCard")?.addEventListener("pointerenter", () => prefetchCover(LINK_CONFIG.romanceCover), { once: true });
+    document.getElementById("romanceCard")?.addEventListener("touchstart", () => prefetchCover(LINK_CONFIG.romanceCover), { passive: true, once: true });
+    document.getElementById("horrorCard")?.addEventListener("pointerenter", () => prefetchCover(LINK_CONFIG.horrorCover), { once: true });
+    document.getElementById("horrorCard")?.addEventListener("touchstart", () => prefetchCover(LINK_CONFIG.horrorCover), { passive: true, once: true });
 
     /* =========================================================
        純愛カード：柔らかな雪のアニメーション（Canvas）
