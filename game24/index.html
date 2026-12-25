@@ -234,7 +234,7 @@
   .btn-report { background: var(--accent); border-color: #df4349; color: #fff; }
   .btn-sub { padding: 9px; font-size: 12px; font-weight: normal; background: #14141c; }
   .btn-compare.active { border-color: var(--vhs); color: var(--vhs); background: #16221c; }
-  .sub-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .sub-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
   .sub-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 
   .screen-overlay {
@@ -253,6 +253,10 @@
   .title-sub { font-family: monospace; font-size: 11px; color: var(--muted); letter-spacing: 0.14em; }
   .title-main { margin: 0; font-size: 22px; color: var(--text); letter-spacing: 0.06em; }
   .title-note { font-size: 12px; color: var(--muted); line-height: 1.65; margin: 0; }
+  .copyright-note {
+    font-family: monospace; font-size: 11px; color: var(--vhs);
+    text-align: center; letter-spacing: 0.04em; margin: 2px 0 0;
+  }
   .prologue-step { font-family: monospace; font-size: 11px; color: var(--vhs); letter-spacing: 0.12em; }
   .prologue-body {
     white-space: pre-line; font-size: 14px; line-height: 1.85; color: var(--text);
@@ -285,12 +289,22 @@
     white-space: pre-line; background: #09090d; border-left: 3px solid var(--accent);
     padding: 12px; margin: 12px 0; font-size: 13px; color: #f0f0f5;
   }
+  .slot-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 0; border-bottom: 1px solid #22222c; font-size: 12px;
+  }
+  .slot-meta { flex: 1; }
+  .slot-status { font-family: monospace; font-size: 11px; color: #8a8a9a; }
+  .slot-status.ok { color: var(--vhs); }
+  .slot-actions { display: flex; gap: 6px; align-items: center; }
+  .slot-btn { padding: 6px 8px; font-size: 11px; }
+  .slot-clear { padding: 6px 8px; font-size: 11px; background: #261418; border-color: #5c2830; }
 </style>
 </head>
 <body>
 <div class="app">
   <header>
-    <div class="title">奥の澱〜vhs解析記憶〜</div>
+    <div class="title">奥の澱〜VHS解析記憶〜</div>
     <div class="stats">
       <span class="found" id="statFound">記録 0/16</span>
       <span class="hp" id="statHp">耐性 3/3</span>
@@ -336,7 +350,7 @@
       <button id="btnSkipBaseline" class="btn-sub" style="display:none;">基準確認を終了</button>
     </div>
 
-    <div class="sub-row">
+    <div class="sub-row-2">
       <button id="btnArchive" class="btn-sub">解析ログ (0/16)</button>
       <button id="btnAudio" class="btn-sub">音: ON</button>
     </div>
@@ -350,17 +364,18 @@
 <div id="titleScreen" class="screen-overlay show">
   <div class="screen-card">
     <div class="title-sub">VHS ARCHIVE VIEWER</div>
-    <h1 class="title-main">奥の澱〜VHS解析記憶〜</h1>
+    <h1 class="title-main">奥の澱〜vhs解析記憶〜</h1>
     <p class="title-note">
       回収されたテープの映像と音声を解析して下さい。<br>
       初回は基準となる通常状態を1周確認してから本編へ進みます。
     </p>
     <button id="btnStart" class="btn-primary">解析を始める</button>
     <a class="btn-link" href="https://amatersu0234-hue.github.io/my-games/">ホームページに戻る</a>
-    <div class="sub-row">
+    <div class="sub-row-2">
       <button id="btnTitleAudio" class="btn-sub">音: ON</button>
       <button id="btnTitleReset" class="btn-sub">状態初期化</button>
     </div>
+    <p class="copyright-note">2026 アメノウズメ / All Rights Reserved.</p>
   </div>
 </div>
 
@@ -387,40 +402,44 @@
   <div class="modal-card" id="modalCard"></div>
 </div>
 
+<input type="file" id="filePicker" accept="image/*" style="display:none;">
+
 <script>
+const DB_NAME = "okuno_ori_db_v1";
+const STORE_NAME = "images";
+
+// GitHub Pages公開時の固定パス先読み用（ローカル未配置時は無視）
 const GITHUB_ASSET_BASE = "./assets/";
 const GITHUB_ASSET_FILES = {
-  entry:           "1798001182107.jpg",
-  kitchen:         "1798001223053.jpg",
-  office:          "1798001258486.jpg",
-  storage:         "1798001040620.jpg",
-  wall:            "1798001051575.jpg",
-  altar:           "1798000919586.jpg",
+  entry: "1798001182107.jpg",
+  kitchen: "1798001223053.jpg",
+  office: "1798001258486.jpg",
+  storage: "1798001040620.jpg",
+  wall: "1798001051575.jpg",
+  altar: "1798000919586.jpg",
   diff_footprints: "1798059725845.jpg",
-  diff_shadow:     "1798059734313.jpg",
-  diff_bluehand:   "1798059753423.jpg",
-  diff_altar_open: "1798059793892.jpg",
-  diff_poster:     "1798116403178~2.jpg",
-  diff_bottle:     "1798116446748~2.jpg",
-  diff_salt:       "1798116431163~2.jpg",
-  diff_incense:    "1798116416942~2.jpg",
-  monster_attack:  "1798031318500.jpg"
+  diff_shadow: "1798059734313.jpg",
+  diff_bluehand: "1798059753423.jpg",
+  diff_altar_open: "1798059793892.jpg"
 };
 
-const IMAGES = {};
-Object.keys(GITHUB_ASSET_FILES).forEach(key => { IMAGES[key] = ""; });
-
-function preloadGitHubAssets() {
-  Object.entries(GITHUB_ASSET_FILES).forEach(([key, fileName]) => {
-    const url = `${GITHUB_ASSET_BASE}${encodeURIComponent(fileName)}`;
-    const img = new Image();
-    img.onload = () => {
-      IMAGES[key] = url;
-      render();
-    };
-    img.src = url;
-  });
-}
+const IMAGE_SLOTS = [
+  { key: "entry",            label: "基本① 雑居ビルの入口" },
+  { key: "kitchen",          label: "基本② 給湯室" },
+  { key: "office",           label: "基本③ 事務所" },
+  { key: "storage",          label: "基本④ 倉庫" },
+  { key: "wall",             label: "基本⑤ 隠し部屋への壁" },
+  { key: "altar",            label: "基本⑥ 隠し部屋の仏壇" },
+  { key: "diff_footprints",  label: "差分① 廊下の足跡" },
+  { key: "diff_shadow",      label: "差分② 廊下の奥の黒い人影" },
+  { key: "diff_bluehand",    label: "差分③ 倉庫の段ボールから青い手" },
+  { key: "diff_altar_open",  label: "差分④ 少し扉が開いた仏壇" },
+  { key: "diff_poster",      label: "差分⑤ 玄関の張り紙変化（記録07）" },
+  { key: "diff_bottle",      label: "差分⑥ 給湯室のガラス瓶破損（記録11）" },
+  { key: "diff_salt",        label: "差分⑦ 事務所の塩の黒変（記録13）" },
+  { key: "diff_incense",     label: "差分⑧ 倉庫の線香の火と煙（記録14）" },
+  { key: "monster_attack",   label: "襲来 間違い時の怪異イラスト" }
+];
 
 const PROLOGUE_PAGES = [
   {
@@ -439,6 +458,111 @@ const PROLOGUE_PAGES = [
     text: "この画面は、彼女が残したテープを解析するための記録ビューアです。\nまずは基準となる通常状態を1周ご確認下さい。\n違和感があれば『異常を記録』を選び、テープの最後まで辿り着いて下さい。\n\n※記録が10個で「脱出」のログ、16個すべて揃うと「上書きされきらなかった続き」が開きます。"
   }
 ];
+
+const IMAGES = {};
+IMAGE_SLOTS.forEach(s => IMAGES[s.key] = "");
+let pendingSlotKey = null;
+let dbInstance = null;
+let storageMode = "memory";
+
+function openDB() {
+  return new Promise((resolve) => {
+    if (!("indexedDB" in window)) return resolve(null);
+    try {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(STORE_NAME)) {
+          db.createObjectStore(STORE_NAME);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch (e) {
+      resolve(null);
+    }
+  });
+}
+
+function idbPut(key, blob) {
+  return new Promise((resolve) => {
+    if (!dbInstance) return resolve(false);
+    try {
+      const tx = dbInstance.transaction(STORE_NAME, "readwrite");
+      tx.objectStore(STORE_NAME).put(blob, key);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    } catch (e) {
+      resolve(false);
+    }
+  });
+}
+
+function idbDelete(key) {
+  return new Promise((resolve) => {
+    if (!dbInstance) return resolve(false);
+    try {
+      const tx = dbInstance.transaction(STORE_NAME, "readwrite");
+      tx.objectStore(STORE_NAME).delete(key);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    } catch (e) {
+      resolve(false);
+    }
+  });
+}
+
+function idbClear() {
+  return new Promise((resolve) => {
+    if (!dbInstance) return resolve(false);
+    try {
+      const tx = dbInstance.transaction(STORE_NAME, "readwrite");
+      tx.objectStore(STORE_NAME).clear();
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    } catch (e) {
+      resolve(false);
+    }
+  });
+}
+
+function loadAllFromDB() {
+  return new Promise((resolve) => {
+    if (!dbInstance) return resolve();
+    try {
+      const tx = dbInstance.transaction(STORE_NAME, "readonly");
+      const store = tx.objectStore(STORE_NAME);
+      IMAGE_SLOTS.forEach(s => {
+        const req = store.get(s.key);
+        req.onsuccess = () => {
+          if (req.result instanceof Blob) {
+            IMAGES[s.key] = URL.createObjectURL(req.result);
+          }
+        };
+      });
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    } catch (e) {
+      resolve();
+    }
+  });
+}
+
+function preloadGitHubAssets() {
+  if (location.protocol === "file:") return;
+  Object.entries(GITHUB_ASSET_FILES).forEach(([key, fileName]) => {
+    if (IMAGES[key]) return;
+    const url = `${GITHUB_ASSET_BASE}${fileName}`;
+    const img = new Image();
+    img.onload = () => {
+      if (!IMAGES[key]) {
+        IMAGES[key] = url;
+        render();
+      }
+    };
+    img.src = url;
+  });
+}
 
 const ZONES = [
   { id: "entry",   label: "1F 雑居ビルの入口", time: "02:14:08", baseImg: "entry" },
@@ -480,7 +604,7 @@ const ANOMALIES = [
     memo: "錆びた棚の缶にある線香に、誰かが点けたばかりの火と煙が立ち昇っていました。" },
   { id: 15, zone: "wall",    title: "ベニヤ板の隙間の視線", diffImg: null, fx: ["fx-noise", "fx-shake"], sound: "whisper",
     memo: "半端に剥がれた隙間から真っ暗な奥と、こちらを覗く無数の視線が映っていました。" },
-  { id: 16, zone: "altar",   title: "仏壇の封印ノイズ＆耳鳴り", diffImg: "diff_altar_open", fx: ["fx-shake", "fx-noise", "fx-red-pulse"], sound: "ring",
+  { id: 16, zone: "altar",   title: "仏壇の封印ノイズ＆耳鳴り", diffImg: null, fx: ["fx-shake", "fx-noise", "fx-red-pulse"], sound: "ring",
     memo: "位牌と線香のあたりからテープが焼き切れそうなノイズが走り、耳鳴りが止まりません。" }
 ];
 
@@ -524,8 +648,13 @@ const el = {
   jumpscareImg: document.getElementById("jumpscareImg"),
   jumpscareFallback: document.getElementById("jumpscareFallback"),
   modal: document.getElementById("modal"),
-  modalCard: document.getElementById("modalCard")
+  modalCard: document.getElementById("modalCard"),
+  filePicker: document.getElementById("filePicker")
 };
+
+function countSetImages() {
+  return IMAGE_SLOTS.filter(s => !!IMAGES[s.key]).length;
+}
 
 function initAudio() {
   if (!audioCtx) {
@@ -847,7 +976,7 @@ function render() {
   } else {
     el.monitorImg.style.display = "none";
     el.placeholderView.style.display = "flex";
-    el.placeholderView.innerHTML = `読込待機：<b>${GITHUB_ASSET_FILES[imgKey] || imgKey}</b>`;
+    el.placeholderView.innerHTML = `未設定：<b>${imgKey}</b><br><br>下の「画像設定」から選択して下さい`;
   }
 
   renderAnomalyOverlay(activeAnomaly, hasDiffImage);
@@ -930,6 +1059,64 @@ function reportAnomaly() {
 
 function openModal(html) { el.modalCard.innerHTML = html; el.modal.classList.add("show"); }
 function closeModal() { el.modal.classList.remove("show"); }
+
+function showImageSettings() {
+  const modeLabel = storageMode === "indexeddb" ? "IndexedDB保存" : "今回の起動中のみ表示";
+  let html = `<h2>画像スロット設定（${countSetImages()}/15）</h2>`;
+  html += `<p style="font-size:11px; color:#aaa; margin:0 0 8px;">モード：${modeLabel}（そのまま選択して下さい）</p>`;
+  IMAGE_SLOTS.forEach(s => {
+    const ok = !!IMAGES[s.key];
+    html += `<div class="slot-row">
+      <div class="slot-meta">
+        <div><b>${s.label}</b></div>
+        <div class="slot-status ${ok ? "ok" : ""}">${ok ? "設定済み" : "未設定"}</div>
+      </div>
+      <div class="slot-actions">
+        <button class="slot-btn" onclick="pickImage('${s.key}')">選ぶ</button>
+        ${ok ? `<button class="slot-clear" onclick="clearImage('${s.key}')">解除</button>` : ""}
+      </div>
+    </div>`;
+  });
+  html += `<br><button onclick="clearAllImages()" style="width:100%; margin-bottom:8px; background:#261418; border-color:#5c2830;">全画像を解除</button>`;
+  html += `<button onclick="closeModal()" style="width:100%;">閉じる</button>`;
+  openModal(html);
+}
+
+function pickImage(key) {
+  pendingSlotKey = key;
+  el.filePicker.value = "";
+  el.filePicker.click();
+}
+
+async function clearImage(key) {
+  if (IMAGES[key] && IMAGES[key].startsWith("blob:")) URL.revokeObjectURL(IMAGES[key]);
+  IMAGES[key] = "";
+  await idbDelete(key);
+  showImageSettings();
+  render();
+}
+
+async function clearAllImages() {
+  IMAGE_SLOTS.forEach(s => {
+    if (IMAGES[s.key] && IMAGES[s.key].startsWith("blob:")) URL.revokeObjectURL(IMAGES[s.key]);
+    IMAGES[s.key] = "";
+  });
+  await idbClear();
+  showImageSettings();
+  render();
+}
+
+el.filePicker.addEventListener("change", async (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (!file || !pendingSlotKey) return;
+  const key = pendingSlotKey;
+  if (IMAGES[key] && IMAGES[key].startsWith("blob:")) URL.revokeObjectURL(IMAGES[key]);
+  const url = URL.createObjectURL(file);
+  IMAGES[key] = url;
+  if (storageMode === "indexeddb") await idbPut(key, file);
+  showImageSettings();
+  render();
+});
 
 function showArchive() {
   let html = `<h2>解析ログ（${foundIds.size}/16）</h2>`;
@@ -1035,10 +1222,17 @@ el.btnFinalLog.addEventListener("click", showNormalEnding);
 el.btnAudio.addEventListener("click", toggleAudio);
 el.modal.addEventListener("click", (e) => { if (e.target === el.modal && !isEndingLocked && !isGameOver) closeModal(); });
 
-preloadGitHubAssets();
-rollAnomalyForCurrentZone();
-syncAudioButtons();
-render();
+(async function boot() {
+  dbInstance = await openDB();
+  if (dbInstance) {
+    storageMode = "indexeddb";
+    await loadAllFromDB();
+  }
+  preloadGitHubAssets();
+  rollAnomalyForCurrentZone();
+  syncAudioButtons();
+  render();
+})();
 </script>
 </body>
 </html>
