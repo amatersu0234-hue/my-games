@@ -200,20 +200,21 @@
   const wrap = document.getElementById('game-wrap');
 
   const ITEMS = [
-    { id: 'item1', file: 'item1.png', name: '星くずのしずく', r: 16, color: '#ffe596', glow: '#ffd45e', score: 10 },
-    { id: 'item2', file: 'item2.png', name: '眠るふわふわ雲', r: 21, color: '#c8e4ff', glow: '#9ecbff', score: 25 },
-    { id: 'item3', file: 'item3.png', name: '流れ星のキャンディ', r: 26, color: '#ffc9d6', glow: '#ff9fb8', score: 50 },
-    { id: 'item4', file: 'item4.png', name: '星座のガラス玉', r: 32, color: '#6b78d6', glow: '#8e9bff', score: 100 },
-    { id: 'item5', file: 'item5.png', name: 'オーロラのしずく', r: 38, color: '#78e3cf', glow: '#91ffe8', score: 200 },
-    { id: 'item6', file: 'item6.png', name: '三日月チャーム', r: 44, color: '#ffd984', glow: '#ffe9a8', score: 400 },
-    { id: 'item7', file: 'item7.png', name: '満月のランプ', r: 52, color: '#fff3c4', glow: '#ffe27a', score: 1000 }
+    { id: 'item1', file: '1798201362734.png', name: '星くずのしずく', r: 16, color: '#ffe596', glow: '#ffd45e', score: 10 },
+    { id: 'item2', file: '1798201373712.png', name: '眠るふわふわ雲', r: 21, color: '#c8e4ff', glow: '#9ecbff', score: 25 },
+    { id: 'item3', file: '1798201449859.png', name: '流れ星のキャンディ', r: 26, color: '#ffc9d6', glow: '#ff9fb8', score: 50 },
+    { id: 'item4', file: '1798201457063.png', name: '星座のガラス玉', r: 32, color: '#6b78d6', glow: '#8e9bff', score: 100 },
+    { id: 'item5', file: '1798201538154.png', name: 'オーロラのしずく', r: 38, color: '#78e3cf', glow: '#91ffe8', score: 200 },
+    { id: 'item6', file: '1798201384699.png', name: '三日月チャーム', r: 44, color: '#ffd984', glow: '#ffe9a8', score: 400 },
+    { id: 'item7', file: '1798201494607.png', name: '満月のランプ', r: 52, color: '#fff3c4', glow: '#ffe27a', score: 1000 }
   ];
 
   const imgDefs = [
-    { id: 'bg', file: 'bg_window.jpg' },
-    { id: 'bottle', file: 'bottle.png' },
+    { id: 'bg', file: '1798201350036.jpg' },
+    { id: 'bottle', file: '1798201495091.png' },
     ...ITEMS.map(it => ({ id: it.id, file: it.file }))
   ];
+
   const images = {};
   const loaded = {};
   const imageSrcs = {};
