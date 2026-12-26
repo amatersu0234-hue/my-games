@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>星空ボトル詰め</title>
+<style>
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    overflow: hidden; background: #0f162b;
+    font-family: "Hiragino Maru Gothic ProN", "Rounded Mplus 1c", "Yu Gothic", sans-serif;
+    color: #f6efe2;
+  }
+  #game-wrap {
+    position: relative; width: 100%; height: 100%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: linear-gradient(180deg, #101830 0%, #24244a 55%, #3d315b 100%);
+    background-size: cover; background-position: center;
+  }
+  #game-canvas {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    touch-action: none;
+  }
+  /* 上部UI */
+  .top-bar {
+    position: absolute; top: 10px; left: 10px; right: 10px;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    pointer-events: none; z-index: 10;
+  }
+  .score-box {
+    background: rgba(18, 22, 46, 0.72);
+    border: 1px solid rgba(255, 232, 180, 0.35);
+    border-radius: 14px; padding: 6px 12px;
+    backdrop-filter: blur(4px);
+    pointer-events: auto;
+  }
+  .score-label { font-size: 10px; color: #d8c8a8; letter-spacing: 0.08em; }
+  .score-val { font-size: 18px; font-weight: bold; color: #ffe7a8; }
+  .btn-row { display: flex; gap: 6px; pointer-events: auto; }
+  .ui-btn {
+    background: rgba(24, 28, 56, 0.78);
+    border: 1px solid rgba(255, 232, 180, 0.45);
+    color: #fff3d6; border-radius: 20px;
+    padding: 6px 11px; font-size: 12px; font-weight: bold;
+    cursor: pointer; backdrop-filter: blur(4px);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  }
+  .ui-btn:active { transform: scale(0.95); }
+
+  /* 次アイテム表示 */
+  .next-box {
+    position: absolute; top: 58px; left: 12px;
+    background: rgba(18, 22, 46, 0.68);
+    border: 1px solid rgba(255, 232, 180, 0.3);
+    border-radius: 14px; padding: 5px 10px;
+    display: flex; align-items: center; gap: 6px;
+    font-size: 11px; color: #e9d9b8;
+    z-index: 10; pointer-events: none;
+  }
+  #next-preview { width: 28px; height: 28px; }
+
+  /* タイトル / 完成 / 棚モーダル */
+  .modal {
+    position: fixed; inset: 0; background: rgba(10, 12, 26, 0.78);
+    display: none; align-items: center; justify-content: center;
+    z-index: 50; padding: 16px; backdrop-filter: blur(4px);
+  }
+  .modal.active { display: flex; }
+  .modal-card {
+    width: 100%; max-width: 360px; max-height: 86vh; overflow-y: auto;
+    background: linear-gradient(180deg, #1d2240 0%, #2a2445 100%);
+    border: 1.5px solid rgba(255, 226, 165, 0.5);
+    border-radius: 20px; padding: 18px 16px;
+    text-align: center; box-shadow: 0 12px 32px rgba(0,0,0,0.5);
+  }
+  .modal-title { font-size: 20px; color: #ffe7a8; margin: 0 0 8px; }
+  .modal-desc { font-size: 13px; color: #e6dcc8; line-height: 1.6; margin: 0 0 14px; }
+  .primary-btn {
+    background: linear-gradient(135deg, #f3c969, #d99b43);
+    color: #1f172a; border: none; border-radius: 24px;
+    padding: 10px 26px; font-size: 15px; font-weight: bold;
+    cursor: pointer; box-shadow: 0 4px 12px rgba(243,201,105,0.35);
+    margin: 4px;
+  }
+  .primary-btn:active { transform: scale(0.96); }
+
+  /* 棚グリッド */
+  .shelf-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0;
+  }
+  .shelf-item {
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,232,180,0.32);
+    border-radius: 12px; padding: 8px 4px; font-size: 10px; line-height: 1.35;
+    box-shadow: inset 0 0 12px rgba(255, 224, 130, 0.14);
+  }
+  .mini-bottle-wrap {
+    position: relative; width: 46px; height: 62px; margin: 0 auto 4px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .mini-bottle-glow {
+    position: absolute; inset: 4px; border-radius: 16px;
+    background: radial-gradient(circle, rgba(255,236,168,0.65) 0%, rgba(255,196,92,0.12) 70%, transparent 100%);
+    filter: blur(4px);
+    animation: miniGlow 2.4s ease-in-out infinite alternate;
+  }
+  .mini-bottle-img {
+    position: relative; width: 100%; height: 100%; object-fit: contain;
+    filter: drop-shadow(0 0 5px rgba(255,226,140,0.75));
+  }
+  .mini-bottle-fallback {
+    position: relative; width: 32px; height: 46px; border-radius: 10px 10px 14px 14px;
+    border: 1.5px solid rgba(255, 240, 196, 0.85);
+    background: radial-gradient(circle at 50% 62%, #fff3bd 0%, #f5be55 55%, rgba(160, 205, 240, 0.35) 100%);
+    box-shadow: 0 0 10px rgba(255, 222, 128, 0.65);
+  }
+  .mini-bottle-fallback::before {
+    content: ""; position: absolute; top: -6px; left: 50%; transform: translateX(-50%);
+    width: 14px; height: 7px; border-radius: 3px; background: #b98552;
+  }
+  @keyframes miniGlow {
+    from { transform: scale(0.94); opacity: 0.7; }
+    to { transform: scale(1.08); opacity: 1; }
+  }
+  .shelf-date { color: #d8c8a8; }
+  .shelf-score { color: #ffe7a8; font-weight: bold; }
+
+  /* クレジット */
+  .credit {
+    position: absolute; bottom: 6px; width: 100%; text-align: center;
+    font-size: 10px; color: rgba(246, 239, 226, 0.55);
+    pointer-events: none; z-index: 5;
+  }
+</style>
+</head>
+<body>
+<div id="game-wrap">
+  <canvas id="game-canvas"></canvas>
+
+  <div class="top-bar">
+    <div class="score-box">
+      <div class="score-label">STARLIGHT</div>
+      <div class="score-val" id="score-val">0</div>
+    </div>
+    <div class="btn-row">
+      <button class="ui-btn" id="bgm-btn">♪ OFF</button>
+      <button class="ui-btn" id="shelf-btn">棚 (<span id="shelf-count">0</span>)</button>
+    </div>
+  </div>
+
+  <div class="next-box">
+    <span>NEXT</span>
+    <canvas id="next-preview" width="56" height="56"></canvas>
+  </div>
+
+  <div class="credit">© 2026 アメノウズメ / All Rights Reserved.</div>
+</div>
+
+<!-- タイトル画面 -->
+<div class="modal active" id="title-modal">
+  <div class="modal-card">
+    <h1 class="modal-title">✨<br>星空ボトル詰め</h1>
+    <p class="modal-desc">
+      夜空からそっと星のかけらを落として、<br>
+      同じ星同士をくっつけて進化させよう。<br>
+      一番大きな<strong>「満月のランプ」</strong>ができたら<br>
+      ボトルが完成して棚に並びます。
+    </p>
+    <button class="primary-btn" id="start-btn">はじめる</button>
+  </div>
+</div>
+
+<!-- 完成画面 -->
+<div class="modal" id="clear-modal">
+  <div class="modal-card">
+    <h2 class="modal-title">🌙 星空ボトル完成！</h2>
+    <p class="modal-desc" id="clear-desc">
+      「満月のランプ」が灯りました。<br>
+      あたたかな光が棚に飾られます。
+    </p>
+    <button class="primary-btn" id="next-bottle-btn">もう一瓶つくる</button>
+  </div>
+</div>
+
+<!-- ボトル棚モーダル -->
+<div class="modal" id="shelf-modal">
+  <div class="modal-card">
+    <h2 class="modal-title">🕯️ あなたのボトル棚</h2>
+    <div class="shelf-grid" id="shelf-grid"></div>
+    <button class="primary-btn" id="close-shelf-btn">閉じる</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('game-canvas');
+  const ctx = canvas.getContext('2d');
+  const nextCanvas = document.getElementById('next-preview');
+  const nextCtx = nextCanvas.getContext('2d');
+  const wrap = document.getElementById('game-wrap');
+
+  const ITEMS = [
+    { id: 'item1', file: 'item1.png', name: '星くずのしずく', r: 16, color: '#ffe596', glow: '#ffd45e', score: 10 },
+    { id: 'item2', file: 'item2.png', name: '眠るふわふわ雲', r: 21, color: '#c8e4ff', glow: '#9ecbff', score: 25 },
+    { id: 'item3', file: 'item3.png', name: '流れ星のキャンディ', r: 26, color: '#ffc9d6', glow: '#ff9fb8', score: 50 },
+    { id: 'item4', file: 'item4.png', name: '星座のガラス玉', r: 32, color: '#6b78d6', glow: '#8e9bff', score: 100 },
+    { id: 'item5', file: 'item5.png', name: 'オーロラのしずく', r: 38, color: '#78e3cf', glow: '#91ffe8', score: 200 },
+    { id: 'item6', file: 'item6.png', name: '三日月チャーム', r: 44, color: '#ffd984', glow: '#ffe9a8', score: 400 },
+    { id: 'item7', file: 'item7.png', name: '満月のランプ', r: 52, color: '#fff3c4', glow: '#ffe27a', score: 1000 }
+  ];
+
+  const imgDefs = [
+    { id: 'bg', file: 'bg_window.jpg' },
+    { id: 'bottle', file: 'bottle.png' },
+    ...ITEMS.map(it => ({ id: it.id, file: it.file }))
+  ];
+  const images = {};
+  const loaded = {};
+  const imageSrcs = {};
+
+  function loadImageSrc(id, src) {
+    const img = new Image();
+    img.onload = () => {
+      images[id] = img;
+      loaded[id] = true;
+      imageSrcs[id] = src;
+      if (id === 'bg') {
+        wrap.style.backgroundImage = `url("${src}")`;
+      }
+      if (id === 'bottle') {
+        updateShelfUI();
+      }
+      drawNext();
+    };
+    img.onerror = () => {
+      loaded[id] = false;
+    };
+    img.src = src;
+  }
+
+  imgDefs.forEach(def => loadImageSrc(def.id, def.file));
+
+  // Web Audio API
+  let audioCtx = null;
+  let bgmOn = false;
+  let bgmTimer = null;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  }
+
+  function playTone(freq, dur = 0.25, vol = 0.08, type = 'sine') {
+    if (!audioCtx) return;
+    const t = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    gain.gain.setValueAtTime(0.001, t);
+    gain.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(t);
+    osc.stop(t + dur + 0.05);
+  }
+
+  function sfxDrop() {
+    ensureAudio();
+    playTone(520 + Math.random() * 80, 0.18, 0.06, 'triangle');
+  }
+
+  function sfxMerge(level) {
+    ensureAudio();
+    const notes = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66];
+    const base = notes[Math.min(level, notes.length - 1)];
+    playTone(base, 0.45, 0.09, 'sine');
+    setTimeout(() => playTone(base * 1.5, 0.5, 0.06, 'sine'), 65);
+  }
+
+  function sfxClear() {
+    ensureAudio();
+    [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach((f, i) => {
+      setTimeout(() => playTone(f, 1.0, 0.085, 'sine'), i * 115);
+    });
+  }
+
+  const melody = [523.25, 659.25, 783.99, 659.25, 587.33, 739.99, 880.0, 659.25];
+  let mIdx = 0;
+  function toggleBgm() {
+    ensureAudio();
+    bgmOn = !bgmOn;
+    document.getElementById('bgm-btn').textContent = bgmOn ? '♪ ON' : '♪ OFF';
+    if (bgmOn) {
+      bgmTimer = setInterval(() => {
+        playTone(melody[mIdx % melody.length], 0.9, 0.03, 'sine');
+        mIdx++;
+      }, 950);
+    } else {
+      clearInterval(bgmTimer);
+    }
+  }
+
+  // レイアウト＆ボトル領域
+  let W = 0, H = 0;
+  let bottle = { x: 0, y: 0, w: 0, h: 0, topY: 0, floorY: 0, leftWall: 0, rightWall: 0 };
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const bw = Math.min(W * 0.72, 270);
+    const bh = bw * 1.48;
+    bottle.w = bw;
+    bottle.h = bh;
+    bottle.x = (W - bw) / 2;
+    bottle.y = H - bh - Math.max(46, H * 0.08);
+
+    bottle.leftWall = bottle.x + bw * 0.25;
+    bottle.rightWall = bottle.x + bw * 0.75;
+    bottle.floorY = bottle.y + bh * 0.87;
+    bottle.topY = bottle.y + bh * 0.28;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // ゲーム状態
+  let bodies = [];
+  let particles = [];
+  let score = 0;
+  let shelf = JSON.parse(localStorage.getItem('starBottleShelf') || '[]');
+  let playing = false;
+  let cleared = false;
+  let finishing = false;
+  let finishEffect = null;
+  let dropX = W / 2;
+  let curLv = 0;
+  let nextLv = 0;
+  let dropCooldown = 0;
+
+  function randomStartLv() {
+    return Math.random() < 0.55 ? 0 : (Math.random() < 0.85 ? 1 : 2);
+  }
+
+  function updateShelfUI() {
+    document.getElementById('shelf-count').textContent = shelf.length;
+    const grid = document.getElementById('shelf-grid');
+    grid.innerHTML = '';
+    if (shelf.length === 0) {
+      grid.innerHTML = '<div style="grid-column:1/-1; font-size:12px; color:#ccc;">まだボトルがありません</div>';
+      return;
+    }
+    const bottleSrc = loaded['bottle'] ? imageSrcs['bottle'] : null;
+    shelf.slice().reverse().forEach((s, i) => {
+      const div = document.createElement('div');
+      div.className = 'shelf-item';
+      const miniHtml = bottleSrc
+        ? `<img class="mini-bottle-img" src="${bottleSrc}" alt="完成ボトル">`
+        : `<div class="mini-bottle-fallback"></div>`;
+      div.innerHTML = `
+        <div class="mini-bottle-wrap">
+          <div class="mini-bottle-glow"></div>
+          ${miniHtml}
+        </div>
+        <div>#${shelf.length - i}</div>
+        <div class="shelf-date">${s.date || ''}</div>
+        <div class="shelf-score">${s.score} pt</div>
+      `;
+      grid.appendChild(div);
+    });
+  }
+  updateShelfUI();
+
+  function drawItemGraphic(c, lv, x, y, r) {
+    const it = ITEMS[lv];
+    c.save();
+    c.translate(x, y);
+    if (loaded[it.id]) {
+      const drawR = r * 1.15;
+      c.shadowColor = it.glow;
+      c.shadowBlur = lv === ITEMS.length - 1 ? 22 : 10;
+      c.drawImage(images[it.id], -drawR, -drawR, drawR * 2, drawR * 2);
+    } else {
+      const g = c.createRadialGradient(-r * 0.25, -r * 0.25, r * 0.1, 0, 0, r);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.55, it.color);
+      g.addColorStop(1, it.glow);
+      c.shadowColor = it.glow;
+      c.shadowBlur = 12;
+      c.fillStyle = g;
+      c.beginPath();
+      c.arc(0, 0, r, 0, Math.PI * 2);
+      c.fill();
+      c.shadowBlur = 0;
+      c.strokeStyle = 'rgba(255,255,255,0.65)';
+      c.lineWidth = 2;
+      c.stroke();
+
+      c.fillStyle = '#25213d';
+      c.font = `bold ${Math.max(11, r * 0.7)}px sans-serif`;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText(['💧','☁️','🌠','🔮','✨','🌙','🌕'][lv], 0, 1);
+    }
+    c.restore();
+  }
+
+  function drawNext() {
+    nextCtx.clearRect(0, 0, 56, 56);
+    drawItemGraphic(nextCtx, nextLv, 28, 28, 20);
+  }
+
+  function spawnParticles(x, y, color, count = 14, speedScale = 1) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = (1.5 + Math.random() * 3.5) * speedScale;
+      particles.push({
+        x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1,
+        life: 1, r: 2 + Math.random() * 3.2, color
+      });
+    }
+  }
+
+  function addScore(v) {
+    score += v;
+    document.getElementById('score-val').textContent = score;
+  }
+
+  function resetGame() {
+    bodies = [];
+    particles = [];
+    score = 0;
+    cleared = false;
+    finishing = false;
+    finishEffect = null;
+    document.getElementById('score-val').textContent = '0';
+    curLv = randomStartLv();
+    nextLv = randomStartLv();
+    dropX = (bottle.leftWall + bottle.rightWall) / 2;
+    drawNext();
+    playing = true;
+  }
+
+  function clampDropX(x) {
+    const r = ITEMS[curLv].r;
+    const minX = bottle.leftWall + r + 2;
+    const maxX = bottle.rightWall - r - 2;
+    return Math.max(minX, Math.min(maxX, x));
+  }
+
+  function dropItem() {
+    if (!playing || cleared || finishing || dropCooldown > 0) return;
+    const r = ITEMS[curLv].r;
+    const x = clampDropX(dropX);
+    bodies.push({
+      x, y: bottle.topY, vx: 0, vy: 1, r, lv: curLv, merged: false
+    });
+    sfxDrop();
+    curLv = nextLv;
+    nextLv = randomStartLv();
+    dropX = clampDropX(dropX);
+    drawNext();
+    dropCooldown = 28;
+  }
+
+  function triggerFullMoonFinish(x, y) {
+    if (finishing || cleared) return;
+    finishing = true;
+    finishEffect = { x, y, progress: 0 };
+    sfxClear();
+    spawnParticles(x, y, '#fff3b0', 46, 1.9);
+    spawnParticles(bottle.x + bottle.w * 0.5, bottle.y + bottle.h * 0.62, '#ffd86b', 28, 1.2);
+  }
+
+  canvas.addEventListener('pointerdown', e => {
+    if (!playing || cleared || finishing) return;
+    ensureAudio();
+    dropX = clampDropX(e.clientX);
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!playing || cleared || finishing) return;
+    dropX = clampDropX(e.clientX);
+  });
+  canvas.addEventListener('pointerup', e => {
+    if (!playing || cleared || finishing) return;
+    dropX = clampDropX(e.clientX);
+    dropItem();
+  });
+
+  function step() {
+    if (dropCooldown > 0) dropCooldown--;
+
+    const gravity = 0.42;
+    const { leftWall, rightWall, floorY } = bottle;
+
+    for (let i = 0; i < bodies.length; i++) {
+      const b = bodies[i];
+      b.vy += gravity;
+      b.x += b.vx;
+      b.y += b.vy;
+      b.vx *= 0.98;
+      b.vy *= 0.995;
+
+      if (b.x - b.r < leftWall) { b.x = leftWall + b.r; b.vx *= -0.4; }
+      if (b.x + b.r > rightWall) { b.x = rightWall - b.r; b.vx *= -0.4; }
+      if (b.y + b.r > floorY) { b.y = floorY - b.r; b.vy *= -0.22; b.vx *= 0.88; }
+    }
+
+    for (let iter = 0; iter < 3; iter++) {
+      for (let i = 0; i < bodies.length; i++) {
+        for (let j = i + 1; j < bodies.length; j++) {
+          const a = bodies[i];
+          const b = bodies[j];
+          if (a.merged || b.merged) continue;
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const dist = Math.hypot(dx, dy);
+          const minDist = a.r + b.r;
+
+          if (dist < minDist) {
+            if (a.lv === b.lv && a.lv < ITEMS.length - 1) {
+              a.merged = true;
+              b.merged = true;
+              const nLv = a.lv + 1;
+              const nx = (a.x + b.x) / 2;
+              const ny = (a.y + b.y) / 2;
+              bodies.push({ x: nx, y: ny, vx: 0, vy: -2.0, r: ITEMS[nLv].r, lv: nLv, merged: false });
+              addScore(ITEMS[nLv].score);
+              sfxMerge(nLv);
+              spawnParticles(nx, ny, ITEMS[nLv].glow, 18);
+
+              if (nLv === ITEMS.length - 1 && !finishing && !cleared) {
+                triggerFullMoonFinish(nx, ny);
+              }
+            } else {
+              const nx = dist === 0 ? 1 : dx / dist;
+              const ny = dist === 0 ? 0 : dy / dist;
+              const overlap = (minDist - dist) * 0.5;
+              a.x -= nx * overlap; a.y -= ny * overlap;
+              b.x += nx * overlap; b.y += ny * overlap;
+
+              const rvx = b.vx - a.vx;
+              const rvy = b.vy - a.vy;
+              const vel = rvx * nx + rvy * ny;
+              if (vel < 0) {
+                const imp = -1.15 * vel * 0.5;
+                a.vx -= nx * imp; a.vy -= ny * imp;
+                b.vx += nx * imp; b.vy += ny * imp;
+              }
+            }
+          }
+        }
+      }
+      bodies = bodies.filter(b => !b.merged);
+    }
+
+    if (finishing && finishEffect) {
+      finishEffect.progress += 1 / 95;
+      if (Math.random() < 0.45) {
+        spawnParticles(
+          bottle.leftWall + Math.random() * (bottle.rightWall - bottle.leftWall),
+          bottle.topY + Math.random() * (bottle.floorY - bottle.topY),
+          '#ffe99e',
+          2,
+          0.6
+        );
+      }
+      if (finishEffect.progress >= 1) {
+        finishing = false;
+        cleared = true;
+        shelf.push({ score, date: new Date().toLocaleDateString('ja-JP') });
+        localStorage.setItem('starBottleShelf', JSON.stringify(shelf));
+        updateShelfUI();
+        document.getElementById('clear-desc').innerHTML =
+          `「満月のランプ」が灯りました！<br>スコア：<strong>${score} pt</strong><br>あなたの棚にコレクションされました。`;
+        document.getElementById('clear-modal').classList.add('active');
+      }
+    }
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.08;
+      p.life -= 0.022;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+  }
+
+  function render() {
+    ctx.clearRect(0, 0, W, H);
+
+    if (!loaded['bottle']) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(195, 225, 245, 0.14)';
+      ctx.strokeStyle = 'rgba(220, 240, 255, 0.55)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(bottle.leftWall, bottle.topY, bottle.rightWall - bottle.leftWall, bottle.floorY - bottle.topY, 24);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      ctx.save();
+      ctx.globalAlpha = 0.88;
+      ctx.drawImage(images['bottle'], bottle.x, bottle.y, bottle.w, bottle.h);
+      ctx.restore();
+    }
+
+    if (playing && !cleared && !finishing && dropCooldown === 0) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 240, 200, 0.35)';
+      ctx.setLineDash([4, 6]);
+      ctx.beginPath();
+      ctx.moveTo(dropX, bottle.topY);
+      ctx.lineTo(dropX, bottle.floorY);
+      ctx.stroke();
+      ctx.restore();
+      drawItemGraphic(ctx, curLv, dropX, bottle.topY, ITEMS[curLv].r);
+    }
+
+    for (const b of bodies) {
+      drawItemGraphic(ctx, b.lv, b.x, b.y, b.r);
+    }
+
+    if (finishing && finishEffect) {
+      const p = finishEffect.progress;
+      const maxR = Math.max(W, H) * 0.72;
+      const ringR = 24 + maxR * Math.pow(p, 0.85);
+      const alpha = p < 0.7 ? (1 - p * 0.7) * 0.78 : Math.max(0, (1 - p) * 1.8);
+
+      ctx.save();
+      const grad = ctx.createRadialGradient(finishEffect.x, finishEffect.y, 8, finishEffect.x, finishEffect.y, ringR);
+      grad.addColorStop(0, `rgba(255, 248, 214, ${alpha})`);
+      grad.addColorStop(0.55, `rgba(255, 214, 102, ${alpha * 0.55})`);
+      grad.addColorStop(1, 'rgba(255, 196, 72, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(finishEffect.x, finishEffect.y, ringR, 0, Math.PI * 2);
+      ctx.fill();
+
+      const bottlePulse = Math.sin(p * Math.PI) * 0.42;
+      ctx.fillStyle = `rgba(255, 232, 145, ${bottlePulse})`;
+      ctx.beginPath();
+      ctx.roundRect(bottle.leftWall - 6, bottle.topY - 8, (bottle.rightWall - bottle.leftWall) + 12, (bottle.floorY - bottle.topY) + 14, 28);
+      ctx.fill();
+
+      ctx.strokeStyle = `rgba(255, 244, 196, ${Math.max(0, 1 - p)})`;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(finishEffect.x, finishEffect.y, ringR * 0.68, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    for (const p of particles) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    step();
+    requestAnimationFrame(render);
+  }
+
+  document.getElementById('start-btn').addEventListener('click', () => {
+    ensureAudio();
+    document.getElementById('title-modal').classList.remove('active');
+    resetGame();
+  });
+  document.getElementById('next-bottle-btn').addEventListener('click', () => {
+    document.getElementById('clear-modal').classList.remove('active');
+    resetGame();
+  });
+  document.getElementById('bgm-btn').addEventListener('click', toggleBgm);
+  document.getElementById('shelf-btn').addEventListener('click', () => {
+    updateShelfUI();
+    document.getElementById('shelf-modal').classList.add('active');
+  });
+  document.getElementById('close-shelf-btn').addEventListener('click', () => {
+    document.getElementById('shelf-modal').classList.remove('active');
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
