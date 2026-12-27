@@ -18,39 +18,20 @@
       --neon-gold: #fde047;
     }
 
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     html, body {
-      margin: 0;
-      padding: 0;
-      min-height: 100dvh;
-      background-color: var(--bg-deep);
-      color: #f8fafc;
-      font-family: 'Zen Maru Gothic', 'Inter', sans-serif;
-      overflow-x: hidden;
+      margin: 0; padding: 0; min-height: 100dvh;
+      background-color: var(--bg-deep); color: #f8fafc;
+      font-family: 'Zen Maru Gothic', 'Inter', sans-serif; overflow-x: hidden;
     }
 
-    .font-pixel {
-      font-family: 'DotGothic16', monospace;
-      letter-spacing: 0.06em;
-    }
+    .font-pixel { font-family: 'DotGothic16', monospace; letter-spacing: 0.06em; }
 
-    #neonGridCanvas {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 0;
-      pointer-events: none;
-    }
+    #neonGridCanvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
 
     .crt-scanlines {
-      position: fixed;
-      inset: 0;
-      z-index: 1;
-      pointer-events: none;
+      position: fixed; inset: 0; z-index: 1; pointer-events: none;
       background: repeating-linear-gradient(
         to bottom,
         rgba(255, 255, 255, 0) 0px,
@@ -59,20 +40,8 @@
       );
     }
 
-    /* クリスマス・イルミネーションガーランド */
-    .garland-bar {
-      display: flex;
-      justify-content: center;
-      gap: 14px;
-      padding: 2px 0;
-    }
-    .garland-bulb {
-      width: 10px;
-      height: 10px;
-      border-radius: 9999px;
-      display: inline-block;
-      animation: bulbTwinkle 2.2s ease-in-out infinite;
-    }
+    .garland-bar { display: flex; justify-content: center; gap: 14px; padding: 2px 0; }
+    .garland-bulb { width: 10px; height: 10px; border-radius: 9999px; display: inline-block; animation: bulbTwinkle 2.2s ease-in-out infinite; }
     .garland-bulb:nth-child(4n+1) { background: #fb7185; box-shadow: 0 0 12px #fb7185, 0 0 22px rgba(251,113,133,0.6); animation-delay: 0s; }
     .garland-bulb:nth-child(4n+2) { background: #fde047; box-shadow: 0 0 12px #fde047, 0 0 22px rgba(253,224,71,0.6); animation-delay: 0.55s; }
     .garland-bulb:nth-child(4n+3) { background: #34d399; box-shadow: 0 0 12px #34d399, 0 0 22px rgba(52,211,153,0.6); animation-delay: 1.1s; }
@@ -83,760 +52,129 @@
       50% { opacity: 0.45; transform: scale(0.82); }
     }
 
-    /* プロフィールモーダル */
     .profile-modal-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 60;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      background: rgba(4, 7, 20, 0.72);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.24s ease;
+      position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center;
+      padding: 16px; background: rgba(4, 7, 20, 0.72); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      opacity: 0; pointer-events: none; transition: opacity 0.24s ease;
     }
-    .profile-modal-backdrop.is-open {
-      opacity: 1;
-      pointer-events: auto;
-    }
+    .profile-modal-backdrop.is-open { opacity: 1; pointer-events: auto; }
     .profile-modal-card {
-      width: 100%;
-      max-width: 430px;
-      border-radius: 1.75rem;
+      width: 100%; max-width: 430px; border-radius: 1.75rem;
       background: linear-gradient(155deg, rgba(16, 24, 52, 0.94) 0%, rgba(12, 16, 36, 0.96) 65%, rgba(28, 16, 38, 0.95) 100%);
       border: 1.5px solid rgba(253, 224, 71, 0.55);
-      box-shadow:
-        0 20px 60px rgba(0, 0, 0, 0.8),
-        0 0 38px rgba(125, 211, 252, 0.28),
-        inset 0 0 28px rgba(251, 191, 36, 0.12);
-      transform: translateY(14px) scale(0.96);
-      transition: transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8), 0 0 38px rgba(125, 211, 252, 0.28), inset 0 0 28px rgba(251, 191, 36, 0.12);
+      transform: translateY(14px) scale(0.96); transition: transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
-    .profile-modal-backdrop.is-open .profile-modal-card {
-      transform: translateY(0) scale(1);
-    }
+    .profile-modal-backdrop.is-open .profile-modal-card { transform: translateY(0) scale(1); }
 
     .game-card {
-      background: rgba(13, 18, 42, 0.76);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      background: rgba(13, 18, 42, 0.76); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
       border: 1px solid rgba(125, 211, 252, 0.3);
-      box-shadow:
-        0 12px 32px rgba(0, 0, 0, 0.55),
-        inset 0 0 20px rgba(139, 92, 246, 0.12);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), inset 0 0 20px rgba(139, 92, 246, 0.12);
       transition: transform 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease;
     }
-
     .game-card:hover {
-      transform: translateY(-4px);
-      border-color: rgba(253, 224, 71, 0.8);
-      box-shadow:
-        0 16px 40px rgba(0, 0, 0, 0.68),
-        0 0 22px rgba(125, 211, 252, 0.32),
-        inset 0 0 24px rgba(253, 224, 71, 0.14);
+      transform: translateY(-4px); border-color: rgba(253, 224, 71, 0.8);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.68), 0 0 22px rgba(125, 211, 252, 0.32), inset 0 0 24px rgba(253, 224, 71, 0.14);
     }
 
-    .game-card-bottle25 {
-      background: rgba(14, 18, 42, 0.94);
-      border: 1.5px solid rgba(253, 224, 71, 0.88);
-      box-shadow:
-        0 14px 46px rgba(0, 0, 0, 0.9),
-        0 0 38px rgba(129, 140, 248, 0.45),
-        inset 0 0 28px rgba(253, 224, 71, 0.2);
+    .game-card-push26 {
+      background: rgba(17, 10, 12, 0.96); border: 1.5px solid rgba(239, 68, 68, 0.9);
+      box-shadow: 0 14px 46px rgba(0, 0, 0, 0.95), 0 0 38px rgba(185, 28, 28, 0.5), inset 0 0 28px rgba(127, 29, 29, 0.38);
     }
-    .game-card-bottle25:hover {
-      border-color: rgba(254, 240, 138, 1);
-      box-shadow:
-        0 18px 54px rgba(0, 0, 0, 0.96),
-        0 0 48px rgba(253, 224, 71, 0.65),
-        inset 0 0 34px rgba(167, 139, 250, 0.3);
+    .game-card-push26:hover {
+      border-color: rgba(254, 202, 202, 0.98);
+      box-shadow: 0 18px 54px rgba(0, 0, 0, 0.98), 0 0 48px rgba(239, 68, 68, 0.68), inset 0 0 34px rgba(153, 27, 27, 0.48);
     }
 
-    .game-card-vhs24 {
-      background: rgba(14, 10, 14, 0.96);
-      border: 1.5px solid rgba(200, 240, 212, 0.75);
-      box-shadow:
-        0 14px 46px rgba(0, 0, 0, 0.95),
-        0 0 38px rgba(184, 41, 47, 0.45),
-        inset 0 0 28px rgba(127, 29, 29, 0.35);
-    }
-    .game-card-vhs24:hover {
-      border-color: rgba(251, 113, 133, 0.98);
-      box-shadow:
-        0 18px 54px rgba(0, 0, 0, 0.98),
-        0 0 46px rgba(184, 41, 47, 0.65),
-        inset 0 0 34px rgba(153, 27, 27, 0.45);
-    }
-
-    .game-card-xmas22 {
-      background: rgba(24, 10, 22, 0.95);
-      border: 1.5px solid rgba(251, 113, 133, 0.92);
-      box-shadow:
-        0 14px 46px rgba(0, 0, 0, 0.92),
-        0 0 38px rgba(244, 63, 94, 0.45),
-        inset 0 0 28px rgba(16, 185, 129, 0.22);
-    }
-    .game-card-xmas22:hover {
-      border-color: rgba(253, 224, 71, 1);
-      box-shadow:
-        0 18px 54px rgba(0, 0, 0, 0.96),
-        0 0 48px rgba(253, 224, 71, 0.6),
-        inset 0 0 34px rgba(244, 63, 94, 0.32);
-    }
-
-    .game-card-tsubo23 {
-      background: rgba(20, 10, 32, 0.94);
-      border: 1.5px solid rgba(251, 191, 36, 0.92);
-      box-shadow:
-        0 14px 44px rgba(0, 0, 0, 0.9),
-        0 0 36px rgba(168, 85, 247, 0.45),
-        inset 0 0 28px rgba(244, 63, 94, 0.25);
-    }
-    .game-card-tsubo23:hover {
-      border-color: rgba(253, 224, 71, 1);
-      box-shadow:
-        0 18px 52px rgba(0, 0, 0, 0.95),
-        0 0 46px rgba(251, 191, 36, 0.65),
-        inset 0 0 32px rgba(168, 85, 247, 0.35);
-    }
-
-    .game-card-ward21 {
-      background: rgba(18, 6, 12, 0.96);
-      border: 1.5px solid rgba(244, 63, 94, 0.95);
-      box-shadow:
-        0 14px 46px rgba(0, 0, 0, 0.95),
-        0 0 38px rgba(190, 18, 60, 0.52),
-        inset 0 0 30px rgba(127, 29, 29, 0.42);
-    }
-    .game-card-ward21:hover {
-      border-color: rgba(254, 205, 211, 0.98);
-      box-shadow:
-        0 18px 54px rgba(0, 0, 0, 0.98),
-        0 0 46px rgba(225, 29, 72, 0.7),
-        inset 0 0 34px rgba(153, 27, 27, 0.52);
-    }
-
-    .game-card-rain19 {
-      background: rgba(10, 14, 22, 0.94);
-      border: 1.5px solid rgba(148, 163, 184, 0.88);
-      box-shadow:
-        0 14px 44px rgba(0, 0, 0, 0.92),
-        0 0 34px rgba(100, 116, 139, 0.42),
-        inset 0 0 28px rgba(30, 41, 59, 0.48);
-    }
-    .game-card-rain19:hover {
-      border-color: rgba(248, 113, 113, 0.95);
-      box-shadow:
-        0 18px 52px rgba(0, 0, 0, 0.96),
-        0 0 42px rgba(225, 29, 72, 0.48),
-        inset 0 0 32px rgba(15, 23, 42, 0.58);
-    }
-
-    .game-card-tv18 {
-      background: rgba(24, 13, 8, 0.94);
-      border: 1.5px solid rgba(251, 191, 36, 0.92);
-      box-shadow:
-        0 14px 44px rgba(0, 0, 0, 0.9),
-        0 0 36px rgba(249, 115, 22, 0.45),
-        inset 0 0 28px rgba(234, 88, 12, 0.28);
-    }
-    .game-card-tv18:hover {
-      border-color: rgba(254, 240, 138, 0.98);
-      box-shadow:
-        0 18px 52px rgba(0, 0, 0, 0.95),
-        0 0 44px rgba(251, 191, 36, 0.65),
-        inset 0 0 32px rgba(249, 115, 22, 0.36);
-    }
-
-    .game-card-ushi17 {
-      background: rgba(18, 8, 16, 0.93);
-      border: 1.5px solid rgba(244, 63, 94, 0.9);
-      box-shadow:
-        0 14px 44px rgba(0, 0, 0, 0.9),
-        0 0 36px rgba(190, 18, 60, 0.45),
-        inset 0 0 28px rgba(136, 19, 55, 0.34);
-    }
-    .game-card-ushi17:hover {
-      border-color: rgba(253, 164, 175, 0.98);
-      box-shadow:
-        0 18px 52px rgba(0, 0, 0, 0.95),
-        0 0 44px rgba(244, 63, 94, 0.65),
-        inset 0 0 32px rgba(190, 18, 60, 0.42);
-    }
-
-    .game-card-shonin16 {
-      background: rgba(18, 8, 14, 0.92);
-      border: 1.5px solid rgba(239, 68, 68, 0.88);
-      box-shadow:
-        0 14px 44px rgba(0, 0, 0, 0.88),
-        0 0 34px rgba(220, 38, 38, 0.42),
-        inset 0 0 28px rgba(153, 27, 27, 0.32);
-    }
-    .game-card-shonin16:hover {
-      border-color: rgba(252, 165, 165, 0.98);
-      box-shadow:
-        0 18px 50px rgba(0, 0, 0, 0.94),
-        0 0 42px rgba(239, 68, 68, 0.62),
-        inset 0 0 32px rgba(220, 38, 38, 0.38);
-    }
-
-    .game-card-snow15 {
-      background: rgba(15, 20, 44, 0.92);
-      border: 1.5px solid rgba(125, 211, 252, 0.92);
-      box-shadow:
-        0 14px 44px rgba(0, 0, 0, 0.85),
-        0 0 36px rgba(168, 85, 247, 0.42),
-        inset 0 0 28px rgba(125, 211, 252, 0.22);
-    }
-    .game-card-snow15:hover {
-      border-color: rgba(251, 191, 36, 0.98);
-      box-shadow:
-        0 18px 50px rgba(0, 0, 0, 0.92),
-        0 0 42px rgba(251, 191, 36, 0.58),
-        inset 0 0 32px rgba(232, 121, 249, 0.25);
-    }
-
-    .game-card-tower14 {
-      background: rgba(16, 12, 34, 0.92);
-      border: 1.5px solid rgba(192, 132, 252, 0.92);
-      box-shadow:
-        0 14px 44px rgba(0, 0, 0, 0.85),
-        0 0 34px rgba(139, 92, 246, 0.45),
-        inset 0 0 28px rgba(56, 189, 248, 0.18);
-    }
-    .game-card-tower14:hover {
-      border-color: rgba(251, 191, 36, 0.98);
-      box-shadow:
-        0 18px 50px rgba(0, 0, 0, 0.92),
-        0 0 40px rgba(192, 132, 252, 0.62),
-        inset 0 0 32px rgba(251, 191, 36, 0.22);
-    }
-
-    .game-card-marmot13 {
-      background: rgba(12, 24, 38, 0.9);
-      border: 1.5px solid rgba(251, 191, 36, 0.9);
-      box-shadow:
-        0 14px 42px rgba(0, 0, 0, 0.82),
-        0 0 32px rgba(56, 189, 248, 0.42),
-        inset 0 0 28px rgba(251, 191, 36, 0.2);
-    }
-    .game-card-marmot13:hover {
-      border-color: rgba(253, 224, 71, 1);
-      box-shadow:
-        0 18px 48px rgba(0, 0, 0, 0.9),
-        0 0 38px rgba(251, 191, 36, 0.58),
-        inset 0 0 32px rgba(56, 189, 248, 0.32);
-    }
-
-    .game-card-abyss12 {
-      background: rgba(20, 12, 28, 0.9);
-      border: 1.5px solid rgba(251, 191, 36, 0.85);
-      box-shadow:
-        0 14px 42px rgba(0, 0, 0, 0.82),
-        0 0 30px rgba(225, 29, 72, 0.36),
-        inset 0 0 28px rgba(251, 191, 36, 0.2);
-    }
-    .game-card-abyss12:hover {
-      border-color: rgba(253, 224, 71, 0.98);
-      box-shadow:
-        0 18px 48px rgba(0, 0, 0, 0.9),
-        0 0 36px rgba(251, 191, 36, 0.55),
-        inset 0 0 32px rgba(225, 29, 72, 0.3);
-    }
-
-    .game-card-space11 {
-      background: rgba(10, 16, 44, 0.88);
-      border: 1.5px solid rgba(56, 189, 248, 0.85);
-      box-shadow:
-        0 14px 42px rgba(0, 0, 0, 0.8),
-        0 0 30px rgba(56, 189, 248, 0.38),
-        inset 0 0 28px rgba(168, 85, 247, 0.26);
-    }
-    .game-card-space11:hover {
-      border-color: rgba(232, 121, 249, 0.98);
-      box-shadow:
-        0 18px 48px rgba(0, 0, 0, 0.88),
-        0 0 36px rgba(126, 232, 255, 0.55),
-        inset 0 0 32px rgba(232, 121, 249, 0.32);
-    }
-
-    .game-card-crush10 {
-      background: rgba(24, 12, 16, 0.88);
-      border: 1.5px solid rgba(251, 146, 60, 0.85);
-      box-shadow:
-        0 14px 42px rgba(0, 0, 0, 0.8),
-        0 0 30px rgba(249, 115, 22, 0.38),
-        inset 0 0 28px rgba(239, 68, 68, 0.24);
-    }
-    .game-card-crush10:hover {
-      border-color: rgba(253, 224, 71, 0.98);
-      box-shadow:
-        0 18px 48px rgba(0, 0, 0, 0.88),
-        0 0 36px rgba(251, 191, 36, 0.5),
-        inset 0 0 32px rgba(249, 115, 22, 0.3);
-    }
-
-    .game-card-xmas9 {
-      background: rgba(12, 24, 22, 0.85);
-      border: 1.5px solid rgba(52, 211, 153, 0.75);
-      box-shadow:
-        0 14px 40px rgba(0, 0, 0, 0.75),
-        0 0 28px rgba(16, 185, 129, 0.3),
-        inset 0 0 26px rgba(244, 63, 94, 0.22);
-    }
-    .game-card-xmas9:hover {
-      border-color: rgba(251, 191, 36, 0.95);
-      box-shadow:
-        0 18px 46px rgba(0, 0, 0, 0.85),
-        0 0 34px rgba(251, 191, 36, 0.45),
-        inset 0 0 30px rgba(16, 185, 129, 0.28);
-    }
-
-    .game-card-horror {
-      border-color: rgba(244, 63, 94, 0.35);
-      box-shadow:
-        0 12px 32px rgba(0, 0, 0, 0.6),
-        inset 0 0 22px rgba(159, 18, 57, 0.18);
-    }
-    .game-card-horror:hover {
-      border-color: rgba(251, 113, 133, 0.85);
-      box-shadow:
-        0 16px 40px rgba(0, 0, 0, 0.72),
-        0 0 24px rgba(225, 29, 72, 0.38),
-        inset 0 0 24px rgba(225, 29, 72, 0.22);
-    }
-
-    .game-card-featured {
-      border: 1.5px solid rgba(251, 191, 36, 0.55);
-      box-shadow:
-        0 14px 38px rgba(0, 0, 0, 0.65),
-        0 0 26px rgba(232, 121, 249, 0.24),
-        inset 0 0 26px rgba(251, 191, 36, 0.14);
-    }
-
-    .game-card-new5 {
-      border: 1.5px solid rgba(34, 211, 238, 0.65);
-      box-shadow:
-        0 14px 38px rgba(0, 0, 0, 0.65),
-        0 0 24px rgba(34, 211, 238, 0.26),
-        inset 0 0 24px rgba(34, 211, 238, 0.14);
-    }
-
-    .game-card-mart8 {
-      background: rgba(16, 9, 18, 0.86);
-      border: 1.5px solid rgba(244, 63, 94, 0.75);
-      box-shadow:
-        0 14px 40px rgba(0, 0, 0, 0.78),
-        0 0 28px rgba(225, 29, 72, 0.34),
-        inset 0 0 28px rgba(136, 19, 55, 0.32);
-    }
-    .game-card-mart8:hover {
-      border-color: rgba(253, 164, 175, 0.95);
-      box-shadow:
-        0 18px 46px rgba(0, 0, 0, 0.85),
-        0 0 34px rgba(244, 63, 94, 0.52),
-        inset 0 0 32px rgba(190, 18, 60, 0.36);
-    }
-
-    .game-card-cube7 {
-      background: rgba(18, 15, 38, 0.84);
-      border: 1.5px solid rgba(251, 191, 36, 0.72);
-      box-shadow:
-        0 14px 40px rgba(0, 0, 0, 0.72),
-        0 0 26px rgba(251, 191, 36, 0.28),
-        inset 0 0 26px rgba(34, 211, 238, 0.16);
-    }
-    .game-card-cube7:hover {
-      border-color: rgba(253, 224, 71, 0.95);
-      box-shadow:
-        0 18px 44px rgba(0, 0, 0, 0.8),
-        0 0 30px rgba(251, 191, 36, 0.42),
-        inset 0 0 28px rgba(232, 121, 249, 0.2);
-    }
-
-    .game-card-furuki {
-      background: rgba(15, 10, 22, 0.84);
-      border: 1.5px solid rgba(225, 29, 72, 0.55);
-      box-shadow:
-        0 14px 38px rgba(0, 0, 0, 0.72),
-        0 0 24px rgba(190, 18, 60, 0.28),
-        inset 0 0 28px rgba(76, 5, 25, 0.35);
-    }
-    .game-card-furuki:hover {
-      border-color: rgba(251, 113, 133, 0.9);
-      box-shadow:
-        0 18px 44px rgba(0, 0, 0, 0.82),
-        0 0 28px rgba(225, 29, 72, 0.48),
-        inset 0 0 30px rgba(159, 18, 57, 0.32);
-    }
+    .game-card-bottle25 { background: rgba(14, 18, 42, 0.94); border: 1.5px solid rgba(253, 224, 71, 0.88); box-shadow: 0 14px 46px rgba(0, 0, 0, 0.9), 0 0 38px rgba(129, 140, 248, 0.45), inset 0 0 28px rgba(253, 224, 71, 0.2); }
+    .game-card-vhs24 { background: rgba(14, 10, 14, 0.96); border: 1.5px solid rgba(200, 240, 212, 0.75); box-shadow: 0 14px 46px rgba(0, 0, 0, 0.95), 0 0 38px rgba(184, 41, 47, 0.45), inset 0 0 28px rgba(127, 29, 29, 0.35); }
+    .game-card-xmas22 { background: rgba(24, 10, 22, 0.95); border: 1.5px solid rgba(251, 113, 133, 0.92); box-shadow: 0 14px 46px rgba(0, 0, 0, 0.92), 0 0 38px rgba(244, 63, 94, 0.45), inset 0 0 28px rgba(16, 185, 129, 0.22); }
+    .game-card-tsubo23 { background: rgba(20, 10, 32, 0.94); border: 1.5px solid rgba(251, 191, 36, 0.92); box-shadow: 0 14px 44px rgba(0, 0, 0, 0.9), 0 0 36px rgba(168, 85, 247, 0.45), inset 0 0 28px rgba(244, 63, 94, 0.25); }
+    .game-card-ward21 { background: rgba(18, 6, 12, 0.96); border: 1.5px solid rgba(244, 63, 94, 0.95); box-shadow: 0 14px 46px rgba(0, 0, 0, 0.95), 0 0 38px rgba(190, 18, 60, 0.52), inset 0 0 30px rgba(127, 29, 29, 0.42); }
+    .game-card-rain19 { background: rgba(10, 14, 22, 0.94); border: 1.5px solid rgba(148, 163, 184, 0.88); box-shadow: 0 14px 44px rgba(0, 0, 0, 0.92), 0 0 34px rgba(100, 116, 139, 0.42), inset 0 0 28px rgba(30, 41, 59, 0.48); }
+    .game-card-tv18 { background: rgba(24, 13, 8, 0.94); border: 1.5px solid rgba(251, 191, 36, 0.92); box-shadow: 0 14px 44px rgba(0, 0, 0, 0.9), 0 0 36px rgba(249, 115, 22, 0.45), inset 0 0 28px rgba(234, 88, 12, 0.28); }
+    .game-card-ushi17 { background: rgba(18, 8, 16, 0.93); border: 1.5px solid rgba(244, 63, 94, 0.9); box-shadow: 0 14px 44px rgba(0, 0, 0, 0.9), 0 0 36px rgba(190, 18, 60, 0.45), inset 0 0 28px rgba(136, 19, 55, 0.34); }
+    .game-card-shonin16 { background: rgba(18, 8, 14, 0.92); border: 1.5px solid rgba(239, 68, 68, 0.88); box-shadow: 0 14px 44px rgba(0, 0, 0, 0.88), 0 0 34px rgba(220, 38, 38, 0.42), inset 0 0 28px rgba(153, 27, 27, 0.32); }
+    .game-card-snow15 { background: rgba(15, 20, 44, 0.92); border: 1.5px solid rgba(125, 211, 252, 0.92); box-shadow: 0 14px 44px rgba(0, 0, 0, 0.85), 0 0 36px rgba(168, 85, 247, 0.42), inset 0 0 28px rgba(125, 211, 252, 0.22); }
+    .game-card-tower14 { background: rgba(16, 12, 34, 0.92); border: 1.5px solid rgba(192, 132, 252, 0.92); box-shadow: 0 14px 44px rgba(0, 0, 0, 0.85), 0 0 34px rgba(139, 92, 246, 0.45), inset 0 0 28px rgba(56, 189, 248, 0.18); }
+    .game-card-marmot13 { background: rgba(12, 24, 38, 0.9); border: 1.5px solid rgba(251, 191, 36, 0.9); box-shadow: 0 14px 42px rgba(0, 0, 0, 0.82), 0 0 32px rgba(56, 189, 248, 0.42), inset 0 0 28px rgba(251, 191, 36, 0.2); }
+    .game-card-abyss12 { background: rgba(20, 12, 28, 0.9); border: 1.5px solid rgba(251, 191, 36, 0.85); box-shadow: 0 14px 42px rgba(0, 0, 0, 0.82), 0 0 30px rgba(225, 29, 72, 0.36), inset 0 0 28px rgba(251, 191, 36, 0.2); }
+    .game-card-space11 { background: rgba(10, 16, 44, 0.88); border: 1.5px solid rgba(56, 189, 248, 0.85); box-shadow: 0 14px 42px rgba(0, 0, 0, 0.8), 0 0 30px rgba(56, 189, 248, 0.38), inset 0 0 28px rgba(168, 85, 247, 0.26); }
+    .game-card-crush10 { background: rgba(24, 12, 16, 0.88); border: 1.5px solid rgba(251, 146, 60, 0.85); box-shadow: 0 14px 42px rgba(0, 0, 0, 0.8), 0 0 30px rgba(249, 115, 22, 0.38), inset 0 0 28px rgba(239, 68, 68, 0.24); }
+    .game-card-xmas9 { background: rgba(12, 24, 22, 0.85); border: 1.5px solid rgba(52, 211, 153, 0.75); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.75), 0 0 28px rgba(16, 185, 129, 0.3), inset 0 0 26px rgba(244, 63, 94, 0.22); }
+    .game-card-horror { border-color: rgba(244, 63, 94, 0.35); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6), inset 0 0 22px rgba(159, 18, 57, 0.18); }
+    .game-card-featured { border: 1.5px solid rgba(251, 191, 36, 0.55); box-shadow: 0 14px 38px rgba(0, 0, 0, 0.65), 0 0 26px rgba(232, 121, 249, 0.24), inset 0 0 26px rgba(251, 191, 36, 0.14); }
+    .game-card-new5 { border: 1.5px solid rgba(34, 211, 238, 0.65); box-shadow: 0 14px 38px rgba(0, 0, 0, 0.65), 0 0 24px rgba(34, 211, 238, 0.26), inset 0 0 24px rgba(34, 211, 238, 0.14); }
+    .game-card-mart8 { background: rgba(16, 9, 18, 0.86); border: 1.5px solid rgba(244, 63, 94, 0.75); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.78), 0 0 28px rgba(225, 29, 72, 0.34), inset 0 0 28px rgba(136, 19, 55, 0.32); }
+    .game-card-cube7 { background: rgba(18, 15, 38, 0.84); border: 1.5px solid rgba(251, 191, 36, 0.72); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.72), 0 0 26px rgba(251, 191, 36, 0.28), inset 0 0 26px rgba(34, 211, 238, 0.16); }
+    .game-card-furuki { background: rgba(15, 10, 22, 0.84); border: 1.5px solid rgba(225, 29, 72, 0.55); box-shadow: 0 14px 38px rgba(0, 0, 0, 0.72), 0 0 24px rgba(190, 18, 60, 0.28), inset 0 0 28px rgba(76, 5, 25, 0.35); }
 
     .thumb-wrap {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 16 / 9;
-      border-radius: 1rem;
-      overflow: hidden;
-      background: radial-gradient(circle at center, #1f121d 0%, #09070d 100%);
-      border: 1px solid rgba(251, 113, 133, 0.32);
+      position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 1rem; overflow: hidden;
+      background: radial-gradient(circle at center, #1f121d 0%, #09070d 100%); border: 1px solid rgba(251, 113, 133, 0.32);
     }
+    .thumb-wrap img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.35s ease, filter 0.35s ease; }
+    .game-card:hover .thumb-wrap img { transform: scale(1.04); filter: contrast(1.08) brightness(1.04); }
+    .xmas22-banner, .tv18-banner { transition: transform 0.35s ease, filter 0.35s ease; }
+    .thumb-vignette { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(6, 7, 20, 0.08) 60%, rgba(12, 6, 16, 0.78) 100%); }
 
-    .thumb-wrap img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      transition: transform 0.35s ease, filter 0.35s ease;
-    }
+    .play-btn { background: linear-gradient(135deg, #06b6d4 0%, #6366f1 55%, #c026d3 100%); box-shadow: 0 4px 16px rgba(34, 211, 238, 0.3); transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease; }
+    .play-btn:hover { filter: brightness(1.12); box-shadow: 0 6px 22px rgba(232, 121, 249, 0.45); }
+    .play-btn:active { transform: scale(0.97); }
+    .push26-btn { background: linear-gradient(135deg, #27272a 0%, #b91c1c 55%, #450a0a 100%); border: 1px solid rgba(254, 202, 202, 0.8); box-shadow: 0 4px 24px rgba(185, 28, 28, 0.6); }
+    .bottle25-btn { background: linear-gradient(135deg, #312e81 0%, #6366f1 52%, #d97706 100%); border: 1px solid rgba(253, 224, 71, 0.88); box-shadow: 0 4px 24px rgba(129, 140, 248, 0.55); }
+    .vhs24-btn { background: linear-gradient(135deg, #18181b 0%, #b8292f 55%, #450a0a 100%); border: 1px solid rgba(200, 240, 212, 0.75); box-shadow: 0 4px 24px rgba(184, 41, 47, 0.6); }
+    .xmas22-btn { background: linear-gradient(135deg, #be123c 0%, #e11d48 52%, #059669 100%); border: 1px solid rgba(253, 224, 71, 0.85); box-shadow: 0 4px 24px rgba(225, 29, 72, 0.55); }
+    .tsubo23-btn { background: linear-gradient(135deg, #d97706 0%, #c026d3 52%, #e11d48 100%); border: 1px solid rgba(254, 240, 138, 0.85); box-shadow: 0 4px 22px rgba(192, 38, 211, 0.55); }
+    .ward21-btn { background: linear-gradient(135deg, #450a0a 0%, #be123c 54%, #18181b 100%); border: 1px solid rgba(254, 205, 211, 0.85); box-shadow: 0 4px 24px rgba(190, 18, 60, 0.65); }
+    .rain19-btn { background: linear-gradient(135deg, #1e293b 0%, #475569 52%, #881337 100%); border: 1px solid rgba(203, 213, 225, 0.78); box-shadow: 0 4px 22px rgba(30, 41, 59, 0.65); }
+    .tv18-btn { background: linear-gradient(135deg, #d97706 0%, #ea580c 52%, #b91c1c 100%); border: 1px solid rgba(254, 240, 138, 0.85); box-shadow: 0 4px 22px rgba(249, 115, 22, 0.55); }
+    .ushi17-btn { background: linear-gradient(135deg, #4c0519 0%, #be123c 52%, #18181b 100%); border: 1px solid rgba(253, 164, 175, 0.8); box-shadow: 0 4px 22px rgba(190, 18, 60, 0.55); }
+    .shonin16-btn { background: linear-gradient(135deg, #7f1d1d 0%, #dc2626 52%, #18181b 100%); border: 1px solid rgba(252, 165, 165, 0.75); box-shadow: 0 4px 22px rgba(220, 38, 38, 0.52); }
+    .snow15-btn { background: linear-gradient(135deg, #38bdf8 0%, #c084fc 52%, #f472b6 100%); border: 1px solid rgba(253, 224, 71, 0.85); box-shadow: 0 4px 22px rgba(125, 211, 252, 0.5); }
+    .tower-btn { background: linear-gradient(135deg, #6d28d9 0%, #0284c7 55%, #d97706 100%); border: 1px solid rgba(216, 180, 254, 0.8); box-shadow: 0 4px 22px rgba(139, 92, 246, 0.5); }
+    .marmot-btn { background: linear-gradient(135deg, #0ea5e9 0%, #f472b6 52%, #fbbf24 100%); border: 1px solid rgba(253, 224, 71, 0.75); box-shadow: 0 4px 20px rgba(56, 189, 248, 0.45); }
+    .abyss-btn { background: linear-gradient(135deg, #9f1239 0%, #7e22ce 52%, #d97706 100%); border: 1px solid rgba(253, 224, 71, 0.65); box-shadow: 0 4px 20px rgba(217, 119, 6, 0.45); }
+    .space-btn { background: linear-gradient(135deg, #2563eb 0%, #7c3aed 52%, #ec4899 100%); border: 1px solid rgba(165, 243, 252, 0.55); box-shadow: 0 4px 20px rgba(124, 58, 237, 0.5); }
+    .crush-btn { background: linear-gradient(135deg, #f97316 0%, #ef4444 52%, #fbbf24 100%); border: 1px solid rgba(254, 240, 138, 0.5); box-shadow: 0 4px 20px rgba(239, 68, 68, 0.45); }
+    .xmas-btn { background: linear-gradient(135deg, #e11d48 0%, #10b981 55%, #f59e0b 100%); border: 1px solid rgba(253, 224, 71, 0.45); box-shadow: 0 4px 18px rgba(16, 185, 129, 0.4); }
+    .horror-btn { background: linear-gradient(135deg, #9f1239 0%, #e11d48 55%, #4c0519 100%); border: 1px solid rgba(253, 164, 175, 0.4); box-shadow: 0 4px 18px rgba(225, 29, 72, 0.4); }
+    .featured-btn { background: linear-gradient(135deg, #f59e0b 0%, #ec4899 50%, #8b5cf6 100%); box-shadow: 0 4px 18px rgba(251, 191, 36, 0.35); }
+    .new5-btn { background: linear-gradient(135deg, #22d3ee 0%, #3b82f6 55%, #e879f9 100%); box-shadow: 0 4px 18px rgba(34, 211, 238, 0.38); }
 
-    .game-card-bottle25:hover .thumb-wrap img,
-    .game-card-vhs24:hover .thumb-wrap img,
-    .game-card-xmas22:hover .thumb-wrap .xmas22-banner,
-    .game-card-tsubo23:hover .thumb-wrap img,
-    .game-card-ward21:hover .thumb-wrap img,
-    .game-card-rain19:hover .thumb-wrap img,
-    .game-card-tv18:hover .thumb-wrap .tv18-banner,
-    .game-card-ushi17:hover .thumb-wrap img,
-    .game-card-shonin16:hover .thumb-wrap img,
-    .game-card-snow15:hover .thumb-wrap img,
-    .game-card-tower14:hover .thumb-wrap img,
-    .game-card-marmot13:hover .thumb-wrap img,
-    .game-card-abyss12:hover .thumb-wrap img,
-    .game-card-space11:hover .thumb-wrap img,
-    .game-card-crush10:hover .thumb-wrap img,
-    .game-card-xmas9:hover .thumb-wrap img,
-    .game-card-mart8:hover .thumb-wrap img,
-    .game-card-furuki:hover .thumb-wrap img,
-    .game-card-cube7:hover .thumb-wrap img {
-      transform: scale(1.04);
-      filter: contrast(1.08) brightness(1.04);
-    }
+    .tab-btn { background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(148, 163, 184, 0.28); color: #cbd5e1; transition: all 0.18s ease; }
+    .tab-btn:hover { border-color: rgba(125, 211, 252, 0.7); color: #ffffff; transform: translateY(-1px); }
+    .tab-btn.is-active { background: linear-gradient(135deg, rgba(16, 185, 129, 0.28), rgba(251, 191, 36, 0.26), rgba(244, 63, 94, 0.24)); border-color: rgba(253, 224, 71, 0.85); color: #ffffff; box-shadow: 0 0 18px rgba(253, 224, 71, 0.25); }
 
-    .xmas22-banner,
-    .tv18-banner {
-      transition: transform 0.35s ease, filter 0.35s ease;
-    }
+    .text-neon-glow { text-shadow: 0 0 12px rgba(253, 224, 71, 0.65), 0 0 26px rgba(125, 211, 252, 0.55), 0 0 38px rgba(251, 113, 133, 0.35); }
 
-    .thumb-vignette {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      background: linear-gradient(180deg, rgba(6, 7, 20, 0.08) 60%, rgba(12, 6, 16, 0.78) 100%);
-    }
-
-    .play-btn {
-      background: linear-gradient(135deg, #06b6d4 0%, #6366f1 55%, #c026d3 100%);
-      box-shadow: 0 4px 16px rgba(34, 211, 238, 0.3);
-      transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
-    }
-    .play-btn:hover {
-      filter: brightness(1.12);
-      box-shadow: 0 6px 22px rgba(232, 121, 249, 0.45);
-    }
-    .play-btn:active {
-      transform: scale(0.97);
-    }
-
-    .bottle25-btn {
-      background: linear-gradient(135deg, #312e81 0%, #6366f1 52%, #d97706 100%);
-      border: 1px solid rgba(253, 224, 71, 0.88);
-      box-shadow: 0 4px 24px rgba(129, 140, 248, 0.55);
-    }
-    .bottle25-btn:hover {
-      filter: brightness(1.14);
-      box-shadow: 0 6px 30px rgba(253, 224, 71, 0.75);
-    }
-
-    .vhs24-btn {
-      background: linear-gradient(135deg, #18181b 0%, #b8292f 55%, #450a0a 100%);
-      border: 1px solid rgba(200, 240, 212, 0.75);
-      box-shadow: 0 4px 24px rgba(184, 41, 47, 0.6);
-    }
-    .vhs24-btn:hover {
-      filter: brightness(1.15);
-      box-shadow: 0 6px 30px rgba(251, 113, 133, 0.78);
-    }
-
-    .xmas22-btn {
-      background: linear-gradient(135deg, #be123c 0%, #e11d48 52%, #059669 100%);
-      border: 1px solid rgba(253, 224, 71, 0.85);
-      box-shadow: 0 4px 24px rgba(225, 29, 72, 0.55);
-    }
-    .xmas22-btn:hover {
-      filter: brightness(1.14);
-      box-shadow: 0 6px 30px rgba(253, 224, 71, 0.72);
-    }
-
-    .tsubo23-btn {
-      background: linear-gradient(135deg, #d97706 0%, #c026d3 52%, #e11d48 100%);
-      border: 1px solid rgba(254, 240, 138, 0.85);
-      box-shadow: 0 4px 22px rgba(192, 38, 211, 0.55);
-    }
-    .tsubo23-btn:hover {
-      filter: brightness(1.14);
-      box-shadow: 0 6px 28px rgba(251, 191, 36, 0.78);
-    }
-
-    .ward21-btn {
-      background: linear-gradient(135deg, #450a0a 0%, #be123c 54%, #18181b 100%);
-      border: 1px solid rgba(254, 205, 211, 0.85);
-      box-shadow: 0 4px 24px rgba(190, 18, 60, 0.65);
-    }
-    .ward21-btn:hover {
-      filter: brightness(1.15);
-      box-shadow: 0 6px 30px rgba(225, 29, 72, 0.82);
-    }
-
-    .rain19-btn {
-      background: linear-gradient(135deg, #1e293b 0%, #475569 52%, #881337 100%);
-      border: 1px solid rgba(203, 213, 225, 0.78);
-      box-shadow: 0 4px 22px rgba(30, 41, 59, 0.65);
-    }
-    .rain19-btn:hover {
-      filter: brightness(1.15);
-      box-shadow: 0 6px 28px rgba(225, 29, 72, 0.55);
-    }
-
-    .tv18-btn {
-      background: linear-gradient(135deg, #d97706 0%, #ea580c 52%, #b91c1c 100%);
-      border: 1px solid rgba(254, 240, 138, 0.85);
-      box-shadow: 0 4px 22px rgba(249, 115, 22, 0.55);
-    }
-    .tv18-btn:hover {
-      filter: brightness(1.14);
-      box-shadow: 0 6px 28px rgba(251, 191, 36, 0.75);
-    }
-
-    .ushi17-btn {
-      background: linear-gradient(135deg, #4c0519 0%, #be123c 52%, #18181b 100%);
-      border: 1px solid rgba(253, 164, 175, 0.8);
-      box-shadow: 0 4px 22px rgba(190, 18, 60, 0.55);
-    }
-    .ushi17-btn:hover {
-      filter: brightness(1.15);
-      box-shadow: 0 6px 28px rgba(244, 63, 94, 0.75);
-    }
-
-    .shonin16-btn {
-      background: linear-gradient(135deg, #7f1d1d 0%, #dc2626 52%, #18181b 100%);
-      border: 1px solid rgba(252, 165, 165, 0.75);
-      box-shadow: 0 4px 22px rgba(220, 38, 38, 0.52);
-    }
-    .shonin16-btn:hover {
-      filter: brightness(1.15);
-      box-shadow: 0 6px 28px rgba(239, 68, 68, 0.72);
-    }
-
-    .snow15-btn {
-      background: linear-gradient(135deg, #38bdf8 0%, #c084fc 52%, #f472b6 100%);
-      border: 1px solid rgba(253, 224, 71, 0.85);
-      box-shadow: 0 4px 22px rgba(125, 211, 252, 0.5);
-    }
-    .snow15-btn:hover {
-      filter: brightness(1.12);
-      box-shadow: 0 6px 28px rgba(251, 191, 36, 0.65);
-    }
-
-    .tower-btn {
-      background: linear-gradient(135deg, #6d28d9 0%, #0284c7 55%, #d97706 100%);
-      border: 1px solid rgba(216, 180, 254, 0.8);
-      box-shadow: 0 4px 22px rgba(139, 92, 246, 0.5);
-    }
-    .tower-btn:hover {
-      filter: brightness(1.12);
-      box-shadow: 0 6px 28px rgba(251, 191, 36, 0.65);
-    }
-
-    .marmot-btn {
-      background: linear-gradient(135deg, #0ea5e9 0%, #f472b6 52%, #fbbf24 100%);
-      border: 1px solid rgba(253, 224, 71, 0.75);
-      box-shadow: 0 4px 20px rgba(56, 189, 248, 0.45);
-    }
-    .marmot-btn:hover {
-      filter: brightness(1.12);
-      box-shadow: 0 6px 26px rgba(251, 191, 36, 0.65);
-    }
-
-    .abyss-btn {
-      background: linear-gradient(135deg, #9f1239 0%, #7e22ce 52%, #d97706 100%);
-      border: 1px solid rgba(253, 224, 71, 0.65);
-      box-shadow: 0 4px 20px rgba(217, 119, 6, 0.45);
-    }
-    .abyss-btn:hover {
-      filter: brightness(1.12);
-      box-shadow: 0 6px 26px rgba(251, 191, 36, 0.65);
-    }
-
-    .space-btn {
-      background: linear-gradient(135deg, #2563eb 0%, #7c3aed 52%, #ec4899 100%);
-      border: 1px solid rgba(165, 243, 252, 0.55);
-      box-shadow: 0 4px 20px rgba(124, 58, 237, 0.5);
-    }
-    .space-btn:hover {
-      filter: brightness(1.12);
-      box-shadow: 0 6px 26px rgba(56, 189, 248, 0.65);
-    }
-
-    .crush-btn {
-      background: linear-gradient(135deg, #f97316 0%, #ef4444 52%, #fbbf24 100%);
-      border: 1px solid rgba(254, 240, 138, 0.5);
-      box-shadow: 0 4px 20px rgba(239, 68, 68, 0.45);
-    }
-    .crush-btn:hover {
-      filter: brightness(1.12);
-      box-shadow: 0 6px 26px rgba(251, 191, 36, 0.6);
-    }
-
-    .xmas-btn {
-      background: linear-gradient(135deg, #e11d48 0%, #10b981 55%, #f59e0b 100%);
-      border: 1px solid rgba(253, 224, 71, 0.45);
-      box-shadow: 0 4px 18px rgba(16, 185, 129, 0.4);
-    }
-    .xmas-btn:hover {
-      filter: brightness(1.12);
-      box-shadow: 0 6px 24px rgba(251, 191, 36, 0.55);
-    }
-
-    .horror-btn {
-      background: linear-gradient(135deg, #9f1239 0%, #e11d48 55%, #4c0519 100%);
-      border: 1px solid rgba(253, 164, 175, 0.4);
-      box-shadow: 0 4px 18px rgba(225, 29, 72, 0.4);
-    }
-    .horror-btn:hover {
-      filter: brightness(1.15);
-      box-shadow: 0 6px 24px rgba(244, 63, 94, 0.6);
-    }
-
-    .featured-btn {
-      background: linear-gradient(135deg, #f59e0b 0%, #ec4899 50%, #8b5cf6 100%);
-      box-shadow: 0 4px 18px rgba(251, 191, 36, 0.35);
-    }
-    .featured-btn:hover {
-      filter: brightness(1.12);
-      box-shadow: 0 6px 24px rgba(251, 191, 36, 0.5);
-    }
-
-    .new5-btn {
-      background: linear-gradient(135deg, #22d3ee 0%, #3b82f6 55%, #e879f9 100%);
-      box-shadow: 0 4px 18px rgba(34, 211, 238, 0.38);
-    }
-    .new5-btn:hover {
-      filter: brightness(1.12);
-      box-shadow: 0 6px 24px rgba(232, 121, 249, 0.5);
-    }
-
-    .tab-btn {
-      background: rgba(15, 23, 42, 0.72);
-      border: 1px solid rgba(148, 163, 184, 0.28);
-      color: #cbd5e1;
-      transition: all 0.18s ease;
-    }
-    .tab-btn:hover {
-      border-color: rgba(125, 211, 252, 0.7);
-      color: #ffffff;
-      transform: translateY(-1px);
-    }
-    .tab-btn.is-active {
-      background: linear-gradient(135deg, rgba(16, 185, 129, 0.28), rgba(251, 191, 36, 0.26), rgba(244, 63, 94, 0.24));
-      border-color: rgba(253, 224, 71, 0.85);
-      color: #ffffff;
-      box-shadow: 0 0 18px rgba(253, 224, 71, 0.25);
-    }
-
-    .text-neon-glow {
-      text-shadow:
-        0 0 12px rgba(253, 224, 71, 0.65),
-        0 0 26px rgba(125, 211, 252, 0.55),
-        0 0 38px rgba(251, 113, 133, 0.35);
-    }
-
-    @keyframes pulseBeacon {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.4; transform: scale(0.85); }
-    }
-    .beacon-dot {
-      animation: pulseBeacon 1.8s ease-in-out infinite;
-    }
+    @keyframes pulseBeacon { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(0.85); } }
+    .beacon-dot { animation: pulseBeacon 1.8s ease-in-out infinite; }
 
     @keyframes animalIdlePyoko {
-      0%, 100% {
-        transform: translateY(0px) scale(1.05, 0.94);
-      }
-      25% {
-        transform: translateY(-14px) scale(0.95, 1.07) rotate(-4deg);
-      }
-      50% {
-        transform: translateY(0px) scale(1.06, 0.92);
-      }
-      75% {
-        transform: translateY(-8px) scale(0.98, 1.04) rotate(4deg);
-      }
+      0%, 100% { transform: translateY(0px) scale(1.05, 0.94); }
+      25% { transform: translateY(-14px) scale(0.95, 1.07) rotate(-4deg); }
+      50% { transform: translateY(0px) scale(1.06, 0.92); }
+      75% { transform: translateY(-8px) scale(0.98, 1.04) rotate(4deg); }
     }
-
     @keyframes animalTapJump {
-      0% {
-        transform: translateY(0) scale(1, 1) rotate(0deg);
-      }
-      25% {
-        transform: translateY(-26px) scale(0.9, 1.14) rotate(-12deg);
-      }
-      50% {
-        transform: translateY(-4px) scale(1.12, 0.88) rotate(12deg);
-      }
-      75% {
-        transform: translateY(-18px) scale(0.95, 1.08) rotate(-6deg);
-      }
-      100% {
-        transform: translateY(0) scale(1, 1) rotate(0deg);
-      }
+      0% { transform: translateY(0) scale(1, 1) rotate(0deg); }
+      25% { transform: translateY(-26px) scale(0.9, 1.14) rotate(-12deg); }
+      50% { transform: translateY(-4px) scale(1.12, 0.88) rotate(12deg); }
+      75% { transform: translateY(-18px) scale(0.95, 1.08) rotate(-6deg); }
+      100% { transform: translateY(0) scale(1, 1) rotate(0deg); }
     }
-
-    .animal-mover {
-      position: fixed;
-      bottom: 16px;
-      left: 20px;
-      z-index: 45;
-      cursor: pointer;
-      user-select: none;
-      -webkit-tap-highlight-color: transparent;
-      touch-action: manipulation;
-      transition: left 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
-      filter: drop-shadow(0 8px 16px rgba(253, 224, 71, 0.35));
-    }
-
-    .animal-body {
-      display: block;
-      animation: animalIdlePyoko 1.5s ease-in-out infinite;
-    }
-
-    .animal-mover.is-jumping .animal-body {
-      animation: animalTapJump 0.62s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
+    .animal-mover { position: fixed; bottom: 16px; left: 20px; z-index: 45; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: left 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); filter: drop-shadow(0 8px 16px rgba(253, 224, 71, 0.35)); }
+    .animal-body { display: block; animation: animalIdlePyoko 1.5s ease-in-out infinite; }
+    .animal-mover.is-jumping .animal-body { animation: animalTapJump 0.62s cubic-bezier(0.34, 1.56, 0.64, 1); }
 
     @keyframes tapPopBurst {
-      0% {
-        opacity: 1;
-        transform: translate(-50%, -50%) scale(0.45) rotate(0deg);
-      }
-      75% {
-        opacity: 1;
-      }
-      100% {
-        opacity: 0;
-        transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1.25) rotate(var(--rot));
-      }
+      0% { opacity: 1; transform: translate(-50%, -50%) scale(0.45) rotate(0deg); }
+      75% { opacity: 1; }
+      100% { opacity: 0; transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1.25) rotate(var(--rot)); }
     }
-
-    .tap-pop-item {
-      position: fixed;
-      pointer-events: none;
-      z-index: 50;
-      font-weight: 900;
-      animation: tapPopBurst 0.68s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-      text-shadow: 0 0 10px rgba(255, 255, 255, 0.7);
-    }
+    .tap-pop-item { position: fixed; pointer-events: none; z-index: 50; font-weight: 900; animation: tapPopBurst 0.68s cubic-bezier(0.22, 1, 0.36, 1) forwards; text-shadow: 0 0 10px rgba(255, 255, 255, 0.7); }
   </style>
 </head>
 <body class="relative flex flex-col min-h-dvh selection:bg-amber-400 selection:text-slate-900">
@@ -848,14 +186,8 @@
 
     <header class="text-center space-y-4 pt-2 sm:pt-4">
       <div class="garland-bar" aria-hidden="true">
-        <span class="garland-bulb"></span>
-        <span class="garland-bulb"></span>
-        <span class="garland-bulb"></span>
-        <span class="garland-bulb"></span>
-        <span class="garland-bulb"></span>
-        <span class="garland-bulb"></span>
-        <span class="garland-bulb"></span>
-        <span class="garland-bulb"></span>
+        <span class="garland-bulb"></span><span class="garland-bulb"></span><span class="garland-bulb"></span><span class="garland-bulb"></span>
+        <span class="garland-bulb"></span><span class="garland-bulb"></span><span class="garland-bulb"></span><span class="garland-bulb"></span>
       </div>
 
       <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-slate-900/75 border border-amber-300/45 shadow-[0_0_18px_rgba(253,224,71,0.22)]">
@@ -872,854 +204,429 @@
       </p>
 
       <div class="flex flex-wrap items-center justify-center gap-2.5 pt-2">
-        <button id="btnOpenProfile" type="button" class="px-4 py-2 rounded-2xl bg-gradient-to-r from-rose-500/85 via-amber-400/85 to-emerald-500/85 hover:brightness-110 border border-amber-200/70 text-xs font-black text-white shadow-[0_0_18px_rgba(251,191,36,0.35)] transition active:scale-95">
-          👤 プロフィール
-        </button>
-        <button id="btnBoostPulse" type="button" class="px-4 py-2 rounded-2xl bg-white/10 hover:bg-sky-500/25 border border-sky-300/40 text-xs font-bold text-sky-200 transition active:scale-95">
-          ❄️ イルミパルス
-        </button>
-        <button id="btnPaletteShift" type="button" class="px-4 py-2 rounded-2xl bg-white/10 hover:bg-amber-500/25 border border-amber-300/40 text-xs font-bold text-amber-200 transition active:scale-95">
-          🎨 カラー切替
-        </button>
+        <button id="btnOpenProfile" type="button" class="px-4 py-2 rounded-2xl bg-gradient-to-r from-rose-500/85 via-amber-400/85 to-emerald-500/85 hover:brightness-110 border border-amber-200/70 text-xs font-black text-white shadow-[0_0_18px_rgba(251,191,36,0.35)] transition active:scale-95">👤 プロフィール</button>
+        <button id="btnBoostPulse" type="button" class="px-4 py-2 rounded-2xl bg-white/10 hover:bg-sky-500/25 border border-sky-300/40 text-xs font-bold text-sky-200 transition active:scale-95">❄️ イルミパルス</button>
+        <button id="btnPaletteShift" type="button" class="px-4 py-2 rounded-2xl bg-white/10 hover:bg-amber-500/25 border border-amber-300/40 text-xs font-bold text-amber-200 transition active:scale-95">🎨 カラー切替</button>
       </div>
     </header>
 
     <main class="space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-300/30 pb-3">
         <span class="font-pixel text-sm sm:text-base text-amber-200">SELECT STAGE / NEW FIRST</span>
-        <span id="visibleCountLabel" class="font-pixel text-xs text-sky-200/80">24 GAMES READY</span>
+        <span id="visibleCountLabel" class="font-pixel text-xs text-sky-200/80">25 GAMES READY</span>
       </div>
 
-      <!-- ジャンル別タブ切り替え -->
       <div id="genreTabs" class="flex flex-wrap items-center gap-2" role="tablist" aria-label="ジャンル切り替え">
-        <button type="button" data-genre="all" class="tab-btn is-active px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="true">
-          ✨ すべて (24)
-        </button>
-        <button type="button" data-genre="horror" class="tab-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="false">
-          👻 ホラー・ノベル (8)
-        </button>
-        <button type="button" data-genre="puzzle" class="tab-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="false">
-          🧩 パズル・3D (7)
-        </button>
-        <button type="button" data-genre="action" class="tab-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="false">
-          💥 アクション・発掘・RPG (9)
-        </button>
+        <button type="button" data-genre="all" class="tab-btn is-active px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="true">✨ すべて (25)</button>
+        <button type="button" data-genre="horror" class="tab-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="false">👻 ホラー・ノベル (9)</button>
+        <button type="button" data-genre="puzzle" class="tab-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="false">🧩 パズル・3D (7)</button>
+        <button type="button" data-genre="action" class="tab-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="false">💥 アクション・発掘・RPG (9)</button>
       </div>
 
       <div id="gamesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
 
-        <!-- ゲーム25（おやすみ前の星空ボトル詰め） -->
+        <!-- ゲーム26（押してみて） -->
+        <article data-genre="horror" class="game-card game-card-push26 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-red-950/90 border border-rose-300/85 text-rose-100">
+                ★ NEW / 短編ボタンホラー
+              </span>
+              <span class="text-2xl" aria-hidden="true">🔴👁️</span>
+            </div>
+
+            <div class="thumb-wrap" style="background: radial-gradient(circle at center, #2d0b0e 0%, #070709 100%); border-color: rgba(239, 68, 68, 0.72);">
+              <img
+                src="1798358353916.jpg"
+                alt="押してみて"
+                style="object-position: center center;"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+              />
+              <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-rose-100/95 text-xs">
+                <span class="font-pixel text-sm mb-1">PUSH IT HORROR</span>
+                <span class="text-[11px] text-slate-300">1798358353916.jpg を配置すると表示されます</span>
+              </div>
+              <div class="thumb-vignette"></div>
+            </div>
+
+            <h2 class="text-lg sm:text-xl font-black text-rose-100 leading-snug">
+              押してみて
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              廃墟の非常停止ボタンを押して異変を記録する短編ホラー。全15種・マルチエンド（音あり推奨）。
+            </p>
+          </div>
+          <a href="./game26/" class="play-btn push26-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
+            ▶ あそぶ
+          </a>
+        </article>
+
+        <!-- ゲーム25 -->
         <article data-genre="puzzle" class="game-card game-card-bottle25 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div class="space-y-3">
             <div class="flex items-center justify-between">
-              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-indigo-950/90 border border-amber-300/85 text-amber-200">
-                ★ NEW / ほのぼの合体パズル
-              </span>
+              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-indigo-950/90 border border-amber-300/85 text-amber-200">ほのぼの合体パズル</span>
               <span class="text-2xl" aria-hidden="true">🌙🫙</span>
             </div>
-
             <div class="thumb-wrap" style="background: radial-gradient(circle at center, #252654 0%, #090d1f 100%); border-color: rgba(253, 224, 71, 0.72);">
-              <img
-                src="1798275378765.jpg"
-                alt="おやすみ前の星空ボトル詰め"
-                style="object-position: center center;"
-                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
-              />
-              <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-amber-100/95 text-xs">
-                <span class="font-pixel text-sm mb-1">STARLIGHT BOTTLE PUZZLE</span>
-                <span class="text-[11px] text-indigo-200/85">1798275378765.jpg を配置すると表示されます</span>
-              </div>
+              <img src="1798275378765.jpg" alt="おやすみ前の星空ボトル詰め" style="object-position: center center;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+              <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-amber-100/95 text-xs"><span class="font-pixel text-sm mb-1">STARLIGHT BOTTLE PUZZLE</span></div>
               <div class="thumb-vignette"></div>
             </div>
-
-            <h2 class="text-lg sm:text-xl font-black text-amber-100 leading-snug">
-              星空ボトル詰め
-            </h2>
-            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              夜空から星くずのしずくや眠る雲をそっと落とし、同じかけら同士をくっつけて「満月のランプ」を目指すほのぼの合体パズル。オルゴール風BGMや棚コレクション付き。
-            </p>
+            <h2 class="text-lg sm:text-xl font-black text-amber-100 leading-snug">星空ボトル詰め</h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">夜空から星くずのしずくや眠る雲をそっと落とし、同じかけら同士をくっつけて「満月のランプ」を目指すほのぼの合体パズル。オルゴール風BGMや棚コレクション付き。</p>
           </div>
-          <a href="./game25/" class="play-btn bottle25-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
-            ▶ あそぶ
-          </a>
+          <a href="./game25/" class="play-btn bottle25-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">▶ あそぶ</a>
         </article>
 
-        <!-- ゲーム24（奥の澱〜vhs解析記憶〜） -->
+        <!-- ゲーム24 -->
         <article data-genre="horror" class="game-card game-card-vhs24 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div class="space-y-3">
             <div class="flex items-center justify-between">
-              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-red-950/90 border border-emerald-200/70 text-emerald-100">
-                ★ NEW / VHS解析ホラー
-              </span>
+              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-red-950/90 border border-emerald-200/70 text-emerald-100">VHS解析ホラー</span>
               <span class="text-2xl" aria-hidden="true">📼👁️</span>
             </div>
-
             <div class="thumb-wrap" style="background: radial-gradient(circle at center, #2a0a0e 0%, #070709 100%); border-color: rgba(200, 240, 212, 0.55);">
-              <img
-                src="1798169930873.jpg"
-                alt="奥の澱〜vhs解析記憶〜"
-                style="object-position: center center;"
-                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
-              />
-              <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-emerald-100/90 text-xs">
-                <span class="font-pixel text-sm mb-1">VHS ARCHIVE VIEWER</span>
-                <span class="text-[11px] text-slate-300">./game24/1798169930873.jpg を配置すると表示されます</span>
-              </div>
+              <img src="1798169930873.jpg" alt="奥の澱〜vhs解析記憶〜" style="object-position: center center;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+              <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-emerald-100/90 text-xs"><span class="font-pixel text-sm mb-1">VHS ARCHIVE VIEWER</span></div>
               <div class="thumb-vignette"></div>
             </div>
-
-            <h2 class="text-lg sm:text-xl font-black text-emerald-50 leading-snug">
-              新作「奥の澱〜vhs解析記憶〜」
-            </h2>
-            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              雑居ビルのVHSテープを解析するホラーです。（音あり推奨）<br>
-              誤認3回でアウト。基準比較も使いながらどうぞ。
-            </p>
+            <h2 class="text-lg sm:text-xl font-black text-emerald-50 leading-snug">新作「奥の澱〜vhs解析記憶〜」</h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">雑居ビルのVHSテープを解析するホラーです。（音あり推奨）<br>誤認3回でアウト。基準比較も使いながらどうぞ。</p>
           </div>
-          <a href="./game24/" class="play-btn vhs24-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
-            ▶ あそぶ
-          </a>
+          <a href="./game24/" class="play-btn vhs24-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">▶ あそぶ</a>
         </article>
 
-        <!-- ゲーム22（どちらを過ごしますか？｜クリスマス特別・短編2本立て） -->
+        <!-- ゲーム22 -->
         <article data-genre="horror" class="game-card game-card-xmas22 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div class="space-y-3">
             <div class="flex items-center justify-between">
-              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-rose-950/85 border border-amber-300/90 text-amber-200">
-                ★ NEW / Xmas特別・短編2本立て
-              </span>
+              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-rose-950/85 border border-amber-300/90 text-amber-200">Xmas特別・短編2本立て</span>
               <span class="text-2xl" aria-hidden="true">🎄🕯️</span>
             </div>
-
             <div class="thumb-wrap" style="background: radial-gradient(circle at center, #4c0519 0%, #0a1414 70%, #060914 100%); border-color: rgba(251, 113, 133, 0.78);">
               <div class="xmas22-banner w-full h-full flex flex-col items-center justify-center text-center px-4">
-                <span class="px-2.5 py-0.5 rounded-full bg-emerald-700/80 border border-amber-200/80 text-[10px] font-black text-amber-100 mb-1.5">
-                  CHRISTMAS SPECIAL SHORT NOVEL
-                </span>
+                <span class="px-2.5 py-0.5 rounded-full bg-emerald-700/80 border border-amber-200/80 text-[10px] font-black text-amber-100 mb-1.5">CHRISTMAS SPECIAL SHORT NOVEL</span>
                 <span class="font-pixel text-base sm:text-lg text-amber-100 drop-shadow">どちらを過ごしますか？</span>
                 <span class="text-[11px] text-rose-200/90 mt-1">クリスマス特別・短編2本立て</span>
               </div>
               <div class="thumb-vignette"></div>
             </div>
-
-            <h2 class="text-lg sm:text-xl font-black text-rose-100 leading-snug">
-              どちらを過ごしますか？｜クリスマス特別・短編2本立て
-            </h2>
+            <h2 class="text-lg sm:text-xl font-black text-rose-100 leading-snug">どちらを過ごしますか？｜クリスマス特別・短編2本立て</h2>
             <p class="text-xs sm:text-sm text-slate-300 leading-relaxed whitespace-pre-line">Xmas特別版
 　　　　　　　貴方は残り少ない時間を彼と過ごしますか…？
 　　　　　　　それとも…朝まで約束を守り通しますか？</p>
           </div>
-          <a href="./game22/" class="play-btn xmas22-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
-            ▶ あそぶ
-          </a>
+          <a href="./game22/" class="play-btn xmas22-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">▶ あそぶ</a>
         </article>
 
-        <!-- ゲーム23（深夜の壺割り 〜444号室の怪異〜） -->
+        <!-- ゲーム23 -->
         <article data-genre="action" class="game-card game-card-tsubo23 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div class="space-y-3">
             <div class="flex items-center justify-between">
-              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-purple-900/75 border border-amber-300/90 text-amber-200">
-                ★ NEW / お笑いホラーアクション
-              </span>
+              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-purple-900/75 border border-amber-300/90 text-amber-200">お笑いホラーアクション</span>
               <span class="text-2xl" aria-hidden="true">🏺💥</span>
             </div>
-
             <div class="thumb-wrap" style="background: radial-gradient(circle at center, #3b0764 0%, #090512 100%); border-color: rgba(251, 191, 36, 0.75);">
-              <img
-                src="1798020238571.jpg"
-                alt="深夜の壺割り 〜444号室の怪異〜"
-                style="object-position: center center;"
-                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
-              />
-              <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-amber-100/95 text-xs">
-                <span class="font-pixel text-sm mb-1">MIDNIGHT POT SMASH</span>
-                <span class="text-[11px] text-amber-200/80">./game23/1798020238571.jpg を配置すると表示されます</span>
-              </div>
+              <img src="1798020238571.jpg" alt="深夜の壺割り 〜444号室の怪異〜" style="object-position: center center;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+              <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-amber-100/95 text-xs"><span class="font-pixel text-sm mb-1">MIDNIGHT POT SMASH</span></div>
               <div class="thumb-vignette"></div>
             </div>
-
-            <h2 class="text-lg sm:text-xl font-black text-amber-100 leading-snug">
-              深夜の壺割り 〜444号室の怪異〜
-            </h2>
-            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              深夜の444号室で壺を割りまくるお笑いホラーアクション！わら人形や落ち武者、家賃督促状（コンボリセット😭）が飛び出す！「禁」の壺を割ると壁ドン苦情やBOO!、稀に赤い「アケテ」も…？
-            </p>
+            <h2 class="text-lg sm:text-xl font-black text-amber-100 leading-snug">深夜の壺割り 〜444号室の怪異〜</h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">深夜の444号室で壺を割りまくるお笑いホラーアクション！わら人形や落ち武者、家賃督促状（コンボリセット😭）が飛び出す！「禁」の壺を割ると壁ドン苦情やBOO!、稀に赤い「アケテ」も…？</p>
           </div>
-          <a href="./game23/" class="play-btn tsubo23-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
-            ▶ あそぶ
-          </a>
+          <a href="./game23/" class="play-btn tsubo23-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">▶ あそぶ</a>
         </article>
 
-        <!-- ゲーム21（喰人病棟） -->
+        <!-- ゲーム21 -->
         <article data-genre="action" class="game-card game-card-ward21 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div class="space-y-3">
             <div class="flex items-center justify-between">
-              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-rose-950/90 border border-rose-300/90 text-rose-100">
-                ★ NEW / ホラーＲＰＧ　探索　謎解き
-              </span>
+              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-rose-950/90 border border-rose-300/90 text-rose-100">ホラーＲＰＧ　探索　謎解き</span>
               <span class="text-2xl" aria-hidden="true">🏥🩸</span>
             </div>
-
             <div class="thumb-wrap" style="background: radial-gradient(circle at center, #4c0519 0%, #090508 100%); border-color: rgba(244, 63, 94, 0.8);">
-              <img
-                src="./game21/1797853280897.jpg"
-                alt="喰人病棟"
-                style="object-position: center center;"
-                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
-              />
-              <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-rose-100/95 text-xs">
-                <span class="font-pixel text-sm mb-1">CANNIBAL WARD RPG</span>
-                <span class="text-[11px] text-rose-200/80">./game21/banner.jpg を配置すると表示されます</span>
-              </div>
+              <img src="./game21/1797853280897.jpg" alt="喰人病棟" style="object-position: center center;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+              <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-rose-100/95 text-xs"><span class="font-pixel text-sm mb-1">CANNIBAL WARD RPG</span></div>
               <div class="thumb-vignette"></div>
             </div>
-
-            <h2 class="text-lg sm:text-xl font-black text-rose-100 leading-snug">
-              喰人病棟
-            </h2>
-            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              怪奇現象が起きる廃病院から脱出する探索ホラーRPG。謎解きと怪異とのバトルを突破して生還を目指せ！（セーブ／ロード対応）スマホからそのまま遊べます。
-            </p>
+            <h2 class="text-lg sm:text-xl font-black text-rose-100 leading-snug">喰人病棟</h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">怪奇現象が起きる廃病院から脱出する探索ホラーRPG。謎解きと怪異とのバトルを突破して生還を目指せ！（セーブ／ロード対応）スマホからそのまま遊べます。</p>
           </div>
-          <a href="./game21/" class="play-btn ward21-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
-            ▶ あそぶ
-          </a>
+          <a href="./game21/" class="play-btn ward21-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">▶ あそぶ</a>
         </article>
 
-        <!-- ゲーム19（ただ、雨の窓を見つめるだけ） -->
+        <!-- ゲーム19 -->
         <article data-genre="horror" class="game-card game-card-rain19 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div class="space-y-3">
             <div class="flex items-center justify-between">
-              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-slate-800/80 border border-slate-300/85 text-slate-200">
-                ★ NEW / RAIN HORROR
-              </span>
+              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-slate-800/80 border border-slate-300/85 text-slate-200">RAIN HORROR</span>
               <span class="text-2xl" aria-hidden="true">🌧️👁️</span>
             </div>
-
             <div class="thumb-wrap" style="background: radial-gradient(circle at center, #1e293b 0%, #090d16 100%); border-color: rgba(148, 163, 184, 0.72);">
-              <img
-                src="./game19/1797484390006.jpg"
-                alt="ただ、雨の窓を見つめるだけ"
-                style="object-position: center center;"
-                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
-              />
-              <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-slate-200/90 text-xs">
-                <span class="font-pixel text-sm mb-1">RAIN WINDOW WATCH</span>
-                <span class="text-[11px] text-slate-400">./game19/1797484390006.jpg を配置すると表示されます</span>
-              </div>
+              <img src="./game19/1797484390006.jpg" alt="ただ、雨の窓を見つめるだけ" style="object-position: center center;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+              <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-slate-200/90 text-xs"><span class="font-pixel text-sm mb-1">RAIN WINDOW WATCH</span></div>
               <div class="thumb-vignette"></div>
             </div>
-
-            <h2 class="text-lg sm:text-xl font-black text-slate-100 leading-snug">
-              ただ、雨の窓を見つめるだけ
-            </h2>
-            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              雨夜の窓の外に潜む全30種の異変を記録する観察ホラー。タップで記録、長押しで目を閉じてやり過ごし、ズームや音響とともに変質していく観察メモを辿ろう。
-            </p>
+            <h2 class="text-lg sm:text-xl font-black text-slate-100 leading-snug">ただ、雨の窓を見つめるだけ</h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">雨夜の窓の外に潜む全30種の異変を記録する観察ホラー。タップで記録、長押しで目を閉じてやり過ごし、ズームや音響とともに変質していく観察メモを辿ろう。</p>
           </div>
-          <a href="./game19/" class="play-btn rain19-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
-            ▶ あそぶ
-          </a>
+          <a href="./game19/" class="play-btn rain19-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">▶ あそぶ</a>
         </article>
 
-        <!-- ゲーム18（バンッ！昭和テレビ叩き直し3D） -->
+        <!-- ゲーム18 -->
         <article data-genre="action" class="game-card game-card-tv18 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div class="space-y-3">
             <div class="flex items-center justify-between">
-              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-amber-500/30 border border-amber-300/90 text-amber-200">
-                STAGE 18 / 3D ACTION
-              </span>
+              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-amber-500/30 border border-amber-300/90 text-amber-200">STAGE 18 / 3D ACTION</span>
               <span class="text-2xl" aria-hidden="true">📺💥</span>
             </div>
-
             <div class="thumb-wrap" style="background: radial-gradient(circle at center, #78350f 0%, #291508 65%, #090604 100%); border-color: rgba(251, 191, 36, 0.8);">
-              <img
-                src=""
-                alt="バンッ！昭和テレビ叩き直し3D"
-                style="display:none; object-position: center center;"
-                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
-              />
               <div class="tv18-banner w-full h-full flex flex-col items-center justify-center text-center px-4">
-                <span class="px-2.5 py-0.5 rounded-full bg-red-600/80 border border-amber-200/80 text-[10px] font-black text-amber-100 mb-1.5">
-                  3D CRT SMACK &amp; ZUKAN
-                </span>
+                <span class="px-2.5 py-0.5 rounded-full bg-red-600/80 border border-amber-200/80 text-[10px] font-black text-amber-100 mb-1.5">3D CRT SMACK &amp; ZUKAN</span>
                 <span class="font-pixel text-base sm:text-lg text-amber-200 drop-shadow">バンッ！昭和テレビ叩き直し3D</span>
-                <span class="text-[11px] text-orange-200/90 mt-1">砂嵐・CM・ボスを叩き直して全13種コンプ！</span>
               </div>
               <div class="thumb-vignette"></div>
             </div>
-
-            <h2 class="text-lg sm:text-xl font-black text-amber-100 leading-snug">
-              バンッ！昭和テレビ叩き直し3D
-            </h2>
-            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              昭和の茶の間で砂嵐もホラーCMも気合の一撃で叩き直す3D痛快アクション！チャンネル連打やFEVER、爆散演出、全13種の画面プレビュー付き図鑑を楽しもう。
-            </p>
+            <h2 class="text-lg sm:text-xl font-black text-amber-100 leading-snug">バンッ！昭和テレビ叩き直し3D</h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">昭和の茶の間で砂嵐もホラーCMも気合の一撃で叩き直す3D痛快アクション！チャンネル連打やFEVER、爆散演出、全13種の画面プレビュー付き図鑑を楽しもう。</p>
           </div>
-          <a href="./game18/" class="play-btn tv18-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
-            ▶ あそぶ
-          </a>
+          <a href="./game18/" class="play-btn tv18-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">▶ あそぶ</a>
         </article>
 
-        <!-- ゲーム17（丑の刻参り〜怨嗟の参道〜） -->
+        <!-- ゲーム17 -->
         <article data-genre="horror" class="game-card game-card-ushi17 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div class="space-y-3">
             <div class="flex items-center justify-between">
-              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-rose-900/50 border border-rose-400/85 text-rose-200">
-                STAGE 17 / HORROR NOVEL
-              </span>
+              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-rose-900/50 border border-rose-400/85 text-rose-200">STAGE 17 / HORROR NOVEL</span>
               <span class="text-2xl" aria-hidden="true">🕯️🔨</span>
             </div>
-
-            <div class="thumb-wrap" style="background: radial-gradient(circle at center, #3b0712 0%, #060714 100%); border-color: rgba(244, 63, 94, 0.75);">
-              <img
-                src="./game17/1797306850073.jpg"
-                alt="丑の刻参り〜怨嗟の参道〜"
-                style="object-position: center center;"
-                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
-              />
-              <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-rose-200/90 text-xs">
-                <span class="font-pixel text-sm mb-1">USHI NO KOKU MAIRI</span>
-                <span class="text-[11px] text-slate-300">./game17/1797306850073.jpg を配置すると表示されます</span>
-              </div>
-              <div class="thumb-vignette"></div>
-            </div>
-
-            <h2 class="text-lg sm:text-xl font-black text-rose-100 leading-snug">
-              丑の刻参り〜怨嗟の参道〜
-            </h2>
-            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              義母の嫌味と夫の裏切りに限界を迎えた穂乃果は、7日間の丑の刻に御神木へ通い五寸釘を打ち込む。怪異の気配を左右スワイプで避けながら満願を目指す和風ホラーノベル。
-            </p>
+            <div class="thumb-wrap"><img src="./game17/1797306850073.jpg" alt="丑の刻参り〜怨嗟の参道〜" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" /><div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-rose-200/90 text-xs">USHI NO KOKU MAIRI</div><div class="thumb-vignette"></div></div>
+            <h2 class="text-lg sm:text-xl font-black text-rose-100 leading-snug">丑の刻参り〜怨嗟の参道〜</h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">義母の嫌味と夫の裏切りに限界を迎えた穂乃果は、7日間の丑の刻に御神木へ通い五寸釘を打ち込む。怪異の気配を左右スワイプで避けながら満願を目指す和風ホラーノベル。</p>
           </div>
-          <a href="./game17/" class="play-btn ushi17-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
-            ▶ あそぶ
-          </a>
+          <a href="./game17/" class="play-btn ushi17-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">▶ あそぶ</a>
         </article>
 
-        <!-- ゲーム16（承認欲求） -->
+        <!-- ゲーム16 -->
         <article data-genre="horror" class="game-card game-card-shonin16 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div class="space-y-3">
             <div class="flex items-center justify-between">
-              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-red-600/35 border border-red-400/85 text-red-200">
-                STAGE 16 / SNS HORROR NOVEL
-              </span>
+              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-red-600/35 border border-red-400/85 text-red-200">STAGE 16 / SNS HORROR NOVEL</span>
               <span class="text-2xl" aria-hidden="true">📱👁️</span>
             </div>
-
-            <div class="thumb-wrap" style="background: radial-gradient(circle at center, #3f0d12 0%, #060714 100%); border-color: rgba(239, 68, 68, 0.75);">
-              <img
-                src="./game16/poster_1797225935699~2.jpg"
-                alt="承認欲求"
-                style="object-position: center center;"
-                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
-              />
-              <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-red-200/90 text-xs">
-                <span class="font-pixel text-sm mb-1">APPROVAL CRAVING</span>
-                <span class="text-[11px] text-slate-300">./game16/poster_1797225935699~2.jpg を配置すると表示されます</span>
-              </div>
-              <div class="thumb-vignette"></div>
-            </div>
-
-            <h2 class="text-lg sm:text-xl font-black text-red-100 leading-snug">
-              承認欲求
-            </h2>
-            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              その「いいね」が、居場所を奪う――。バズを求めた主婦が覗いてしまった禁忌の現場と、忍び寄る視線を描くSNS探索ホラーノベル。
-            </p>
+            <div class="thumb-wrap"><img src="./game16/poster_1797225935699~2.jpg" alt="承認欲求" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" /><div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-red-200/90 text-xs">APPROVAL CRAVING</div><div class="thumb-vignette"></div></div>
+            <h2 class="text-lg sm:text-xl font-black text-red-100 leading-snug">承認欲求</h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">その「いいね」が、居場所を奪う――。バズを求めた主婦が覗いてしまった禁忌の現場と、忍び寄る視線を描くSNS探索ホラーノベル。</p>
           </div>
-          <a href="./game16/index.html" class="play-btn shonin16-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
-            ▶ あそぶ
-          </a>
+          <a href="./game16/index.html" class="play-btn shonin16-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">▶ あそぶ</a>
         </article>
 
-        <!-- ゲーム15（キラキラ✨3Dスノードーム✨） -->
+        <!-- ゲーム15 -->
         <article data-genre="puzzle" class="game-card game-card-snow15 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div class="space-y-3">
             <div class="flex items-center justify-between">
-              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-sky-500/30 border border-amber-300/85 text-amber-200">
-                STAGE 15 / 3D SNOW GLOBE
-              </span>
+              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-sky-500/30 border border-amber-300/85 text-amber-200">STAGE 15 / 3D SNOW GLOBE</span>
               <span class="text-2xl" aria-hidden="true">🔮✨</span>
             </div>
-
-            <div class="thumb-wrap" style="background: radial-gradient(circle at center, #1e3a8a 0%, #060714 100%); border-color: rgba(125, 211, 252, 0.75);">
-              <img
-                src="./game15/Screenshot_20261212-090932~2.jpg"
-                alt="キラキラ✨3Dスノードーム✨"
-                style="object-position: center center;"
-                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
-              />
-              <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-sky-200/90 text-xs">
-                <span class="font-pixel text-sm mb-1">3D SNOW GLOBE</span>
-                <span class="text-[11px] text-slate-300">./game15/Screenshot_20261212-090932~2.jpg を配置すると表示されます</span>
-              </div>
-              <div class="thumb-vignette"></div>
-            </div>
-
-            <h2 class="text-lg sm:text-xl font-black text-sky-100 leading-snug">
-              キラキラ✨3Dスノードーム✨
-            </h2>
-            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              3Dのスノードームを自由に飾り付けて楽しめる作品！きらきら舞う雪と光の演出をたっぷり味わえます。
-            </p>
+            <div class="thumb-wrap"><img src="./game15/Screenshot_20261212-090932~2.jpg" alt="キラキラ✨3Dスノードーム✨" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" /><div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-sky-200/90 text-xs">3D SNOW GLOBE</div><div class="thumb-vignette"></div></div>
+            <h2 class="text-lg sm:text-xl font-black text-sky-100 leading-snug">キラキラ✨3Dスノードーム✨</h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">3Dのスノードームを自由に飾り付けて楽しめる作品！きらきら舞う雪と光の演出をたっぷり味わえます。</p>
           </div>
-          <a href="./game15/" class="play-btn snow15-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
-            ▶ あそぶ
-          </a>
+          <a href="./game15/" class="play-btn snow15-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">▶ あそぶ</a>
         </article>
 
-        <!-- ゲーム14（忘却の魔塔 ― 封印の末裔 ―） -->
+        <!-- ゲーム14 -->
         <article data-genre="action" class="game-card game-card-tower14 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div class="space-y-3">
             <div class="flex items-center justify-between">
-              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-violet-500/30 border border-amber-300/80 text-amber-200">
-                STAGE 14 / 3D DUNGEON RPG
-              </span>
+              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-violet-500/30 border border-amber-300/80 text-amber-200">STAGE 14 / 3D DUNGEON RPG</span>
               <span class="text-2xl" aria-hidden="true">🏰❄️</span>
             </div>
-
-            <div class="thumb-wrap" style="background: radial-gradient(circle at center, #2e1065 0%, #060714 100%); border-color: rgba(192, 132, 252, 0.72);">
-              <img
-                src="./game14/1796603440196.jpg"
-                alt="忘却の魔塔 ― 封印の末裔 ―"
-                style="object-position: center center;"
-                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
-              />
-              <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-purple-200/90 text-xs">
-                <span class="font-pixel text-sm mb-1">TOWER OF FORGETFULNESS</span>
-                <span class="text-[11px] text-slate-300">./game14/1796603440196.jpg を配置すると表示されます</span>
-              </div>
-              <div class="thumb-vignette"></div>
-            </div>
-
-            <h2 class="text-lg sm:text-xl font-black text-purple-100 leading-snug">
-              忘却の魔塔 ― 封印の末裔 ―
-            </h2>
-            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              かつて魔塔を封じた魔道師の末裔であるプレイヤーは再び氷の女王ブリキアにより、封印の解かれてしまった魔塔を封印すべく魔塔に向かうことになった--------
-              疑似3DダンジョンRPG！全16種の魔物図鑑＆全16種の魔導遺物、エンディング付き。
-            </p>
+            <div class="thumb-wrap"><img src="./game14/1796603440196.jpg" alt="忘却の魔塔 ― 封印の末裔 ―" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" /><div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-purple-200/90 text-xs">TOWER OF FORGETFULNESS</div><div class="thumb-vignette"></div></div>
+            <h2 class="text-lg sm:text-xl font-black text-purple-100 leading-snug">忘却の魔塔 ― 封印の末裔 ―</h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">かつて魔塔を封じた魔道師の末裔であるプレイヤーは再び氷の女王ブリキアにより、封印の解かれてしまった魔塔を封印すべく魔塔に向かうことになった-------- 疑似3DダンジョンRPG！全16種の魔物図鑑＆全16種の魔導遺物、エンディング付き。</p>
           </div>
-          <a href="./game14/" class="play-btn tower-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
-            ▶ あそぶ
-          </a>
+          <a href="./game14/" class="play-btn tower-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">▶ あそぶ</a>
         </article>
 
-        <!-- ゲーム13（ぷっくりマーモットのあーーっ！大ジャンプ） -->
+        <!-- ゲーム13 -->
         <article data-genre="action" class="game-card game-card-marmot13 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div class="space-y-3">
             <div class="flex items-center justify-between">
-              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-sky-500/30 border border-amber-300/80 text-amber-200">
-                STAGE 13 / 3D JUMP ACTION
-              </span>
+              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-sky-500/30 border border-amber-300/80 text-amber-200">STAGE 13 / 3D JUMP ACTION</span>
               <span class="text-2xl" aria-hidden="true">🧸☁️</span>
             </div>
-
-            <div class="thumb-wrap" style="background: radial-gradient(circle at center, #38bdf8 0%, #0f172a 100%); border-color: rgba(251, 191, 36, 0.7);">
-              <img
-                src="1796649668948.jpg"
-                alt="ぷっくりマーモットのあーーっ！大ジャンプ"
-                style="object-position: center center;"
-                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
-              />
-              <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-amber-200/90 text-xs">
-                <span class="font-pixel text-sm mb-1">MARMOT BIG JUMP 3D</span>
-                <span class="text-[11px] text-slate-300">./game13/marmot_cover.jpg を配置すると表示されます</span>
-              </div>
-              <div class="thumb-vignette"></div>
-            </div>
-
-            <h2 class="text-lg sm:text-xl font-black text-amber-100 leading-snug">
-              マーモットのあーーっ！大ジャンプ
-            </h2>
-            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              長押しでパワーを溜めて「あーーっ！」と大ジャンプ！全5ステージ制覇＆1回だけ直前の島へ戻してくれる雲クッションお助け付き。
-            </p>
+            <div class="thumb-wrap"><img src="1796649668948.jpg" alt="ぷっくりマーモットのあーーっ！大ジャンプ" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" /><div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-amber-200/90 text-xs">MARMOT BIG JUMP 3D</div><div class="thumb-vignette"></div></div>
+            <h2 class="text-lg sm:text-xl font-black text-amber-100 leading-snug">マーモットのあーーっ！大ジャンプ</h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">長押しでパワーを溜めて「あーーっ！」と大ジャンプ！全5ステージ制覇＆1回だけ直前の島へ戻してくれる雲クッションお助け付き。</p>
           </div>
-          <a href="./game13/" class="play-btn marmot-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
-            ▶ あそぶ
-          </a>
+          <a href="./game13/" class="play-btn marmot-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">▶ あそぶ</a>
         </article>
 
-        <!-- ゲーム12（闇の契約書 〜悪魔召喚スクラッチ〜） -->
+        <!-- ゲーム12 -->
         <article data-genre="puzzle" class="game-card game-card-abyss12 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div class="space-y-3">
             <div class="flex items-center justify-between">
-              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-rose-600/30 border border-amber-300/75 text-amber-200">
-                STAGE 12 / DEMON SCRATCH
-              </span>
+              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-rose-600/30 border border-amber-300/75 text-amber-200">STAGE 12 / DEMON SCRATCH</span>
               <span class="text-2xl" aria-hidden="true">🔮😈</span>
             </div>
-
-            <div class="thumb-wrap" style="border-color: rgba(251, 191, 36, 0.6);">
-              <img
-                src="1796532502714.jpg"
-                alt="闇の契約書 〜悪魔召喚スクラッチ〜"
-                style="object-position: center center;"
-                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
-              />
-              <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-amber-200/90 text-xs">
-                <span class="font-pixel text-sm mb-1">GRIMOIRE OF ABYSS</span>
-                <span class="text-[11px] text-slate-400">./game12/1796532502714.jpg を配置すると表示されます</span>
-              </div>
-              <div class="thumb-vignette"></div>
-            </div>
-
-            <h2 class="text-lg sm:text-xl font-black text-amber-100 leading-snug">
-              闇の契約書 〜悪魔召喚スクラッチ〜
-            </h2>
-            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              指先ひとつで開く、禁断の契約。全15体の悪魔を召喚せよ！雷・業火・紫魔方陣・黄金天啓のリーチ演出や契約星・専用セリフ、余剰魂魄の禁断ブースト・呪符着せ替え付き。
-            </p>
+            <div class="thumb-wrap"><img src="1796532502714.jpg" alt="闇の契約書 〜悪魔召喚スクラッチ〜" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" /><div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-amber-200/90 text-xs">GRIMOIRE OF ABYSS</div><div class="thumb-vignette"></div></div>
+            <h2 class="text-lg sm:text-xl font-black text-amber-100 leading-snug">闇の契約書 〜悪魔召喚スクラッチ〜</h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">指先ひとつで開く、禁断の契約。全15体の悪魔を召喚せよ！雷・業火・紫魔方陣・黄金天啓のリーチ演出や契約星・専用セリフ、余剰魂魄の禁断ブースト・呪符着せ替え付き。</p>
           </div>
-          <a href="./game12/" class="play-btn abyss-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
-            ▶ あそぶ
-          </a>
+          <a href="./game12/" class="play-btn abyss-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">▶ あそぶ</a>
         </article>
 
-        <!-- ゲーム11（星海フィッシング） -->
+        <!-- ゲーム11 -->
         <article data-genre="action" class="game-card game-card-space11 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div class="space-y-3">
             <div class="flex items-center justify-between">
-              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-sky-500/30 border border-cyan-300/75 text-cyan-200">
-                STAGE 11 / 3D SPACE FISHING
-              </span>
+              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-sky-500/30 border border-cyan-300/75 text-cyan-200">STAGE 11 / 3D SPACE FISHING</span>
               <span class="text-2xl" aria-hidden="true">🪐🎣</span>
             </div>
-
-            <div class="thumb-wrap" style="background: radial-gradient(circle at center, #1e1b4b 0%, #05081c 100%); border-color: rgba(56, 189, 248, 0.55);">
-              <img
-                src=""
-                alt="星海フィッシング"
-                style="display:none; object-position: center center;"
-                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
-              />
-              <div class="w-full h-full flex flex-col items-center justify-center text-center px-3">
-                <span class="text-3xl mb-1.5">🪐🌠🎣</span>
-                <span class="font-pixel text-sm text-cyan-200">STARLIGHT FISHING 3D</span>
-                <span class="text-[11px] text-fuchsia-200/80 mt-0.5">惑星と流れ星が巡る星海フィッシング</span>
-              </div>
-              <div class="thumb-vignette"></div>
-            </div>
-
-            <h2 class="text-lg sm:text-xl font-black text-cyan-100 leading-snug">
-              星海フィッシング 〜宇宙の星海フィッシング〜
-            </h2>
-            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              惑星と流れ星が巡る3D星海で、3つの宙域に棲む全36種の宇宙生物を釣り上げよう！釣れた生物が星海を泳ぐアクアリウムや流星フィーバー・回転3D図鑑・幻想BGM付き。
-            </p>
+            <div class="thumb-wrap"><div class="w-full h-full flex flex-col items-center justify-center text-center px-3"><span class="text-3xl mb-1.5">🪐🌠🎣</span><span class="font-pixel text-sm text-cyan-200">STARLIGHT FISHING 3D</span></div><div class="thumb-vignette"></div></div>
+            <h2 class="text-lg sm:text-xl font-black text-cyan-100 leading-snug">星海フィッシング 〜宇宙の星海フィッシング〜</h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">惑星と流れ星が巡る3D星海で、3つの宙域に棲む全36種の宇宙生物を釣り上げよう！釣れた生物が星海を泳ぐアクアリウムや流星フィーバー・回転3D図鑑・幻想BGM付き。</p>
           </div>
-          <a href="./game11/" class="play-btn space-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
-            ▶ あそぶ
-          </a>
+          <a href="./game11/" class="play-btn space-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">▶ あそぶ</a>
         </article>
 
-        <!-- ゲーム10（CAR CRUSHER 3D） -->
+        <!-- ゲーム10 -->
         <article data-genre="action" class="game-card game-card-crush10 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div class="space-y-3">
             <div class="flex items-center justify-between">
-              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-orange-500/30 border border-amber-300/75 text-amber-200">
-                STAGE 10 / 3D DESTRUCTION
-              </span>
+              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-orange-500/30 border border-amber-300/75 text-amber-200">STAGE 10 / 3D DESTRUCTION</span>
               <span class="text-2xl" aria-hidden="true">🚗💥</span>
             </div>
-
-            <div class="thumb-wrap" style="border-color: rgba(251, 146, 60, 0.55);">
-              <img
-                src="Screenshot_20261205-145850~2.jpg"
-                alt="CAR CRUSHER 3D"
-                style="object-position: center center;"
-                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
-              />
-              <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-amber-200/90 text-xs">
-                <span class="font-pixel text-sm mb-1">CAR CRUSHER 3D — STRESS BREAKER</span>
-                <span class="text-[11px] text-slate-400">./game10/ に番宣画像を入れて banner.jpg にすると表示されます</span>
-              </div>
-              <div class="thumb-vignette"></div>
-            </div>
-
-            <h2 class="text-lg sm:text-xl font-black text-amber-100 leading-snug">
-              CAR CRUSHER 3D　〜車を粉砕してストレス発散！〜
-            </h2>
-            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              3D車両を巨大ハンマー・ロケット弾・レーザー・鉄球・隕石・チェーンソーの6大凶器で徹底粉砕！100%超え追撃モード＆全10車種の3D破壊図鑑・ロックBGM付き。
-            </p>
+            <div class="thumb-wrap"><img src="Screenshot_20261205-145850~2.jpg" alt="CAR CRUSHER 3D" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" /><div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-amber-200/90 text-xs">CAR CRUSHER 3D</div><div class="thumb-vignette"></div></div>
+            <h2 class="text-lg sm:text-xl font-black text-amber-100 leading-snug">CAR CRUSHER 3D　〜車を粉砕してストレス発散！〜</h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">3D車両を巨大ハンマー・ロケット弾・レーザー・鉄球・隕石・チェーンソーの6大凶器で徹底粉砕！100%超え追撃モード＆全10車種の3D破壊図鑑・ロックBGM付き。</p>
           </div>
-          <a href="./game10/" class="play-btn crush-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
-            ▶ あそぶ
-          </a>
+          <a href="./game10/" class="play-btn crush-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">▶ あそぶ</a>
         </article>
 
-        <!-- ゲーム9（ハッピー✨クリスマスデコレーションケーキ🎂） -->
+        <!-- ゲーム9 -->
         <article data-genre="puzzle" class="game-card game-card-xmas9 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div class="space-y-3">
             <div class="flex items-center justify-between">
-              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-emerald-500/25 border border-emerald-300/65 text-emerald-200">
-                STAGE 09 / 3D XMAS CAKE
-              </span>
+              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-emerald-500/25 border border-emerald-300/65 text-emerald-200">STAGE 09 / 3D XMAS CAKE</span>
               <span class="text-2xl" aria-hidden="true">🎄</span>
             </div>
-
-            <div class="thumb-wrap" style="border-color: rgba(52, 211, 153, 0.45);">
-              <img
-                src="./game9/Screenshot_20261204-210332~2.jpg"
-                alt="ハッピー✨クリスマスデコレーションケーキ🎂"
-                style="object-position: center 45%;"
-                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
-              />
-              <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-emerald-200/85 text-xs">
-                <span class="font-pixel text-sm mb-1">XMAS CAKE — 3D DECORATION</span>
-                <span class="text-[11px] text-slate-400">./game9/ に画像を入れると表示されます</span>
-              </div>
-              <div class="thumb-vignette"></div>
-            </div>
-
-            <h2 class="text-lg sm:text-xl font-black text-emerald-100 leading-snug">
-              ハッピー✨クリスマスデコレーションケーキ🎂
-            </h2>
-            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              3Dケーキをくるくる回して、ホイップクリーム絞りやイチゴ・サンタ・チョコプレートを自由に飾り付け！キャンドル点灯や空飛ぶソリの演出＆クリスマスBGM付き。
-            </p>
+            <div class="thumb-wrap"><img src="./game9/Screenshot_20261204-210332~2.jpg" alt="ハッピー✨クリスマスデコレーションケーキ🎂" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" /><div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-emerald-200/85 text-xs">XMAS CAKE</div><div class="thumb-vignette"></div></div>
+            <h2 class="text-lg sm:text-xl font-black text-emerald-100 leading-snug">ハッピー✨クリスマスデコレーションケーキ🎂</h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">3Dケーキをくるくる回して、ホイップクリーム絞りやイチゴ・サンタ・チョコプレートを自由に飾り付け！キャンドル点灯や空飛ぶソリの演出＆クリスマスBGM付き。</p>
           </div>
-          <a href="./game9/" class="play-btn xmas-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
-            ▶ あそぶ
-          </a>
+          <a href="./game9/" class="play-btn xmas-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">▶ あそぶ</a>
         </article>
 
-        <!-- ゲーム8（いつもありがとうございます） -->
+        <!-- ゲーム8 -->
         <article data-genre="horror" class="game-card game-card-mart8 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div class="space-y-3">
             <div class="flex items-center justify-between">
-              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-rose-600/30 border border-rose-400/65 text-rose-200">
-                STAGE 08 / HORROR NOVEL
-              </span>
+              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-rose-600/30 border border-rose-400/65 text-rose-200">STAGE 08 / HORROR NOVEL</span>
               <span class="text-2xl" aria-hidden="true">🏪</span>
             </div>
-
-            <div class="thumb-wrap">
-              <img
-                src="1796381352958.jpg"
-                alt="いつもありがとうございます"
-                style="object-position: center 22%;"
-                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
-              />
-              <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-rose-200/85 text-xs">
-                <span class="font-pixel text-sm mb-1">3STAR MART — HORROR NOVEL</span>
-                <span class="text-[11px] text-slate-400">./game8/ に番宣画像を入れて src を合わせると表示されます</span>
-              </div>
-              <div class="thumb-vignette"></div>
-            </div>
-
-            <h2 class="text-lg sm:text-xl font-black text-rose-100 leading-snug">
-              いつもありがとうございます
-            </h2>
-            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              深夜のコンビニ『3STAR MART』3夜のリアル実写風ショートホラーノベル。いつもの帰り道、いつものレジ――その視線に気づいたとき、もう後戻りはできない。
-            </p>
+            <div class="thumb-wrap"><img src="1796381352958.jpg" alt="いつもありがとうございます" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" /><div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-rose-200/85 text-xs">3STAR MART</div><div class="thumb-vignette"></div></div>
+            <h2 class="text-lg sm:text-xl font-black text-rose-100 leading-snug">いつもありがとうございます</h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">深夜のコンビニ『3STAR MART』3夜のリアル実写風ショートホラーノベル。いつもの帰り道、いつものレジ――その視線に気づいたとき、もう後戻りはできない。</p>
           </div>
-          <a href="./game8/" class="play-btn horror-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
-            ▶ あそぶ
-          </a>
+          <a href="./game8/" class="play-btn horror-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">▶ あそぶ</a>
         </article>
 
-        <!-- ゲーム7（3D古代遺跡キューブパズル） -->
+        <!-- ゲーム7 -->
         <article data-genre="puzzle" class="game-card game-card-cube7 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div class="space-y-3">
             <div class="flex items-center justify-between">
-              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-amber-400/25 border border-amber-300/60 text-amber-200">
-                STAGE 07 / 3D PUZZLE
-              </span>
+              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-amber-400/25 border border-amber-300/60 text-amber-200">STAGE 07 / 3D PUZZLE</span>
               <span class="text-2xl" aria-hidden="true">🧊</span>
             </div>
-
-            <div class="thumb-wrap">
-              <img
-                src="1796167171211.jpg"
-                alt="古代遺跡〜黄金キューブ〜"
-                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
-              />
-              <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-amber-200/85 text-xs">
-                <span class="font-pixel text-sm mb-1">ANCIENT CUBE — 3D PUZZLE</span>
-                <span class="text-[11px] text-slate-400">./game7/ に画像を入れて /src を書き換えると表示されます</span>
-              </div>
-              <div class="thumb-vignette"></div>
-            </div>
-
-            <h2 class="text-lg sm:text-xl font-black text-amber-100 leading-snug">
-              古代遺跡〜黄金キューブ〜
-            </h2>
-            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              3Dの黄金キューブを回して光る宝石をタップ！タイムアタックや宝箱、全30種の図鑑コレクションを楽しめる遺跡パズル。
-            </p>
+            <div class="thumb-wrap"><img src="1796167171211.jpg" alt="古代遺跡〜黄金キューブ〜" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" /><div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-amber-200/85 text-xs">ANCIENT CUBE</div><div class="thumb-vignette"></div></div>
+            <h2 class="text-lg sm:text-xl font-black text-amber-100 leading-snug">古代遺跡〜黄金キューブ〜</h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">3Dの黄金キューブを回して光る宝石をタップ！タイムアタックや宝箱、全30種の図鑑コレクションを楽しめる遺跡パズル。</p>
           </div>
-          <a href="./game7/" class="play-btn featured-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
-            ▶ あそぶ
-          </a>
+          <a href="./game7/" class="play-btn featured-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">▶ あそぶ</a>
         </article>
 
-        <!-- ゲーム6（古木の入れ物〜203号〜） -->
+        <!-- ゲーム6 -->
         <article data-genre="horror" class="game-card game-card-furuki rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div class="space-y-3">
             <div class="flex items-center justify-between">
-              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-rose-600/25 border border-rose-400/55 text-rose-200">
-                HORROR NOVEL
-              </span>
+              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-rose-600/25 border border-rose-400/55 text-rose-200">HORROR NOVEL</span>
               <span class="text-2xl" aria-hidden="true">🚪</span>
             </div>
-
-            <div class="thumb-wrap">
-              <img
-                src="./game6/1796123348910.jpg"
-                alt="古木の入れ物〜203号〜"
-                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
-              />
-              <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-rose-200/80 text-xs">
-                <span class="font-pixel text-sm mb-1">ROOM 203 — HORROR NOVEL</span>
-                <span class="text-[11px] text-slate-400">サムネ画像を「番号.jpg」に紐づけると表示されます</span>
-              </div>
-              <div class="thumb-vignette"></div>
-            </div>
-
-            <h2 class="text-lg sm:text-xl font-black text-rose-100 leading-snug">
-              古木の入れ物〜203号〜
-            </h2>
-            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              古いアパート『コーポ古木』203号室で過ごす7日間。6日目までのプレイヤーが選んだ選択で、4つの結末を決めるリアル写真画質ホラーノベルです。※選択によりジャンプスケアあります。
-            </p>
+            <div class="thumb-wrap"><img src="./game6/1796123348910.jpg" alt="古木の入れ物〜203号〜" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" /><div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-rose-200/80 text-xs">ROOM 203</div><div class="thumb-vignette"></div></div>
+            <h2 class="text-lg sm:text-xl font-black text-rose-100 leading-snug">古木の入れ物〜203号〜</h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">古いアパート『コーポ古木』203号室で過ごす7日間。6日目までのプレイヤーが選んだ選択で、4つの結末を決めるリアル写真画質ホラーノベルです。※選択によりジャンプスケアあります。</p>
           </div>
-          <a href="./game6/" class="play-btn horror-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
-            ▶ あそぶ
-          </a>
+          <a href="./game6/" class="play-btn horror-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">▶ あそぶ</a>
         </article>
 
         <!-- ゲーム5 -->
         <article data-genre="puzzle" class="game-card game-card-new5 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div class="space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-cyan-400/25 border border-cyan-300/55 text-cyan-200">
-                STAGE 05 / PUZZLE
-              </span>
-              <span class="text-2xl" aria-hidden="true">✨</span>
-            </div>
-            <h2 class="text-lg sm:text-xl font-black text-white leading-snug">
-              ネオンナイト＊アニマルパーティー
-            </h2>
-            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              ネオン調の可愛いアニマルの3マッチパズル
-            </p>
+            <div class="flex items-center justify-between"><span class="px-3 py-1 rounded-full text-[11px] font-black bg-cyan-400/25 border border-cyan-300/55 text-cyan-200">STAGE 05 / PUZZLE</span><span class="text-2xl" aria-hidden="true">✨</span></div>
+            <h2 class="text-lg sm:text-xl font-black text-white leading-snug">ネオンナイト＊アニマルパーティー</h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">ネオン調の可愛いアニマルの3マッチパズル</p>
           </div>
-          <a href="./game5/" class="play-btn new5-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
-            ▶ あそぶ
-          </a>
+          <a href="./game5/" class="play-btn new5-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">▶ あそぶ</a>
         </article>
 
         <!-- ゲーム4 -->
         <article data-genre="action" class="game-card game-card-featured rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div class="space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-gradient-to-r from-amber-400/30 to-fuchsia-500/30 border border-amber-300/55 text-amber-200">
-                STAGE 04 / DIG &amp; 3D
-              </span>
-              <span class="text-2xl" aria-hidden="true">💎</span>
-            </div>
-            <h2 class="text-lg sm:text-xl font-black text-white leading-snug">
-              深淵の宝石＆秘宝発掘コレクション
-            </h2>
-            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              光の結晶ラインを刻んで謎の原石塊を掘り出し、3段階研磨で全250種の宝石やドクロ秘宝を集める発掘ゲーム！魔術師の骨董展示室・呪いと浄化の儀式・BGM付き。
-            </p>
+            <div class="flex items-center justify-between"><span class="px-3 py-1 rounded-full text-[11px] font-black bg-gradient-to-r from-amber-400/30 to-fuchsia-500/30 border border-amber-300/55 text-amber-200">STAGE 04 / DIG &amp; 3D</span><span class="text-2xl" aria-hidden="true">💎</span></div>
+            <h2 class="text-lg sm:text-xl font-black text-white leading-snug">深淵の宝石＆秘宝発掘コレクション</h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">光の結晶ラインを刻んで謎の原石塊を掘り出し、3段階研磨で全250種の宝石やドクロ秘宝を集める発掘ゲーム！魔術師の骨董展示室・呪いと浄化の儀式・BGM付き。</p>
           </div>
-          <a href="./game4/" class="play-btn featured-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
-            ▶ あそぶ
-          </a>
+          <a href="./game4/" class="play-btn featured-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">▶ あそぶ</a>
         </article>
 
         <!-- ゲーム3 -->
         <article data-genre="horror" class="game-card game-card-horror rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div class="space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-rose-500/20 border border-rose-400/45 text-rose-200">
-                STAGE 03 / HORROR
-              </span>
-              <span class="text-2xl" aria-hidden="true">🎣</span>
-            </div>
-            <h2 class="text-lg sm:text-xl font-black text-rose-100 leading-snug">
-              深海・怪異の釣堀
-            </h2>
-            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              不気味な夜の釣堀で全30種の怪異を釣り上げるホラー釣りゲー！
-            </p>
+            <div class="flex items-center justify-between"><span class="px-3 py-1 rounded-full text-[11px] font-black bg-rose-500/20 border border-rose-400/45 text-rose-200">STAGE 03 / HORROR</span><span class="text-2xl" aria-hidden="true">🎣</span></div>
+            <h2 class="text-lg sm:text-xl font-black text-rose-100 leading-snug">深海・怪異の釣堀</h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">不気味な夜の釣堀で全30種の怪異を釣り上げるホラー釣りゲー！</p>
           </div>
-          <a href="./game3/" class="play-btn horror-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
-            ▶ あそぶ
-          </a>
+          <a href="./game3/" class="play-btn horror-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">▶ あそぶ</a>
         </article>
 
         <!-- ゲーム2 -->
         <article data-genre="puzzle" class="game-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div class="space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-fuchsia-500/20 border border-fuchsia-400/35 text-fuchsia-200">
-                STAGE 02 / 3D CRAFT
-              </span>
-              <span class="text-2xl" aria-hidden="true">🏘️</span>
-            </div>
-            <h2 class="text-lg sm:text-xl font-black text-white leading-snug">
-              ポップアップ！ちいさなタウン
-            </h2>
-            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              3dの絵本風の街作りゲームです。
-            </p>
+            <div class="flex items-center justify-between"><span class="px-3 py-1 rounded-full text-[11px] font-black bg-fuchsia-500/20 border border-fuchsia-400/35 text-fuchsia-200">STAGE 02 / 3D CRAFT</span><span class="text-2xl" aria-hidden="true">🏘️</span></div>
+            <h2 class="text-lg sm:text-xl font-black text-white leading-snug">ポップアップ！ちいさなタウン</h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">3dの絵本風の街作りゲームです。</p>
           </div>
-          <a href="./game2/" class="play-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
-            ▶ あそぶ
-          </a>
+          <a href="./game2/" class="play-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">▶ あそぶ</a>
         </article>
 
         <!-- ゲーム1 -->
         <article data-genre="action" class="game-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div class="space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-cyan-500/20 border border-cyan-400/35 text-cyan-200">
-                STAGE 01 / ACTION
-              </span>
-              <span class="text-2xl" aria-hidden="true">🏢</span>
-            </div>
-            <h2 class="text-lg sm:text-xl font-black text-white leading-snug">
-              ポコポコ！夢のマンション建設
-            </h2>
-            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              タップで部屋を落としてマンションを積み上げるポップな落ちゲー！
-            </p>
+            <div class="flex items-center justify-between"><span class="px-3 py-1 rounded-full text-[11px] font-black bg-cyan-500/20 border border-cyan-400/35 text-cyan-200">STAGE 01 / ACTION</span><span class="text-2xl" aria-hidden="true">🏢</span></div>
+            <h2 class="text-lg sm:text-xl font-black text-white leading-snug">ポコポコ！夢のマンション建設</h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">タップで部屋を落としてマンションを積み上げるポップな落ちゲー！</p>
           </div>
-          <a href="./game1/" class="play-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
-            ▶ あそぶ
-          </a>
+          <a href="./game1/" class="play-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">▶ あそぶ</a>
         </article>
 
       </div>
     </main>
 
     <footer class="text-center space-y-2 pt-4 border-t border-amber-200/15 text-xs text-slate-400">
-      <p class="font-pixel text-[11px] text-amber-200/70">
-        © 2026 アメノウズメ — WINTER ILLUMINATION EDITION
-      </p>
+      <p class="font-pixel text-[11px] text-amber-200/70">© 2026 アメノウズメ — WINTER ILLUMINATION EDITION</p>
     </footer>
   </div>
 
   <!-- プロフィールモーダル -->
   <div id="profileModal" class="profile-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="profileTitle">
     <div class="profile-modal-card p-6 space-y-5 relative">
-      <button id="btnCloseProfile" type="button" aria-label="閉じる" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-slate-200 font-black flex items-center justify-center transition">
-        ×
-      </button>
-
+      <button id="btnCloseProfile" type="button" aria-label="閉じる" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-slate-200 font-black flex items-center justify-center transition">×</button>
       <div class="flex items-center gap-3.5 pr-8">
         <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-rose-400 via-amber-300 to-sky-400 p-[2px] shadow-[0_0_20px_rgba(253,224,71,0.4)] shrink-0">
-          <div class="w-full h-full rounded-[14px] bg-slate-900 flex items-center justify-center text-2xl">
-            ❄️
-          </div>
+          <div class="w-full h-full rounded-[14px] bg-slate-900 flex items-center justify-center text-2xl">❄️</div>
         </div>
         <div>
           <p class="font-pixel text-[11px] text-amber-300">CREATOR PROFILE</p>
@@ -1727,30 +634,19 @@
           <p class="text-xs text-sky-300 font-bold">@TwinAngle002034</p>
         </div>
       </div>
-
       <div class="rounded-2xl bg-slate-950/65 border border-sky-300/25 p-4 text-sm text-slate-200 leading-relaxed space-y-2">
         <p>Geminiと作った様々なジャンルを載せてます。ぜひプレイしてみてね😄</p>
         <p>不定期ですが、できるだけ毎日投稿を目指してます🩷</p>
         <p class="text-amber-200 font-bold text-xs pt-1">🕒 更新時間は夕方〜夜の予定です✨</p>
       </div>
-
       <div class="flex flex-col gap-2.5">
-        <a
-          href="https://x.com/TwinAngle002034"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-sky-500 via-indigo-500 to-fuchsia-500 hover:brightness-110 border border-white/30 text-center text-sm font-black text-white shadow-[0_6px_22px_rgba(56,189,248,0.35)] transition active:scale-95 block"
-        >
-          𝕏 でフォローする (@TwinAngle002034)
-        </a>
-        <button id="btnCloseProfileBottom" type="button" class="w-full py-2.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/20 text-xs font-bold text-slate-200 transition">
-          とじる
-        </button>
+        <a href="https://x.com/TwinAngle002034" target="_blank" rel="noopener noreferrer" class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-sky-500 via-indigo-500 to-fuchsia-500 hover:brightness-110 border border-white/30 text-center text-sm font-black text-white shadow-[0_6px_22px_rgba(56,189,248,0.35)] transition active:scale-95 block">𝕏 でフォローする (@TwinAngle002034)</a>
+        <button id="btnCloseProfileBottom" type="button" class="w-full py-2.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/20 text-xs font-bold text-slate-200 transition">とじる</button>
       </div>
     </div>
   </div>
 
-  <!-- ぴょこぴょこ動くちびアニマル（うさ耳＆しっぽ付き） -->
+  <!-- うさみみアニマル -->
   <button id="animalBtn" type="button" class="animal-mover" aria-label="ぴょこぴょこアニマルをなでる">
     <span class="animal-body">
       <svg width="74" height="74" viewBox="0 0 74 74" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -1765,18 +661,10 @@
         <ellipse cx="25" cy="32" rx="5.5" ry="3" transform="rotate(-20 25 32)" fill="#ffffff" fill-opacity="0.7"/>
         <ellipse cx="22" cy="46" rx="4.2" ry="2.5" fill="#fb7185" fill-opacity="0.75"/>
         <ellipse cx="50" cy="46" rx="4.2" ry="2.5" fill="#fb7185" fill-opacity="0.75"/>
-        <circle cx="28" cy="41" r="3.4" fill="#0f172a"/>
-        <circle cx="26.9" cy="39.8" r="1.2" fill="#ffffff"/>
-        <circle cx="44" cy="41" r="3.4" fill="#0f172a"/>
-        <circle cx="42.9" cy="39.8" r="1.2" fill="#ffffff"/>
+        <circle cx="28" cy="41" r="3.4" fill="#0f172a"/><circle cx="26.9" cy="39.8" r="1.2" fill="#ffffff"/>
+        <circle cx="44" cy="41" r="3.4" fill="#0f172a"/><circle cx="42.9" cy="39.8" r="1.2" fill="#ffffff"/>
         <path d="M32.5 46.5C34 48.2 35.5 48.2 36 46.5C36.5 48.2 38 48.2 39.5 46.5" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>
-        <defs>
-          <linearGradient id="bunnyGrad" x1="16" y1="26" x2="56" y2="60" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#ffffff"/>
-            <stop offset="55%" stop-color="#fef3c7"/>
-            <stop offset="100%" stop-color="#bae6fd"/>
-          </linearGradient>
-        </defs>
+        <defs><linearGradient id="bunnyGrad" x1="16" y1="26" x2="56" y2="60" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#ffffff"/><stop offset="55%" stop-color="#fef3c7"/><stop offset="100%" stop-color="#bae6fd"/></linearGradient></defs>
       </svg>
     </span>
   </button>
@@ -1792,35 +680,22 @@
       const gameCards = document.querySelectorAll('#gamesGrid > article');
       const countLabel = document.getElementById('visibleCountLabel');
 
-      /* プロフィールモーダル */
       const profileModal = document.getElementById('profileModal');
-      const openProfile = () => {
-        profileModal?.classList.add('is-open');
-        spawnLightStreak(3);
-      };
-      const closeProfile = () => {
-        profileModal?.classList.remove('is-open');
-      };
+      const openProfile = () => { profileModal?.classList.add('is-open'); spawnLightStreak(3); };
+      const closeProfile = () => { profileModal?.classList.remove('is-open'); };
       document.getElementById('btnOpenProfile')?.addEventListener('click', openProfile);
       document.getElementById('btnCloseProfile')?.addEventListener('click', closeProfile);
       document.getElementById('btnCloseProfileBottom')?.addEventListener('click', closeProfile);
-      profileModal?.addEventListener('click', (e) => {
-        if (e.target === profileModal) closeProfile();
-      });
-      window.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') closeProfile();
-      });
+      profileModal?.addEventListener('click', (e) => { if (e.target === profileModal) closeProfile(); });
+      window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeProfile(); });
 
       let noticeTimer = null;
       function showNotice(message) {
         const box = document.getElementById('noticeBox');
         if (!box) return;
-        box.textContent = message;
-        box.classList.remove('hidden');
+        box.textContent = message; box.classList.remove('hidden');
         clearTimeout(noticeTimer);
-        noticeTimer = setTimeout(() => {
-          box.classList.add('hidden');
-        }, 2400);
+        noticeTimer = setTimeout(() => box.classList.add('hidden'), 2400);
       }
 
       function filterByGenre(genre) {
@@ -1830,111 +705,37 @@
           card.style.display = match ? '' : 'none';
           if (match) shown += 1;
         });
-
         tabButtons.forEach((btn) => {
           const active = btn.dataset.genre === genre;
           btn.classList.toggle('is-active', active);
           btn.setAttribute('aria-selected', active ? 'true' : 'false');
         });
-
-        if (countLabel) {
-          countLabel.textContent = `${shown} ${shown === 1 ? 'GAME' : 'GAMES'} READY`;
-        }
+        if (countLabel) countLabel.textContent = `${shown} ${shown === 1 ? 'GAME' : 'GAMES'} READY`;
       }
 
-      tabButtons.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          filterByGenre(btn.dataset.genre || 'all');
-          spawnLightStreak(2);
-        });
-      });
+      tabButtons.forEach((btn) => btn.addEventListener('click', () => { filterByGenre(btn.dataset.genre || 'all'); spawnLightStreak(2); }));
 
       const PALETTES = [
-        {
-          name: 'クリスマス・イルミネーション',
-          bg: '#060a1d',
-          grid: 'rgba(125, 211, 252, 0.13)',
-          gridMajor: 'rgba(253, 224, 71, 0.22)',
-          aurora1: 'rgba(16, 185, 129, 0.18)',
-          aurora2: 'rgba(251, 113, 133, 0.17)',
-          aurora3: 'rgba(253, 224, 71, 0.16)',
-          streaks: ['#fde047', '#fb7185', '#34d399', '#7dd3fc']
-        },
-        {
-          name: 'アイスホワイト＆冬オーロラ',
-          bg: '#071124',
-          grid: 'rgba(186, 230, 253, 0.14)',
-          gridMajor: 'rgba(196, 181, 253, 0.22)',
-          aurora1: 'rgba(56, 189, 248, 0.20)',
-          aurora2: 'rgba(167, 139, 250, 0.17)',
-          aurora3: 'rgba(224, 242, 254, 0.14)',
-          streaks: ['#e0f2fe', '#7dd3fc', '#c4b5fd', '#67e8f9']
-        },
-        {
-          name: 'サイバーシアン＆マゼンタ',
-          bg: '#060714',
-          grid: 'rgba(34, 211, 238, 0.16)',
-          gridMajor: 'rgba(232, 121, 249, 0.25)',
-          aurora1: 'rgba(34, 211, 238, 0.17)',
-          aurora2: 'rgba(232, 121, 249, 0.16)',
-          aurora3: 'rgba(139, 92, 246, 0.18)',
-          streaks: ['#22d3ee', '#e879f9', '#fbbf24', '#a855f7']
-        }
+        { name: 'クリスマス・イルミネーション', bg: '#060a1d', grid: 'rgba(125, 211, 252, 0.13)', gridMajor: 'rgba(253, 224, 71, 0.22)', aurora1: 'rgba(16, 185, 129, 0.18)', aurora2: 'rgba(251, 113, 133, 0.17)', aurora3: 'rgba(253, 224, 71, 0.16)', streaks: ['#fde047', '#fb7185', '#34d399', '#7dd3fc'] },
+        { name: 'アイスホワイト＆冬オーロラ', bg: '#071124', grid: 'rgba(186, 230, 253, 0.14)', gridMajor: 'rgba(196, 181, 253, 0.22)', aurora1: 'rgba(56, 189, 248, 0.20)', aurora2: 'rgba(167, 139, 250, 0.17)', aurora3: 'rgba(224, 242, 254, 0.14)', streaks: ['#e0f2fe', '#7dd3fc', '#c4b5fd', '#67e8f9'] },
+        { name: 'サイバーシアン＆マゼンタ', bg: '#060714', grid: 'rgba(34, 211, 238, 0.16)', gridMajor: 'rgba(232, 121, 249, 0.25)', aurora1: 'rgba(34, 211, 238, 0.17)', aurora2: 'rgba(232, 121, 249, 0.16)', aurora3: 'rgba(139, 92, 246, 0.18)', streaks: ['#22d3ee', '#e879f9', '#fbbf24', '#a855f7'] }
       ];
 
-      let paletteIdx = 0;
-      let width = 0;
-      let height = 0;
-      const GRID_SIZE = 48;
+      let paletteIdx = 0, width = 0, height = 0;
+      const GRID_SIZE = 48, pixelStars = [], snowflakes = [], lightStreaks = [], cursorParticles = [], tapRipples = [];
 
-      const pixelStars = [];
-      const snowflakes = [];
-      const lightStreaks = [];
-      const cursorParticles = [];
-      const tapRipples = [];
-
-      function resizeCanvas() {
-        width = canvas.width = window.innerWidth;
-        height = canvas.height = window.innerHeight;
-        initPixelStars();
-        initSnowflakes();
-      }
-
+      function resizeCanvas() { width = canvas.width = window.innerWidth; height = canvas.height = window.innerHeight; initPixelStars(); initSnowflakes(); }
       function initPixelStars() {
         pixelStars.length = 0;
         const count = Math.min(90, Math.floor((width * height) / 14500));
         const pal = PALETTES[paletteIdx];
-        for (let i = 0; i < count; i++) {
-          pixelStars.push({
-            x: Math.floor(Math.random() * width),
-            y: Math.floor(Math.random() * height),
-            size: Math.random() < 0.3 ? 4 : 2,
-            phase: Math.random() * Math.PI * 2,
-            speed: 0.015 + Math.random() * 0.03,
-            color: pal.streaks[i % pal.streaks.length],
-            cross: Math.random() < 0.3
-          });
-        }
+        for (let i = 0; i < count; i++) pixelStars.push({ x: Math.floor(Math.random() * width), y: Math.floor(Math.random() * height), size: Math.random() < 0.3 ? 4 : 2, phase: Math.random() * Math.PI * 2, speed: 0.015 + Math.random() * 0.03, color: pal.streaks[i % pal.streaks.length], cross: Math.random() < 0.3 });
       }
-
       function initSnowflakes() {
         snowflakes.length = 0;
         const count = Math.min(95, Math.floor((width * height) / 12000));
-        for (let i = 0; i < count; i++) {
-          snowflakes.push({
-            x: Math.random() * width,
-            y: Math.random() * height,
-            r: 1.2 + Math.random() * 2.8,
-            vy: 0.55 + Math.random() * 1.25,
-            swayAmp: 0.3 + Math.random() * 0.9,
-            swaySpeed: 0.012 + Math.random() * 0.02,
-            phase: Math.random() * Math.PI * 2,
-            alpha: 0.45 + Math.random() * 0.5,
-            sparkle: Math.random() < 0.22
-          });
-        }
+        for (let i = 0; i < count; i++) snowflakes.push({ x: Math.random() * width, y: Math.random() * height, r: 1.2 + Math.random() * 2.8, vy: 0.55 + Math.random() * 1.25, swayAmp: 0.3 + Math.random() * 0.9, swaySpeed: 0.012 + Math.random() * 0.02, phase: Math.random() * Math.PI * 2, alpha: 0.45 + Math.random() * 0.5, sparkle: Math.random() < 0.22 });
       }
-
       function spawnLightStreak(forceCount = 1) {
         const pal = PALETTES[paletteIdx];
         for (let k = 0; k < forceCount; k++) {
@@ -1943,315 +744,101 @@
           if (horizontal) {
             const row = Math.floor(Math.random() * Math.max(1, height / GRID_SIZE)) * GRID_SIZE;
             const dir = Math.random() < 0.5 ? 1 : -1;
-            lightStreaks.push({
-              horizontal: true,
-              x: dir === 1 ? -120 : width + 120,
-              y: row,
-              vx: dir * (3.6 + Math.random() * 4.8),
-              vy: 0,
-              length: 75 + Math.random() * 115,
-              color
-            });
+            lightStreaks.push({ horizontal: true, x: dir === 1 ? -120 : width + 120, y: row, vx: dir * (3.6 + Math.random() * 4.8), vy: 0, length: 75 + Math.random() * 115, color });
           } else {
             const col = Math.floor(Math.random() * Math.max(1, width / GRID_SIZE)) * GRID_SIZE;
             const dir = Math.random() < 0.5 ? 1 : -1;
-            lightStreaks.push({
-              horizontal: false,
-              x: col,
-              y: dir === 1 ? -120 : height + 120,
-              vx: 0,
-              vy: dir * (3.6 + Math.random() * 4.8),
-              length: 75 + Math.random() * 115,
-              color
-            });
+            lightStreaks.push({ horizontal: false, x: col, y: dir === 1 ? -120 : height + 120, vx: 0, vy: dir * (3.6 + Math.random() * 4.8), length: 75 + Math.random() * 115, color });
           }
         }
       }
-
       function spawnCursorDust(x, y, count = 3) {
         const pal = PALETTES[paletteIdx];
         for (let i = 0; i < count; i++) {
-          const angle = Math.random() * Math.PI * 2;
-          const spd = 0.6 + Math.random() * 2.4;
-          cursorParticles.push({
-            x,
-            y,
-            vx: Math.cos(angle) * spd,
-            vy: Math.sin(angle) * spd - 0.4,
-            size: Math.random() < 0.35 ? 4 : 2,
-            color: pal.streaks[Math.floor(Math.random() * pal.streaks.length)],
-            alpha: 1
-          });
+          const angle = Math.random() * Math.PI * 2, spd = 0.6 + Math.random() * 2.4;
+          cursorParticles.push({ x, y, vx: Math.cos(angle) * spd, vy: Math.sin(angle) * spd - 0.4, size: Math.random() < 0.35 ? 4 : 2, color: pal.streaks[Math.floor(Math.random() * pal.streaks.length)], alpha: 1 });
         }
       }
-
       function spawnTapRipple(x, y) {
         const pal = PALETTES[paletteIdx];
-        tapRipples.push({
-          x,
-          y,
-          radius: 8,
-          maxRadius: 150,
-          alpha: 0.75,
-          color: pal.streaks[Math.floor(Math.random() * pal.streaks.length)]
-        });
+        tapRipples.push({ x, y, radius: 8, maxRadius: 150, alpha: 0.75, color: pal.streaks[Math.floor(Math.random() * pal.streaks.length)] });
       }
-
       function spawnTapPopBurst(x, y) {
-        const icons = ['❄', '✦', '★', '♥', '✧'];
-        const colors = ['#fde047', '#fb7185', '#34d399', '#7dd3fc', '#ffffff'];
-        const count = 7;
-        for (let i = 0; i < count; i++) {
-          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
-          const dist = 36 + Math.random() * 38;
+        const icons = ['❄', '✦', '★', '♥', '✧'], colors = ['#fde047', '#fb7185', '#34d399', '#7dd3fc', '#ffffff'];
+        for (let i = 0; i < 7; i++) {
+          const angle = (Math.PI * 2 * i) / 7 + (Math.random() - 0.5) * 0.45, dist = 36 + Math.random() * 38;
           const el = document.createElement('span');
-          el.className = 'tap-pop-item';
-          el.textContent = icons[Math.floor(Math.random() * icons.length)];
-          el.style.left = `${x}px`;
-          el.style.top = `${y}px`;
-          el.style.color = colors[Math.floor(Math.random() * colors.length)];
+          el.className = 'tap-pop-item'; el.textContent = icons[Math.floor(Math.random() * icons.length)];
+          el.style.left = `${x}px`; el.style.top = `${y}px`; el.style.color = colors[Math.floor(Math.random() * colors.length)];
           el.style.fontSize = `${14 + Math.floor(Math.random() * 9)}px`;
-          el.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
-          el.style.setProperty('--ty', `${Math.sin(angle) * dist - 10}px`);
+          el.style.setProperty('--tx', `${Math.cos(angle) * dist}px`); el.style.setProperty('--ty', `${Math.sin(angle) * dist - 10}px`);
           el.style.setProperty('--rot', `${(Math.random() - 0.5) * 90}deg`);
-          document.body.appendChild(el);
-          setTimeout(() => el.remove(), 700);
+          document.body.appendChild(el); setTimeout(() => el.remove(), 700);
         }
       }
 
       let lastAnimalReactTime = 0;
       function reactAnimal(moveSomewhere = false) {
         const now = Date.now();
-        if (now - lastAnimalReactTime < 120) return;
+        if (now - lastAnimalReactTime < 120 || !animalBtn) return;
         lastAnimalReactTime = now;
-
-        if (!animalBtn) return;
-        animalBtn.classList.remove('is-jumping');
-        void animalBtn.offsetWidth;
-        animalBtn.classList.add('is-jumping');
-
+        animalBtn.classList.remove('is-jumping'); void animalBtn.offsetWidth; animalBtn.classList.add('is-jumping');
         const rect = animalBtn.getBoundingClientRect();
         spawnTapPopBurst(rect.left + rect.width / 2, rect.top + rect.height / 2);
-
-        if (moveSomewhere) {
-          const maxLeft = Math.max(16, window.innerWidth - 96);
-          const nextLeft = 16 + Math.random() * (maxLeft - 16);
-          animalBtn.style.left = `${nextLeft}px`;
-        }
+        if (moveSomewhere) animalBtn.style.left = `${16 + Math.random() * Math.max(16, window.innerWidth - 112)}px`;
       }
 
-      animalBtn?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        reactAnimal(true);
-        showNotice('ぴょこっ！雪の中でうさみみアニマルが跳ねたよ❄️💕');
-      });
-
-      animalBtn?.addEventListener('touchstart', (e) => {
-        e.stopPropagation();
-        reactAnimal(true);
-        showNotice('ぴょこっ！雪の中でうさみみアニマルが跳ねたよ❄️💕');
-      }, { passive: true });
-
-      window.addEventListener('pointermove', (e) => {
-        if (Math.random() < 0.55) {
-          spawnCursorDust(e.clientX, e.clientY, 2);
-        }
-      });
-
-      window.addEventListener('pointerdown', (e) => {
-        if (profileModal?.classList.contains('is-open')) return;
-        spawnCursorDust(e.clientX, e.clientY, 12);
-        spawnTapRipple(e.clientX, e.clientY);
-        spawnTapPopBurst(e.clientX, e.clientY);
-        spawnLightStreak(2);
-      });
-
-      document.getElementById('btnBoostPulse')?.addEventListener('click', () => {
-        spawnLightStreak(7);
-        spawnTapRipple(width * 0.5, height * 0.35);
-        reactAnimal(false);
-        showNotice('❄️ イルミネーションパルスを放ちました！');
-      });
-
-      document.getElementById('btnPaletteShift')?.addEventListener('click', () => {
-        paletteIdx = (paletteIdx + 1) % PALETTES.length;
-        initPixelStars();
-        spawnLightStreak(5);
-        reactAnimal(false);
-        showNotice(`🎨 カラーテーマ: ${PALETTES[paletteIdx].name}`);
-      });
+      animalBtn?.addEventListener('click', (e) => { e.stopPropagation(); reactAnimal(true); showNotice('ぴょこっ！雪の中でうさみみアニマルが跳ねたよ❄️💕'); });
+      animalBtn?.addEventListener('touchstart', (e) => { e.stopPropagation(); reactAnimal(true); showNotice('ぴょこっ！雪の中でうさみみアニマルが跳ねたよ❄️💕'); }, { passive: true });
+      window.addEventListener('pointermove', (e) => { if (Math.random() < 0.55) spawnCursorDust(e.clientX, e.clientY, 2); });
+      window.addEventListener('pointerdown', (e) => { if (profileModal?.classList.contains('is-open')) return; spawnCursorDust(e.clientX, e.clientY, 12); spawnTapRipple(e.clientX, e.clientY); spawnTapPopBurst(e.clientX, e.clientY); spawnLightStreak(2); });
+      document.getElementById('btnBoostPulse')?.addEventListener('click', () => { spawnLightStreak(7); spawnTapRipple(width * 0.5, height * 0.35); reactAnimal(false); showNotice('❄️ イルミネーションパルスを放ちました！'); });
+      document.getElementById('btnPaletteShift')?.addEventListener('click', () => { paletteIdx = (paletteIdx + 1) % PALETTES.length; initPixelStars(); spawnLightStreak(5); reactAnimal(false); showNotice(`🎨 カラーテーマ: ${PALETTES[paletteIdx].name}`); });
 
       function animate(now) {
-        const t = now * 0.001;
-        const pal = PALETTES[paletteIdx];
+        const t = now * 0.001, pal = PALETTES[paletteIdx];
+        ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, width, height);
 
-        ctx.fillStyle = pal.bg;
-        ctx.fillRect(0, 0, width, height);
+        const g1 = ctx.createRadialGradient(width * 0.2 + Math.sin(t * 0.45) * 75, height * 0.24 + Math.cos(t * 0.35) * 55, 10, width * 0.2, height * 0.24, Math.max(width, height) * 0.52);
+        g1.addColorStop(0, pal.aurora1); g1.addColorStop(1, 'transparent'); ctx.fillStyle = g1; ctx.fillRect(0, 0, width, height);
 
-        const a1x = width * 0.2 + Math.sin(t * 0.45) * 75;
-        const a1y = height * 0.24 + Math.cos(t * 0.35) * 55;
-        const g1 = ctx.createRadialGradient(a1x, a1y, 10, a1x, a1y, Math.max(width, height) * 0.52);
-        g1.addColorStop(0, pal.aurora1);
-        g1.addColorStop(1, 'transparent');
-        ctx.fillStyle = g1;
-        ctx.fillRect(0, 0, width, height);
+        const g2 = ctx.createRadialGradient(width * 0.8 + Math.cos(t * 0.4) * 80, height * 0.58 + Math.sin(t * 0.5) * 60, 10, width * 0.8, height * 0.58, Math.max(width, height) * 0.52);
+        g2.addColorStop(0, pal.aurora2); g2.addColorStop(1, 'transparent'); ctx.fillStyle = g2; ctx.fillRect(0, 0, width, height);
 
-        const a2x = width * 0.8 + Math.cos(t * 0.4) * 80;
-        const a2y = height * 0.58 + Math.sin(t * 0.5) * 60;
-        const g2 = ctx.createRadialGradient(a2x, a2y, 10, a2x, a2y, Math.max(width, height) * 0.52);
-        g2.addColorStop(0, pal.aurora2);
-        g2.addColorStop(1, 'transparent');
-        ctx.fillStyle = g2;
-        ctx.fillRect(0, 0, width, height);
-
-        const a3x = width * 0.5 + Math.sin(t * 0.32) * 65;
-        const a3y = height * 0.88;
-        const g3 = ctx.createRadialGradient(a3x, a3y, 10, a3x, a3y, Math.max(width, height) * 0.45);
-        g3.addColorStop(0, pal.aurora3);
-        g3.addColorStop(1, 'transparent');
-        ctx.fillStyle = g3;
-        ctx.fillRect(0, 0, width, height);
-
-        const pulseAlpha = 0.85 + Math.sin(t * 1.8) * 0.15;
-        ctx.save();
-        ctx.globalAlpha = pulseAlpha;
-
-        for (let x = 0; x <= width; x += GRID_SIZE) {
-          const isMajor = (x / GRID_SIZE) % 4 === 0;
-          ctx.strokeStyle = isMajor ? pal.gridMajor : pal.grid;
-          ctx.lineWidth = isMajor ? 1.2 : 1;
-          ctx.beginPath();
-          ctx.moveTo(x + 0.5, 0);
-          ctx.lineTo(x + 0.5, height);
-          ctx.stroke();
-        }
-
-        for (let y = 0; y <= height; y += GRID_SIZE) {
-          const isMajor = (y / GRID_SIZE) % 4 === 0;
-          ctx.strokeStyle = isMajor ? pal.gridMajor : pal.grid;
-          ctx.lineWidth = isMajor ? 1.2 : 1;
-          ctx.beginPath();
-          ctx.moveTo(0, y + 0.5);
-          ctx.lineTo(width, y + 0.5);
-          ctx.stroke();
-        }
+        ctx.save(); ctx.globalAlpha = 0.85 + Math.sin(t * 1.8) * 0.15;
+        for (let x = 0; x <= width; x += GRID_SIZE) { ctx.strokeStyle = (x / GRID_SIZE) % 4 === 0 ? pal.gridMajor : pal.grid; ctx.beginPath(); ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, height); ctx.stroke(); }
+        for (let y = 0; y <= height; y += GRID_SIZE) { ctx.strokeStyle = (y / GRID_SIZE) % 4 === 0 ? pal.gridMajor : pal.grid; ctx.beginPath(); ctx.moveTo(0, y + 0.5); ctx.lineTo(width, y + 0.5); ctx.stroke(); }
         ctx.restore();
 
-        for (let i = 0; i < pixelStars.length; i++) {
-          const s = pixelStars[i];
-          s.phase += s.speed;
-          const alpha = 0.25 + ((Math.sin(s.phase) + 1) * 0.5) * 0.75;
-          ctx.save();
-          ctx.globalAlpha = alpha;
-          ctx.fillStyle = s.color;
-          ctx.fillRect(s.x, s.y, s.size, s.size);
-          if (s.cross) {
-            ctx.fillRect(s.x - s.size, s.y + s.size * 0.5 - 1, s.size * 3, 2);
-            ctx.fillRect(s.x + s.size * 0.5 - 1, s.y - s.size, 2, s.size * 3);
-          }
-          ctx.restore();
-        }
-
-        for (let i = 0; i < snowflakes.length; i++) {
-          const f = snowflakes[i];
-          f.phase += f.swaySpeed;
-          f.y += f.vy;
-          f.x += Math.sin(f.phase) * f.swayAmp;
-
-          if (f.y > height + 8) {
-            f.y = -8;
-            f.x = Math.random() * width;
-          }
-          if (f.x < -8) f.x = width + 8;
-          if (f.x > width + 8) f.x = -8;
-
-          ctx.save();
-          ctx.globalAlpha = f.alpha;
-          ctx.fillStyle = '#ffffff';
-          ctx.shadowBlur = f.sparkle ? 8 : 4;
-          ctx.shadowColor = f.sparkle ? '#bae6fd' : '#ffffff';
-          ctx.beginPath();
-          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        }
-
-        if (Math.random() < 0.032 && lightStreaks.length < 10) {
-          spawnLightStreak(1);
-        }
+        for (const s of pixelStars) { s.phase += s.speed; ctx.save(); ctx.globalAlpha = 0.25 + ((Math.sin(s.phase) + 1) * 0.5) * 0.75; ctx.fillStyle = s.color; ctx.fillRect(s.x, s.y, s.size, s.size); ctx.restore(); }
+        for (const f of snowflakes) { f.phase += f.swaySpeed; f.y += f.vy; f.x += Math.sin(f.phase) * f.swayAmp; if (f.y > height + 8) { f.y = -8; f.x = Math.random() * width; } ctx.save(); ctx.globalAlpha = f.alpha; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+        if (Math.random() < 0.032 && lightStreaks.length < 10) spawnLightStreak(1);
 
         for (let i = lightStreaks.length - 1; i >= 0; i--) {
-          const st = lightStreaks[i];
-          st.x += st.vx;
-          st.y += st.vy;
-
-          ctx.save();
-          ctx.strokeStyle = st.color;
-          ctx.lineWidth = 2.5;
-          ctx.shadowBlur = 10;
-          ctx.shadowColor = st.color;
-          ctx.beginPath();
-          if (st.horizontal) {
-            const sign = st.vx >= 0 ? -1 : 1;
-            ctx.moveTo(st.x, st.y + 0.5);
-            ctx.lineTo(st.x + sign * st.length, st.y + 0.5);
-          } else {
-            const sign = st.vy >= 0 ? -1 : 1;
-            ctx.moveTo(st.x + 0.5, st.y);
-            ctx.lineTo(st.x + 0.5, st.y + sign * st.length);
-          }
-          ctx.stroke();
-          ctx.restore();
-
-          if (st.x < -260 || st.x > width + 260 || st.y < -260 || st.y > height + 260) {
-            lightStreaks.splice(i, 1);
-          }
+          const st = lightStreaks[i]; st.x += st.vx; st.y += st.vy;
+          ctx.save(); ctx.strokeStyle = st.color; ctx.lineWidth = 2.5; ctx.beginPath();
+          if (st.horizontal) { const sign = st.vx >= 0 ? -1 : 1; ctx.moveTo(st.x, st.y + 0.5); ctx.lineTo(st.x + sign * st.length, st.y + 0.5); }
+          else { const sign = st.vy >= 0 ? -1 : 1; ctx.moveTo(st.x + 0.5, st.y); ctx.lineTo(st.x + 0.5, st.y + sign * st.length); }
+          ctx.stroke(); ctx.restore();
+          if (st.x < -260 || st.x > width + 260 || st.y < -260 || st.y > height + 260) lightStreaks.splice(i, 1);
         }
 
         for (let i = tapRipples.length - 1; i >= 0; i--) {
-          const r = tapRipples[i];
-          r.radius += 4.2;
-          r.alpha *= 0.94;
-          ctx.save();
-          ctx.globalAlpha = Math.max(0, r.alpha);
-          ctx.strokeStyle = r.color;
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.restore();
-
-          if (r.radius >= r.maxRadius || r.alpha < 0.02) {
-            tapRipples.splice(i, 1);
-          }
+          const r = tapRipples[i]; r.radius += 4.2; r.alpha *= 0.94;
+          ctx.save(); ctx.globalAlpha = Math.max(0, r.alpha); ctx.strokeStyle = r.color; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+          if (r.radius >= r.maxRadius || r.alpha < 0.02) tapRipples.splice(i, 1);
         }
 
         for (let i = cursorParticles.length - 1; i >= 0; i--) {
-          const p = cursorParticles[i];
-          p.x += p.vx;
-          p.y += p.vy;
-          p.vx *= 0.96;
-          p.vy *= 0.96;
-          p.alpha -= 0.026;
-
-          ctx.save();
-          ctx.globalAlpha = Math.max(0, p.alpha);
-          ctx.fillStyle = p.color;
-          ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
-          ctx.restore();
-
-          if (p.alpha <= 0) {
-            cursorParticles.splice(i, 1);
-          }
+          const p = cursorParticles[i]; p.x += p.vx; p.y += p.vy; p.vx *= 0.96; p.vy *= 0.96; p.alpha -= 0.026;
+          ctx.save(); ctx.globalAlpha = Math.max(0, p.alpha); ctx.fillStyle = p.color; ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size); ctx.restore();
+          if (p.alpha <= 0) cursorParticles.splice(i, 1);
         }
-
         requestAnimationFrame(animate);
       }
 
       window.addEventListener('resize', resizeCanvas);
-      resizeCanvas();
-      spawnLightStreak(3);
-      requestAnimationFrame(animate);
+      resizeCanvas(); spawnLightStreak(3); requestAnimationFrame(animate);
     })();
   </script>
 </body>
