@@ -1,0 +1,1320 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>押してみて</title>
+<style>
+  :root {
+    --bg: #070808;
+    --panel: #141615;
+    --ink: #d9d6cf;
+    --muted: #8a867e;
+    --accent: #a82822;
+    --border: #2c2f2d;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: var(--bg); color: var(--ink);
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+    overflow: hidden;
+  }
+  .app {
+    position: relative; width: 100%; height: 100%; max-width: 520px; margin: 0 auto;
+    display: flex; flex-direction: column; background: #090a09; overflow: hidden;
+  }
+
+  /* プロローグ */
+  .screen {
+    position: absolute; inset: 0; display: none; flex-direction: column;
+    z-index: 20; background: #060707;
+  }
+  .screen.active { display: flex; }
+  .prologue {
+    position: relative;
+    justify-content: center; padding: 28px 24px; gap: 18px;
+    background: radial-gradient(circle at 50% 35%, #161817 0%, #050606 75%);
+    overflow: hidden;
+  }
+  .prologue-bg {
+    position: absolute; inset: -14px;
+    background: url("./img/base.jpg") center / cover no-repeat;
+    filter: brightness(0.28) contrast(1.18) saturate(0.45) blur(4px);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .prologue-scrim {
+    position: absolute; inset: 0;
+    background: radial-gradient(circle at 50% 42%, rgba(8, 9, 9, 0.42) 0%, rgba(5, 6, 6, 0.88) 78%);
+    pointer-events: none;
+    z-index: 1;
+  }
+  .prologue > *:not(.prologue-bg):not(.prologue-scrim) {
+    position: relative;
+    z-index: 2;
+  }
+  .prologue-label { font-size: 11px; letter-spacing: 0.25em; color: var(--muted); }
+  .prologue-text { font-size: 15px; line-height: 2.05; color: #e2dfd7; white-space: pre-line; text-shadow: 0 2px 12px rgba(0,0,0,0.85); }
+  .btn {
+    background: rgba(26, 28, 27, 0.92); color: var(--ink); border: 1px solid #454946;
+    padding: 12px 16px; font-size: 13px; letter-spacing: 0.08em; cursor: pointer;
+    font-family: inherit; text-decoration: none;
+  }
+  .btn:active { transform: translateY(1px); background: #262927; }
+  .btn.danger { border-color: #6b221e; color: #e8b4b0; }
+  .btn.sub { background: rgba(12, 13, 13, 0.78); border-color: #353836; color: #b9b5ad; text-align: center; }
+  .credit {
+    margin-top: auto; font-size: 11px; color: #6c6a64; text-align: center; letter-spacing: 0.06em;
+  }
+
+  /* メイン画面 */
+  .top-bar {
+    position: relative; z-index: 15; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    padding: 10px 14px; font-size: 12px; letter-spacing: 0.08em;
+    background: linear-gradient(to bottom, rgba(0,0,0,0.78), rgba(0,0,0,0));
+  }
+  .top-bar .counter { min-width: 0; white-space: nowrap; }
+  .top-bar .counter.reverse { color: #d65a52; animation: jitter 0.14s infinite; }
+
+  .stage-wrap {
+    position: relative; flex: 1; display: flex; align-items: center; justify-content: center;
+    overflow: hidden; background: #050606;
+  }
+  .stage {
+    position: relative; width: 100%; height: 100%;
+    transition: transform 0.35s ease, filter 0.6s ease;
+  }
+  .stage img.layer {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; pointer-events: none;
+  }
+  .layer-overlay { opacity: 0; transition: opacity 0.25s ease; mix-blend-mode: normal; }
+  .layer-overlay.show { opacity: 1; }
+  .layer-ghost {
+    opacity: 0;
+    mix-blend-mode: normal;
+    filter: contrast(1.18) brightness(0.84);
+    transform: translateX(14%);
+    transition: opacity 0.4s ease, transform 0.55s ease;
+  }
+  .layer-ghost.stalk-1 { opacity: 0.10; transform: translateX(12%); }
+  .layer-ghost.stalk-2 { opacity: 0.24; transform: translateX(6%); }
+  .layer-ghost.stalk-3 { opacity: 0.38; transform: translateX(2%); }
+  .layer-ghost.show { opacity: 0.72; transform: translateX(0%); }
+  .layer-intrude {
+    opacity: 0;
+    z-index: 16;
+    filter: contrast(1.45) brightness(1.15);
+    transition: opacity 0.04s linear;
+  }
+  .layer-intrude.show { opacity: 0.96; }
+
+  /* 常時ビネット */
+  .vignette {
+    position: absolute; inset: 0; pointer-events: none; z-index: 10;
+    background: radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 44%, rgba(0,0,0,0.58) 82%, rgba(0,0,0,0.92) 100%);
+  }
+
+  /* 疑似2.5Dの押し込み当たり判定 */
+  .button-hit {
+    position: absolute; left: 50%; top: 55.5%; width: 33%; aspect-ratio: 1 / 1;
+    transform: translate(-50%, -50%) scale(1);
+    border-radius: 50%; background: transparent; border: none; cursor: pointer; z-index: 11;
+    transition: transform 0.07s cubic-bezier(0.2, 0.9, 0.3, 1), box-shadow 0.07s ease;
+  }
+  .button-hit.pressed {
+    transform: translate(-50%, calc(-50% + 6px)) scale(0.92);
+    box-shadow: inset 0 10px 22px rgba(0, 0, 0, 0.78), inset 0 0 14px rgba(25, 0, 0, 0.85);
+    background: rgba(15, 0, 0, 0.22);
+  }
+  .button-hit:disabled { cursor: not-allowed; }
+
+  /* 亀裂SVG・砂嵐・電気チカチカ・白フラッシュ */
+  .crack-svg {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 12; transition: opacity 0.2s ease;
+  }
+  .crack-svg.hidden-scene { opacity: 0; }
+  .flicker-layer {
+    position: absolute; inset: 0; pointer-events: none; z-index: 13;
+    background: #000; opacity: 0;
+  }
+  .flash-white {
+    position: absolute; inset: 0; pointer-events: none; z-index: 17;
+    background: #f4f2ec; opacity: 0; transition: opacity 0.06s ease;
+  }
+  .flash-white.show { opacity: 0.92; }
+  .noise-canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 14; opacity: 0; transition: opacity 0.2s ease;
+  }
+  .noise-canvas.show { opacity: 0.82; }
+
+  /* 「やめろ」：筆跡っぽい滲み重視 */
+  .yame-center {
+    position: absolute; inset: 0; z-index: 19; pointer-events: none;
+    display: none; align-items: center; justify-content: center; gap: 10px;
+    background: radial-gradient(circle, rgba(16,2,2,0.52) 0%, rgba(0,0,0,0.08) 72%);
+  }
+  .yame-center.show { display: flex; }
+  .yame-char {
+    font-family: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", serif;
+    font-size: clamp(62px, 19vw, 102px);
+    font-weight: 900;
+    letter-spacing: -0.06em;
+    color: #5c110f;
+    opacity: 0;
+    transform: translateY(3px) scaleY(1.12);
+    text-shadow:
+      -2px 1px 2px rgba(4, 3, 3, 0.95),
+      2px -1px 8px rgba(138, 22, 18, 0.65),
+      0 0 22px rgba(32, 8, 8, 0.9);
+    transition: opacity 0.08s ease, transform 0.14s ease;
+  }
+  .yame-char.lit {
+    opacity: 0.96;
+    color: #8f1d18;
+    transform: translate(-1px, 0) scaleX(1.04) scaleY(1.16);
+    animation: inkBleedFlash 0.22s infinite;
+  }
+  .yame-char.afterglow {
+    opacity: 0.48;
+    color: #3d0c0b;
+    text-shadow:
+      1px 2px 3px rgba(0, 0, 0, 0.95),
+      -2px 0 14px rgba(110, 18, 16, 0.42);
+    animation: inkAfterglow 1.2s ease-in-out infinite alternate;
+  }
+
+  /* ジャンプスケア：枠なし・筆跡滲みで統一 */
+  .jumpscare-overlay {
+    position: absolute; inset: 0; z-index: 22; pointer-events: none;
+    display: none; align-items: center; justify-content: center; flex-direction: column;
+    background: #000;
+  }
+  .jumpscare-overlay.show { display: flex; }
+  .jumpscare-box {
+    border: none;
+    background: transparent;
+    color: #9e231d;
+    padding: 12px 16px;
+    text-align: center;
+    letter-spacing: 0.14em;
+    font-size: clamp(28px, 8vw, 44px);
+    font-weight: 900;
+    transform: translateY(4px) scaleY(1.1);
+    opacity: 0;
+    text-shadow:
+      -2px 1px 2px rgba(0, 0, 0, 0.98),
+      2px -1px 10px rgba(215, 200, 195, 0.28),
+      0 0 24px rgba(120, 14, 12, 0.78);
+    transition: transform 0.16s ease-out, opacity 0.18s ease-out;
+  }
+  .jumpscare-overlay.zoom .jumpscare-box {
+    transform: translate(-1px, 0) scaleX(1.03) scaleY(1.14);
+    opacity: 0.96;
+    animation: whisperBleed 0.35s infinite alternate;
+  }
+
+  .fake-toast {
+    position: absolute; top: -95px; left: 12px; right: 12px; z-index: 16;
+    background: rgba(22, 24, 23, 0.96); border: 1px solid #595d5a;
+    padding: 10px 12px; font-size: 12px; line-height: 1.5;
+    transition: transform 0.28s ease; box-shadow: 0 8px 24px rgba(0,0,0,0.65);
+  }
+  .fake-toast.show { transform: translateY(109px); }
+
+  .lock-overlay {
+    position: absolute; inset: 0; z-index: 18; background: rgba(8, 0, 0, 0.92);
+    display: none; align-items: center; justify-content: center; flex-direction: column; gap: 10px;
+    color: #d63b32; letter-spacing: 0.2em; font-size: 18px;
+  }
+  .lock-overlay.show { display: flex; }
+
+  /* 下部ログ＆操作 */
+  .bottom-area {
+    position: relative; z-index: 15; padding: 10px 12px 14px;
+    background: linear-gradient(to top, #050606 72%, rgba(5,6,6,0));
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .log-box {
+    min-height: 44px; display: flex; align-items: center; justify-content: center;
+    text-align: center; font-size: 13px; line-height: 1.6; color: #d8d4cc; padding: 2px 6px;
+  }
+  .log-box.small-shake { font-size: 12px; color: #b8b4ac; animation: softShake 0.45s infinite; }
+  .action-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .action-row .btn { padding: 10px 6px; font-size: 12px; position: relative; }
+  .badge-dot {
+    position: absolute; top: 5px; right: 7px; width: 7px; height: 7px;
+    border-radius: 50%; background: #d63b32; display: none;
+  }
+  .badge-dot.show { display: block; }
+  .leave-btn { opacity: 0.25; transition: opacity 0.4s ease, transform 0.12s ease; }
+  .leave-btn.visible { opacity: 1; }
+  .leave-btn.evade { transform: translate(3px, -2px) rotate(1.5deg); }
+
+  /* モーダル */
+  .modal {
+    position: fixed; inset: 0; z-index: 30; background: rgba(4,5,5,0.95);
+    display: none; flex-direction: column; max-width: 520px; margin: 0 auto;
+  }
+  .modal.open { display: flex; }
+  .modal-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 14px; border-bottom: 1px solid var(--border); font-size: 14px;
+  }
+  .modal-body { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .dex-card {
+    border: 1px solid var(--border); background: var(--panel); padding: 10px;
+    display: grid; grid-template-columns: 64px 1fr; gap: 10px; align-items: start;
+  }
+  .dex-thumb {
+    width: 64px; height: 96px; object-fit: cover; background: #0d0f0e; border: 1px solid #262927;
+  }
+  .dex-meta { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .dex-title { font-size: 14px; margin-bottom: 4px; }
+  .dex-desc { font-size: 12px; line-height: 1.65; color: #c7c3ba; }
+
+  /* エンディング */
+  .ending { justify-content: center; padding: 28px 24px; gap: 18px; text-align: center; }
+  .ending-tag { font-size: 12px; color: var(--muted); letter-spacing: 0.2em; }
+  .ending-title { font-size: 22px; letter-spacing: 0.12em; }
+  .ending-text { font-size: 14px; line-height: 2; white-space: pre-line; color: #dedbd3; }
+  .ending-stats { font-size: 12px; color: var(--muted); }
+  .ending-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+
+  @keyframes shakeScreen {
+    0%, 100% { transform: translate(0, 0); }
+    25% { transform: translate(-2px, 1px); }
+    50% { transform: translate(2px, -2px); }
+    75% { transform: translate(-1px, -1px); }
+  }
+  .shake-light { animation: shakeScreen 0.14s linear; }
+  .shake-heavy { animation: shakeScreen 0.35s linear 2; }
+  @keyframes softShake {
+    0%, 100% { transform: translateX(0); }
+    50% { transform: translateX(1.5px); }
+  }
+  @keyframes jitter {
+    0% { transform: translate(0, 0) skewX(0deg); }
+    33% { transform: translate(2px, -1px) skewX(3deg); }
+    66% { transform: translate(-2px, 1px) skewX(-3deg); }
+    100% { transform: translate(0, 0) skewX(0deg); }
+  }
+  @keyframes inkBleedFlash {
+    0%, 100% {
+      opacity: 0.96;
+      text-shadow: -2px 1px 2px rgba(0,0,0,0.95), 2px -1px 12px rgba(145,24,18,0.75);
+    }
+    50% {
+      opacity: 0.42;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.98), -3px 0 18px rgba(85,12,10,0.55);
+    }
+  }
+  @keyframes inkAfterglow {
+    0% { opacity: 0.25; }
+    100% { opacity: 0.56; }
+  }
+  @keyframes whisperBleed {
+    0% {
+      text-shadow: -2px 1px 2px rgba(0,0,0,0.98), 2px -1px 10px rgba(215,200,195,0.25), 0 0 22px rgba(120,14,12,0.75);
+    }
+    100% {
+      text-shadow: 2px 1px 3px rgba(0,0,0,0.98), -2px 0 14px rgba(215,200,195,0.34), 0 0 30px rgba(95,10,10,0.85);
+    }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- プロローグ（タイトル画面） -->
+  <section id="screenPrologue" class="screen prologue active">
+    <div class="prologue-bg" aria-hidden="true"></div>
+    <div class="prologue-scrim" aria-hidden="true"></div>
+    <div class="prologue-label">LOG // UNDERGROUND UNIT</div>
+    <div class="prologue-text">廃墟の地下区画に残されていた、非常停止装置の記録端末。
+最後の担当者・Kは「押すな」と書き残したまま、引き継ぎを残さず消えた。
+装置は今も電源が生きており、銘板には誰かの筆跡でこうある。
+――押してみて。</div>
+    <button id="btnStart" class="btn">端末を開く</button>
+    <a class="btn sub" href="https://amatersu0234-hue.github.io/my-games/">トップページに戻る</a>
+    <div class="credit">© 2026 アメノウズメ / All Rights Reserved.</div>
+  </section>
+
+  <!-- メイン -->
+  <section id="screenMain" class="screen">
+    <div class="top-bar">
+      <div id="counterDisplay" class="counter">押下: 0 / 60</div>
+      <div id="dexCountDisplay">記録: 0 / 15</div>
+    </div>
+
+    <div class="stage-wrap">
+      <div id="stage" class="stage">
+        <img id="imgBase" class="layer" alt="" />
+        <img id="imgCorridor" class="layer layer-overlay" alt="" />
+        <img id="imgGhost" class="layer layer-ghost" alt="" />
+        <img id="imgFinger" class="layer layer-overlay" alt="" />
+        <img id="imgEye" class="layer layer-overlay" alt="" />
+        <img id="imgClaw" class="layer layer-overlay" alt="" />
+        <img id="imgIntrude" class="layer layer-intrude" alt="" />
+
+        <svg id="crackSvg" class="crack-svg" viewBox="0 0 400 700" preserveAspectRatio="none"></svg>
+        <div class="vignette"></div>
+        <button id="btnPush" class="button-hit" aria-label="押してみて"></button>
+      </div>
+
+      <div id="yameCenter" class="yame-center" aria-hidden="true">
+        <span class="yame-char">や</span>
+        <span class="yame-char">め</span>
+        <span class="yame-char">ろ</span>
+      </div>
+
+      <div id="jumpscareOverlay" class="jumpscare-overlay" aria-hidden="true">
+        <div id="jumpscareBox" class="jumpscare-box">まだ、そこにいる</div>
+      </div>
+
+      <div id="fakeToast" class="fake-toast">
+        <strong>SYSTEM WARNING</strong><br/>
+        外部回線から未確認の応答を受信しました。送信元：K（切断済み）
+      </div>
+      <div id="flickerLayer" class="flicker-layer"></div>
+      <div id="flashWhite" class="flash-white"></div>
+      <canvas id="noiseCanvas" class="noise-canvas"></canvas>
+      <div id="lockOverlay" class="lock-overlay">
+        <div>もう戻れません</div>
+        <div style="font-size:12px;color:#a88;">応答を照合中…</div>
+      </div>
+    </div>
+
+    <div class="bottom-area">
+      <div id="logBox" class="log-box"></div>
+      <div class="action-row">
+        <button id="btnDex" class="btn">記録<span id="dexDot" class="badge-dot"></span></button>
+        <button id="btnBackTitle" class="btn">タイトルに戻る</button>
+        <button id="btnLeave" class="btn danger leave-btn">離れる</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- エンディング -->
+  <section id="screenEnding" class="screen ending">
+    <div id="endingTag" class="ending-tag">ENDING</div>
+    <div id="endingTitle" class="ending-title"></div>
+    <div id="endingText" class="ending-text"></div>
+    <div id="endingStats" class="ending-stats"></div>
+    <div class="ending-actions">
+      <button id="btnContinueKeepDex" class="btn">記録を保ったまま戻る</button>
+      <button id="btnShareX" class="btn">結果をXで共有</button>
+      <a class="btn" style="text-align:center;" href="https://amatersu0234-hue.github.io/my-games/">トップへ</a>
+    </div>
+    <div class="credit">© 2026 アメノウズメ / All Rights Reserved.</div>
+  </section>
+</div>
+
+<!-- 図鑑モーダル -->
+<div id="modalDex" class="modal">
+  <div class="modal-head">
+    <span>異変図鑑（記録）</span>
+    <button id="btnCloseDex" class="btn">閉じる</button>
+  </div>
+  <div id="dexList" class="modal-body"></div>
+</div>
+
+<script>
+(() => {
+  const MAX_PUSHES = 60;
+  const STORAGE_KEY = "oshitemite_dex_v3";
+
+  const IMAGE_SLOTS = [
+    { key: "base",     label: "ベース（押してみて・手なし）", src: "./img/base.jpg" },
+    { key: "corridor", label: "07 廊下の影",                 src: "./img/07_corridor.jpg" },
+    { key: "ghost",    label: "08/10 覗き込み（右端の顔）",  src: "./img/08_ghost.jpg" },
+    { key: "finger",   label: "09 添えられた指",             src: "./img/09_finger.jpg" },
+    { key: "eye",      label: "12 開いた瞳",                 src: "./img/12_eye.jpg" },
+    { key: "claw",     label: "14 配線の下の爪痕",           src: "./img/14_claw.jpg" },
+    { key: "intrude",  label: "15 侵食差分（真エンド直前）", src: "./img/15_intrude.jpg" },
+  ];
+
+  const ANOMALIES = [
+    { id: 1,  name: "ただの空振り",     rarity: "N",  min: 1,  max: 1,  hint: "最初の1回で開く。", desc: "接点は動いていない。初回の被験者を安心させるための、Kの悪癖みたいな調整跡。" },
+    { id: 2,  name: "わずかな傾き",     rarity: "N",  min: 2,  max: 14, hint: "序盤、数回押すうちに歪む。", desc: "筐体が数ミリずれた。Kは「床のせい」とメモしていたが、視線のほうが先に傾く。" },
+    { id: 3,  name: "偽の通知",         rarity: "N",  min: 3,  max: 18, hint: "序盤のどこかで割り込む。", desc: "端末外からの警告表示。Kがログを隠すために仕込んだダミーか、それとも別回線か。" },
+    { id: 4,  name: "逆走カウンター",   rarity: "R",  min: 6,  max: 26, hint: "押した回数が減る瞬間を待て。", desc: "回数が戻っていく。Kの実験ノートには「減った分だけ、向こうの席が埋まる」とある。" },
+    { id: 5,  name: "ガラスの亀裂",     rarity: "R",  min: 8,  max: 32, hint: "何度も押して、表面の線を増やせ。", desc: "叩いた痕ではない。Kは「内側から指を押し当てたようなヒビだ」と書いて途中で線を消した。" },
+    { id: 6,  name: "文字の変質",       rarity: "R",  min: 10, max: 38, hint: "銘板の「押してみて」が崩れる頃。", desc: "誘いが別の命令に書き換わる。Kの筆跡に似ていて、Kの筆跡ではない走り書き。" },
+    { id: 7,  name: "鈍い反響",         rarity: "R",  min: 12, max: 42, hint: "10回を超えたあたり、廊下の奥へ。", desc: "鉄扉の残響と笑い声。Kが録音機を止めた直後にだけ入っていた「順番待ち」の気配。" },
+    { id: 8,  name: "蛍光灯の瞬き",     rarity: "R",  min: 15, max: 46, hint: "明かりが落ちる瞬間を見逃すな。", desc: "消灯のたびに壁際が濃くなる。Kの最終メモは「電球を替えても、影は残る」で切れている。" },
+    { id: 9,  name: "添えられた指",     rarity: "SR", min: 18, max: 50, hint: "中盤以降、隙間に何かが触れる。", desc: "縁から伸びた青白い指。Kは「引き抜かれるのを待てなかった」とだけ残している。" },
+    { id: 10, name: "背後の気配",       rarity: "SR", min: 22, max: 54, hint: "暗部に映る、もうひとつの輪郭。", desc: "反射の角度が合わない。Kがモニターを布で覆った理由が、ようやく理解できる。" },
+    { id: 11, name: "勝手な入力",       rarity: "SR", min: 25, max: 56, hint: "触れていないログ欄が動き出す。", desc: "誰かが打った引き止め。「まだそこにいるの？」という文面は、Kの端末にはなかった。" },
+    { id: 12, name: "開いた瞳",         rarity: "SR", min: 28, max: 58, hint: "終盤、赤い樹脂の奥と目が合う。", desc: "瞬きする虹彩。Kの実験日誌で唯一、ページが破り取られていた番号。" },
+    { id: 13, name: "強制ロック",       rarity: "SR", min: 30, max: 58, hint: "押せなくなる沈黙を味わえ。", desc: "画面が赤く固まる。装置が被験者の迷いを測っている時間だと、Kは推測していた。" },
+    { id: 14, name: "配線の下の爪痕",   rarity: "UR", min: 30, max: 60, hint: "記録を10個集め、30回以降に鉄板が剥がれる。", desc: "剥がれた裏側の引っ掻き傷と走り書き。Kより前に座っていた者たちの、最後の抵抗。", cond: (s) => s.pushes >= 30 && s.dex.size >= 10 },
+    { id: 15, name: "あなたの番",       rarity: "UR", min: 50, max: 60, hint: "記録12個以上で50回以降に現れる。", desc: "砂嵐の奥に回数だけが残る。Kは消えたのではない。記録の宛先が書き換わっただけだ。", cond: (s) => s.pushes >= 50 && s.dex.size >= 12 },
+  ];
+
+  const state = {
+    pushes: 0,
+    tilt: 0,
+    cracks: 0,
+    stalkLevel: 0,
+    idleTimer: null,
+    idleStage: 0,
+    locked: false,
+    anomalyBusy: false,
+    armedTrueEnd: false,
+    jumpscareUsed: 0,
+    leaveAttempts: 0,
+    lastAnomalyId: null,
+    ghostCooldown: 0,
+    dex: new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]")),
+    hasNewDex: false,
+    fakeDotTimer: null,
+    logTimer: null,
+    timers: [],
+    lastEnding: "",
+  };
+
+  const audio = {
+    ctx: null, musicTimer: null, masterMusicGain: null, droneGain: null, filter: null, delay: null, step: 0,
+    init() {
+      if (this.ctx) {
+        if (this.ctx.state === "suspended") this.ctx.resume();
+        return;
+      }
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new Ctx();
+
+      this.filter = this.ctx.createBiquadFilter();
+      this.filter.type = "lowpass";
+      this.filter.frequency.value = 1800;
+
+      this.masterMusicGain = this.ctx.createGain();
+      this.masterMusicGain.gain.value = 1;
+      this.filter.connect(this.masterMusicGain).connect(this.ctx.destination);
+
+      this.delay = this.ctx.createDelay(1.0);
+      this.delay.delayTime.value = 0.24;
+      const fb = this.ctx.createGain(); fb.gain.value = 0.35;
+      const dg = this.ctx.createGain(); dg.gain.value = 0.35;
+      this.delay.connect(fb).connect(this.delay);
+      this.delay.connect(dg).connect(this.ctx.destination);
+
+      const drone = this.ctx.createOscillator();
+      drone.type = "sawtooth";
+      drone.frequency.value = 55;
+      const df = this.ctx.createBiquadFilter();
+      df.type = "lowpass"; df.frequency.value = 120;
+      this.droneGain = this.ctx.createGain();
+      this.droneGain.gain.value = 0.008;
+      drone.connect(df).connect(this.droneGain).connect(this.ctx.destination);
+      drone.start();
+      this.startMusicBox();
+    },
+    setMusicMuted(muted, durationMs = 900) {
+      if (!this.ctx || !this.masterMusicGain) return;
+      const t = this.ctx.currentTime;
+      this.masterMusicGain.gain.cancelScheduledValues(t);
+      this.masterMusicGain.gain.setTargetAtTime(muted ? 0.0001 : 1, t, 0.04);
+      if (muted) {
+        this.playTailResidue(durationMs);
+        schedule(() => {
+          if (!this.ctx || !this.masterMusicGain) return;
+          this.masterMusicGain.gain.setTargetAtTime(1, this.ctx.currentTime, 0.14);
+        }, durationMs);
+      }
+    },
+    playTailResidue(durationMs = 900) {
+      if (!this.ctx) return;
+      const t = this.ctx.currentTime;
+      const dur = Math.min(1.1, durationMs / 1000);
+      const osc = this.ctx.createOscillator();
+      const lp = this.ctx.createBiquadFilter();
+      const g = this.ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(64, t + 0.15);
+      osc.frequency.exponentialRampToValueAtTime(38, t + dur);
+      lp.type = "lowpass"; lp.frequency.value = 110;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.09, t + 0.25);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(lp).connect(g).connect(this.ctx.destination);
+      osc.start(t + 0.12);
+      osc.stop(t + dur + 0.05);
+    },
+    updateMood(pushes) {
+      if (!this.ctx) return;
+      const ratio = Math.min(1, pushes / MAX_PUSHES);
+      this.filter.frequency.setTargetAtTime(1800 - ratio * 1150, this.ctx.currentTime, 0.3);
+      this.droneGain.gain.setTargetAtTime(0.008 + ratio * 0.05, this.ctx.currentTime, 0.3);
+    },
+    startMusicBox() {
+      const notes = [523.25, 622.25, 783.99, 739.99, 523.25, 466.16, 587.33, 523.25];
+      this.musicTimer = setInterval(() => {
+        if (!this.ctx || this.ctx.state !== "running") return;
+        const n = notes[this.step % notes.length];
+        const detune = (this.step % 5 === 0) ? -18 : (Math.random() - 0.5) * 8;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = n;
+        osc.detune.value = detune;
+        gain.gain.setValueAtTime(0.0001, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.024, this.ctx.currentTime + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + 1.25);
+        osc.connect(gain).connect(this.filter);
+        osc.start();
+        osc.stop(this.ctx.currentTime + 1.3);
+        this.step++;
+      }, 620);
+    },
+    playButtonClunk(options = {}) {
+      if (!this.ctx) return;
+      const { mutedTail = false, accomplice = false } = options;
+      const t = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(accomplice ? 125 : 165, t);
+      osc.frequency.exponentialRampToValueAtTime(accomplice ? 32 : 42, t + 0.11);
+      g.gain.setValueAtTime(accomplice ? 0.17 : 0.32, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+      osc.connect(g).connect(this.ctx.destination);
+      osc.start(t); osc.stop(t + 0.15);
+
+      const len = Math.floor(this.ctx.sampleRate * 0.07);
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.35));
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = "bandpass"; bp.frequency.value = accomplice ? 390 : 680;
+      const ng = this.ctx.createGain(); ng.gain.value = accomplice ? 0.13 : 0.22;
+      src.connect(bp).connect(ng).connect(this.ctx.destination);
+      src.start(t + 0.04);
+
+      if (!accomplice && mutedTail) {
+        const delayMs = 155 + Math.floor(Math.random() * 65);
+        schedule(() => this.playButtonClunk({ accomplice: true }), delayMs);
+      }
+    },
+    playLaughCue() {
+      if (!this.ctx) return;
+      const t = this.ctx.currentTime;
+      const door = this.ctx.createOscillator();
+      const dg = this.ctx.createGain();
+      door.type = "sine";
+      door.frequency.setValueAtTime(92, t);
+      door.frequency.exponentialRampToValueAtTime(34, t + 0.55);
+      dg.gain.setValueAtTime(0.28, t);
+      dg.gain.exponentialRampToValueAtTime(0.001, t + 0.6);
+      door.connect(dg).connect(this.ctx.destination);
+      door.start(t); door.stop(t + 0.62);
+
+      [0.16, 0.31, 0.45, 0.62, 0.78].forEach((offset, idx) => {
+        const osc = this.ctx.createOscillator();
+        const f1 = this.ctx.createBiquadFilter();
+        const f2 = this.ctx.createBiquadFilter();
+        const g = this.ctx.createGain();
+        osc.type = "sawtooth";
+        const baseFreq = 240 - idx * 14 + (Math.random() * 18 - 9);
+        osc.frequency.setValueAtTime(baseFreq * 1.15, t + offset);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.78, t + offset + 0.11);
+        f1.type = "bandpass"; f1.frequency.value = 740; f1.Q.value = 4.5;
+        f2.type = "bandpass"; f2.frequency.value = 1520; f2.Q.value = 5.5;
+        g.gain.setValueAtTime(0.001, t + offset);
+        g.gain.linearRampToValueAtTime(0.16, t + offset + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, t + offset + 0.13);
+        osc.connect(f1); osc.connect(f2);
+        f1.connect(g); f2.connect(g);
+        g.connect(this.ctx.destination);
+        g.connect(this.delay);
+        osc.start(t + offset); osc.stop(t + offset + 0.14);
+      });
+    },
+    playScreamCue() {
+      if (!this.ctx) return;
+      const t = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const f = this.ctx.createBiquadFilter();
+      const g = this.ctx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(680, t);
+      osc.frequency.exponentialRampToValueAtTime(210, t + 0.55);
+      f.type = "bandpass"; f.frequency.value = 1250; f.Q.value = 3;
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.15, t + 0.04);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.6);
+      osc.connect(f).connect(g).connect(this.ctx.destination);
+      g.connect(this.delay);
+      osc.start(t); osc.stop(t + 0.62);
+    }
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const el = {
+    prologue: $("screenPrologue"), main: $("screenMain"), ending: $("screenEnding"),
+    stage: $("stage"), btnPush: $("btnPush"), counter: $("counterDisplay"), dexCount: $("dexCountDisplay"),
+    logBox: $("logBox"), dexDot: $("dexDot"), btnLeave: $("btnLeave"),
+    imgBase: $("imgBase"), imgCorridor: $("imgCorridor"), imgGhost: $("imgGhost"),
+    imgFinger: $("imgFinger"), imgEye: $("imgEye"), imgClaw: $("imgClaw"), imgIntrude: $("imgIntrude"),
+    crackSvg: $("crackSvg"), yameCenter: $("yameCenter"), fakeToast: $("fakeToast"),
+    flickerLayer: $("flickerLayer"), flashWhite: $("flashWhite"),
+    jumpscareOverlay: $("jumpscareOverlay"), jumpscareBox: $("jumpscareBox"),
+    noiseCanvas: $("noiseCanvas"), lockOverlay: $("lockOverlay"),
+    modalDex: $("modalDex"), dexList: $("dexList"),
+  };
+
+  function schedule(fn, ms) {
+    const id = setTimeout(fn, ms);
+    state.timers.push(id);
+    return id;
+  }
+
+  function releaseLockSafety() {
+    state.anomalyBusy = false;
+    state.locked = false;
+    el.lockOverlay.classList.remove("show");
+    el.btnPush.disabled = false;
+  }
+
+  function clearIdleTimer() {
+    if (state.idleTimer) { clearTimeout(state.idleTimer); state.idleTimer = null; }
+  }
+
+  function clearAnomalyTimers() {
+    state.timers.forEach(id => clearTimeout(id));
+    state.timers = [];
+    if (state.fakeDotTimer) { clearTimeout(state.fakeDotTimer); state.fakeDotTimer = null; }
+    [el.imgCorridor, el.imgGhost, el.imgFinger, el.imgEye, el.imgClaw, el.imgIntrude]
+      .forEach(i => i.classList.remove("show"));
+    el.fakeToast.classList.remove("show");
+    el.flickerLayer.style.opacity = 0;
+    el.flashWhite.classList.remove("show");
+    el.jumpscareOverlay.classList.remove("zoom", "show");
+    el.yameCenter.classList.remove("show");
+    el.yameCenter.querySelectorAll(".yame-char").forEach(c => c.classList.remove("lit", "afterglow"));
+    el.stage.classList.remove("shake-heavy");
+    releaseLockSafety();
+    syncCrackVisibility();
+  }
+
+  function syncGhostStalk() {
+    el.imgGhost.classList.remove("stalk-1", "stalk-2", "stalk-3");
+    if (state.stalkLevel >= 1) {
+      el.imgGhost.classList.add(`stalk-${Math.min(3, state.stalkLevel)}`);
+    }
+  }
+
+  function updateStalkByPushes() {
+    let target = 0;
+    if (state.pushes >= 48) target = 3;
+    else if (state.pushes >= 34) target = 2;
+    else if (state.pushes >= 20) target = 1;
+    state.stalkLevel = Math.max(state.stalkLevel, target);
+    syncGhostStalk();
+  }
+
+  function resetIdleWatch() {
+    clearIdleTimer();
+    state.idleStage = 0;
+    if (!el.main.classList.contains("active") || state.locked || state.armedTrueEnd) return;
+
+    const stepWatch = () => {
+      if (!el.main.classList.contains("active") || state.locked || state.armedTrueEnd) return;
+      state.idleStage++;
+      if (state.pushes >= 20 && state.idleStage === 1) {
+        state.stalkLevel = Math.max(state.stalkLevel, 1);
+        syncGhostStalk();
+        typeLog("……指が止まったね。", "small-shake");
+      } else if (state.pushes >= 38 && state.idleStage === 2 && state.ghostCooldown <= 0) {
+        state.stalkLevel = Math.max(state.stalkLevel, 2);
+        state.ghostCooldown = 8;
+        syncGhostStalk();
+        audio.setMusicMuted(true, 900);
+        el.imgGhost.classList.add("show");
+        schedule(() => { el.imgGhost.classList.remove("show"); syncGhostStalk(); }, 320);
+      } else if (state.pushes >= 48 && state.idleStage >= 3) {
+        state.stalkLevel = 3;
+        syncGhostStalk();
+        el.counter.textContent = "押下: K / 60";
+        schedule(() => updateHUD(), 220);
+      }
+      state.idleTimer = setTimeout(stepWatch, 7500);
+    };
+    state.idleTimer = setTimeout(stepWatch, 7500);
+  }
+
+  function applyImages() {
+    const map = Object.fromEntries(IMAGE_SLOTS.map(s => [s.key, s.src]));
+    el.imgBase.src = map.base;
+    el.imgCorridor.src = map.corridor;
+    el.imgGhost.src = map.ghost;
+    el.imgFinger.src = map.finger;
+    el.imgEye.src = map.eye;
+    el.imgClaw.src = map.claw;
+    el.imgIntrude.src = map.intrude;
+  }
+
+  function syncCrackVisibility() {
+    const fullSceneActive =
+      el.imgCorridor.classList.contains("show") ||
+      el.imgGhost.classList.contains("show") ||
+      el.imgClaw.classList.contains("show") ||
+      el.imgIntrude.classList.contains("show");
+    el.crackSvg.classList.toggle("hidden-scene", fullSceneActive);
+  }
+
+  function showScreen(target) {
+    [el.prologue, el.main, el.ending].forEach(s => s.classList.remove("active"));
+    target.classList.add("active");
+    releaseLockSafety();
+    if (target === el.main) resetIdleWatch();
+    else clearIdleTimer();
+  }
+
+  function resetRunState() {
+    clearAnomalyTimers();
+    state.pushes = 0; state.tilt = 0; state.cracks = 0; state.armedTrueEnd = false;
+    state.jumpscareUsed = 0; state.leaveAttempts = 0; state.lastAnomalyId = null; state.ghostCooldown = 0;
+    state.stalkLevel = 0;
+    syncGhostStalk();
+    el.stage.style.transform = "";
+    el.crackSvg.innerHTML = "";
+    syncCrackVisibility();
+    el.logBox.textContent = "";
+    updateHUD();
+  }
+
+  function saveDex() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([...state.dex]));
+  }
+
+  function triggerFakeDexDot() {
+    if (state.hasNewDex) return;
+    el.dexDot.classList.add("show");
+    if (state.fakeDotTimer) clearTimeout(state.fakeDotTimer);
+    state.fakeDotTimer = setTimeout(() => {
+      el.dexDot.classList.toggle("show", state.hasNewDex);
+    }, 900);
+  }
+
+  function triggerUiIntrusion() {
+    if (state.pushes >= 45 && Math.random() < 0.24) {
+      el.counter.textContent = "押下: 61 / 60";
+      schedule(() => updateHUD(), 340);
+    } else if (state.pushes >= 30 && Math.random() < 0.2) {
+      el.dexCount.textContent = "記録: ?? / 15";
+      schedule(() => updateHUD(), 320);
+    }
+    if (state.pushes >= 15 && Math.random() < 0.18) {
+      triggerFakeDexDot();
+    }
+  }
+
+  function updateHUD() {
+    el.counter.textContent = `押下: ${state.pushes} / ${MAX_PUSHES}`;
+    el.dexCount.textContent = `記録: ${state.dex.size} / ${ANOMALIES.length}`;
+    el.dexDot.classList.toggle("show", state.hasNewDex);
+    el.btnLeave.classList.toggle("visible", state.pushes >= 10);
+
+    const ratio = Math.min(1, state.pushes / MAX_PUSHES);
+    const sat = Math.max(0.18, 1 - ratio * 0.78);
+    const bright = Math.max(0.66, 1 - ratio * 0.32);
+    el.stage.style.filter = `saturate(${sat.toFixed(2)}) brightness(${bright.toFixed(2)})`;
+    audio.updateMood(state.pushes);
+  }
+
+  function addCrack() {
+    state.cracks = Math.min(8, state.cracks + 1);
+    const paths = [
+      "M200,385 L224,420 L212,462",
+      "M224,420 L265,436 L292,422",
+      "M176,368 L140,340 L118,358",
+      "M212,462 L240,515 L228,560",
+      "M140,340 L92,315",
+      "M265,436 L325,470",
+      "M176,368 L165,305",
+      "M240,515 L298,552"
+    ];
+    const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    p.setAttribute("d", paths[state.cracks - 1]);
+    p.setAttribute("stroke", "rgba(235,235,230,0.55)");
+    p.setAttribute("stroke-width", "1.4");
+    p.setAttribute("fill", "none");
+    el.crackSvg.appendChild(p);
+  }
+
+  function flickerLights(intensity = 1) {
+    const count = state.pushes >= 30 ? 9 : (state.pushes >= 15 ? 7 : 5);
+    const seq = Array.from({ length: count }, (_, i) => (i % 2 === 0 ? 0.92 : 0.08));
+    seq.push(0);
+    let i = 0;
+    const run = () => {
+      if (i >= seq.length) { el.flickerLayer.style.opacity = 0; return; }
+      el.flickerLayer.style.opacity = seq[i] * Math.min(1, intensity);
+      i++;
+      schedule(run, 85 + Math.random() * 110);
+    };
+    run();
+  }
+
+  function showYameFlash() {
+    const chars = [...el.yameCenter.querySelectorAll(".yame-char")];
+    chars.forEach(c => c.classList.remove("lit", "afterglow"));
+    el.yameCenter.classList.add("show");
+
+    chars.forEach((c, idx) => {
+      schedule(() => {
+        c.classList.add("lit");
+      }, idx * 180);
+    });
+
+    schedule(() => {
+      chars.forEach(c => {
+        c.classList.remove("lit");
+        c.classList.add("afterglow");
+      });
+    }, 760);
+
+    schedule(() => {
+      el.yameCenter.classList.remove("show");
+      chars.forEach(c => c.classList.remove("lit", "afterglow"));
+    }, 2200);
+  }
+
+  function triggerJumpScare(mode = "zoom") {
+    state.jumpscareUsed++;
+    state.anomalyBusy = true;
+    el.btnPush.disabled = true;
+    audio.setMusicMuted(true, 1100);
+    if (navigator.vibrate) navigator.vibrate([90, 50, 140]);
+
+    if (mode === "white") {
+      el.flashWhite.classList.add("show");
+      audio.playScreamCue();
+      schedule(() => {
+        el.flashWhite.classList.remove("show");
+        flickerLights(1);
+      }, 200);
+      schedule(() => releaseLockSafety(), 820);
+      return;
+    }
+
+    el.jumpscareBox.textContent = state.pushes >= 35 ? "もう、逃がさない" : "まだ、そこにいる";
+    el.jumpscareOverlay.classList.add("show");
+    schedule(() => el.jumpscareOverlay.classList.add("zoom"), 160);
+    audio.playScreamCue();
+
+    schedule(() => {
+      el.jumpscareOverlay.classList.remove("zoom");
+      schedule(() => {
+        el.jumpscareOverlay.classList.remove("show");
+        releaseLockSafety();
+      }, 120);
+    }, 980);
+  }
+
+  function triggerIntrudeFlash(onDone) {
+    state.anomalyBusy = true;
+    el.btnPush.disabled = true;
+    audio.setMusicMuted(true, 2400);
+    audio.playScreamCue();
+    if (navigator.vibrate) navigator.vibrate([70, 40, 120]);
+
+    el.flashWhite.classList.add("show");
+    schedule(() => {
+      el.flashWhite.classList.remove("show");
+      el.imgIntrude.classList.add("show");
+      syncCrackVisibility();
+    }, 100);
+
+    schedule(() => {
+      el.imgIntrude.classList.remove("show");
+      el.flashWhite.classList.add("show");
+      syncCrackVisibility();
+    }, 1900);
+
+    schedule(() => {
+      el.flashWhite.classList.remove("show");
+      releaseLockSafety();
+      if (onDone) onDone();
+    }, 2150);
+  }
+
+  function drawNoise(durationMs = 1800) {
+    const c = el.noiseCanvas;
+    const ctx = c.getContext("2d");
+    c.width = 160; c.height = 280;
+    c.classList.add("show");
+    const start = performance.now();
+    const tick = (now) => {
+      const img = ctx.createImageData(c.width, c.height);
+      for (let i = 0; i < img.data.length; i += 4) {
+        const v = Math.random() * 255;
+        img.data[i] = v; img.data[i+1] = v; img.data[i+2] = v; img.data[i+3] = 255;
+      }
+      ctx.putImageData(img, 0, 0);
+      if (now - start < durationMs) requestAnimationFrame(tick);
+      else c.classList.remove("show");
+    };
+    requestAnimationFrame(tick);
+  }
+
+  function typeLog(text, shakeClass = "") {
+    if (!text) return;
+    if (state.logTimer) { clearInterval(state.logTimer); state.logTimer = null; }
+    el.logBox.className = "log-box " + shakeClass;
+    el.logBox.textContent = "";
+    let i = 0;
+    state.logTimer = setInterval(() => {
+      el.logBox.textContent += text[i];
+      i++;
+      if (i >= text.length) { clearInterval(state.logTimer); state.logTimer = null; }
+    }, 34);
+  }
+
+  function pickAnomaly() {
+    if (state.pushes === 1) return ANOMALIES[0];
+
+    const condMatched = ANOMALIES.filter(a => a.cond && a.cond(state) && !state.dex.has(a.id));
+    if (condMatched.length > 0 && (state.pushes >= 55 || Math.random() < 0.7)) {
+      return condMatched[0];
+    }
+
+    let pool = ANOMALIES.filter(a => !a.cond && state.pushes >= a.min && state.pushes <= a.max);
+    if (state.ghostCooldown > 0) {
+      const filtered = pool.filter(a => a.id !== 8 && a.id !== 10);
+      if (filtered.length) pool = filtered;
+    }
+    if (state.lastAnomalyId && pool.length > 1) {
+      const withoutLast = pool.filter(a => a.id !== state.lastAnomalyId);
+      if (withoutLast.length) pool = withoutLast;
+    }
+
+    const candidates = pool.length ? pool : ANOMALIES.filter(a => !a.cond && a.id <= 13);
+    const uncollected = candidates.filter(a => !state.dex.has(a.id));
+
+    const priorityRate = state.pushes >= 28 ? 0.72 : (state.pushes >= 16 ? 0.45 : 0.25);
+    const list = (uncollected.length > 0 && Math.random() < priorityRate) ? uncollected : candidates;
+    return list[Math.floor(Math.random() * list.length)];
+  }
+
+  function releaseBusyAfter(ms) {
+    state.anomalyBusy = true;
+    el.btnPush.disabled = true;
+    schedule(() => {
+      state.anomalyBusy = false;
+      if (!state.locked) el.btnPush.disabled = false;
+    }, Math.min(ms, 1200));
+  }
+
+  function runAnomaly(a) {
+    clearAnomalyTimers();
+    state.lastAnomalyId = a.id;
+    if (state.ghostCooldown > 0) state.ghostCooldown--;
+
+    const isNew = !state.dex.has(a.id);
+    state.dex.add(a.id);
+    if (isNew) state.hasNewDex = true;
+    saveDex();
+    updateHUD();
+
+    let busyDuration = 350;
+    let shouldTriggerJumpScare = false;
+
+    switch (a.id) {
+      case 1:
+        typeLog("…よかったですね", "small-shake");
+        break;
+      case 2:
+        state.tilt = (state.tilt === 0 ? 1.8 : -state.tilt * 0.7);
+        el.stage.style.transform = `rotate(${state.tilt}deg)`;
+        typeLog("筐体がわずかに傾いた。");
+        break;
+      case 3:
+        el.fakeToast.classList.add("show");
+        schedule(() => el.fakeToast.classList.remove("show"), 2600);
+        typeLog("外部回線から通知が割り込んだ。");
+        break;
+      case 4:
+        el.counter.classList.add("reverse");
+        state.pushes = Math.max(0, state.pushes - 2);
+        updateHUD();
+        schedule(() => el.counter.classList.remove("reverse"), 1000);
+        typeLog("回数が巻き戻った。");
+        break;
+      case 5:
+        addCrack();
+        typeLog("ガラスの奥から細い線が伸びた。");
+        break;
+      case 6:
+        showYameFlash();
+        busyDuration = 820;
+        typeLog("中央に赤文字が滲んだ。");
+        break;
+      case 7:
+        audio.playLaughCue();
+        el.imgCorridor.classList.add("show");
+        syncCrackVisibility();
+        busyDuration = 920;
+        schedule(() => {
+          el.imgCorridor.classList.remove("show");
+          syncCrackVisibility();
+        }, 2000);
+        typeLog("遠くで鉄扉が閉まり、笑い声が響いた。");
+        break;
+      case 8:
+        state.ghostCooldown = 10;
+        flickerLights(1);
+        el.imgGhost.classList.add("show");
+        syncCrackVisibility();
+        busyDuration = 950;
+        schedule(() => {
+          el.imgGhost.classList.remove("show");
+          syncGhostStalk();
+          syncCrackVisibility();
+        }, 1400);
+        typeLog("蛍光灯が落ちた瞬間、壁際に誰かいた。");
+        break;
+      case 9:
+        if (navigator.vibrate) navigator.vibrate([55, 80, 55]);
+        el.imgFinger.classList.add("show");
+        busyDuration = 850;
+        typeLog("隙間に指が添えられた。……それでも押す？");
+        schedule(() => el.imgFinger.classList.remove("show"), 3200);
+        break;
+      case 10:
+        state.ghostCooldown = 12;
+        el.imgGhost.classList.add("show");
+        syncCrackVisibility();
+        busyDuration = 850;
+        typeLog("背後の気配が近づいている。");
+        schedule(() => {
+          el.imgGhost.classList.remove("show");
+          syncGhostStalk();
+          syncCrackVisibility();
+        }, 1600);
+        break;
+      case 11:
+        typeLog("……ねえ、後ろ、見ないほうがいいよ。");
+        break;
+      case 12:
+        el.imgEye.classList.add("show");
+        busyDuration = 850;
+        typeLog("赤い樹脂の奥で、瞳が開いた。");
+        schedule(() => el.imgEye.classList.remove("show"), 3400);
+        break;
+      case 13:
+        state.locked = true; el.btnPush.disabled = true;
+        el.lockOverlay.classList.add("show");
+        typeLog("応答を照合中…");
+        schedule(() => releaseLockSafety(), 1700);
+        return;
+      case 14:
+        audio.playScreamCue();
+        el.stage.classList.add("shake-heavy");
+        el.imgClaw.classList.add("show");
+        syncCrackVisibility();
+        busyDuration = 1100;
+        typeLog("鉄板が剥がれ、爪痕と走り書きが露出した。");
+        schedule(() => {
+          el.stage.classList.remove("shake-heavy");
+          el.imgClaw.classList.remove("show");
+          syncCrackVisibility();
+        }, 3000);
+        break;
+      case 15:
+        drawNoise(1800);
+        state.armedTrueEnd = true;
+        typeLog("あなたの番です。……最後の記録が刻まれた。");
+        break;
+    }
+
+    triggerUiIntrusion();
+
+    if (
+      state.pushes >= 20 &&
+      state.jumpscareUsed < 2 &&
+      !state.armedTrueEnd &&
+      Math.random() < 0.08
+    ) {
+      shouldTriggerJumpScare = true;
+      busyDuration = 1100;
+    }
+
+    releaseBusyAfter(busyDuration);
+
+    if (shouldTriggerJumpScare) {
+      schedule(() => triggerJumpScare(state.jumpscareUsed === 0 ? "zoom" : "white"), 700);
+    } else if (state.pushes >= 36 && Math.random() < 0.24) {
+      audio.setMusicMuted(true, 950);
+    }
+  }
+
+  function finishEnding(type) {
+    clearIdleTimer();
+    clearAnomalyTimers();
+    const map = {
+      rational: {
+        tag: "ENDING 01 / RATIONAL",
+        title: "理性",
+        text: "装置は静かにオルゴールを止め、画面だけが黒く沈む。\n逃げ切れたように思えたが、端末の履歴には「次の担当者」の欄がひとつ増えていた。"
+      },
+      dependent: {
+        tag: "ENDING 02 / DEPENDENCE",
+        title: "依存",
+        text: "もう「押してみて」すら読めない。指は勝手に動き、筐体の熱だけが上がっていく。\n気づけばKの残したメモの隣に、あなたの押下回数が並んでいた。"
+      },
+      truth: {
+        tag: "ENDING 03 / TRUTH",
+        title: "真相",
+        text: "すべての記録が揃ったとき、装置はようやく理解する。\n押していたのはあなたではなく、Kが「誰かに押させるため」に仕込んだ残響だった。\n――おかえり。次は、あなたの番だ。"
+      }
+    };
+    const info = map[type];
+    $("endingTag").textContent = info.tag;
+    $("endingTitle").textContent = info.title;
+    $("endingText").textContent = info.text;
+    $("endingStats").textContent = `押下回数: ${state.pushes} / 記録: ${state.dex.size} / ${ANOMALIES.length}`;
+    state.lastEnding = info.title;
+    showScreen(el.ending);
+  }
+
+  el.btnPush.addEventListener("pointerdown", () => {
+    if (state.locked || state.anomalyBusy) return;
+    audio.init();
+    resetIdleWatch();
+    el.btnPush.classList.add("pressed");
+    el.stage.classList.remove("shake-light");
+    void el.stage.offsetWidth;
+    el.stage.classList.add("shake-light");
+    if (navigator.vibrate) navigator.vibrate(35);
+
+    const nextPushes = state.pushes + 1;
+    const shouldDelay = nextPushes >= 22 && nextPushes < MAX_PUSHES && Math.random() < 0.14;
+
+    const commitPush = () => {
+      const accompliceChance = nextPushes >= 45 ? 0.24 : (nextPushes >= 15 ? 0.18 : 0);
+      const mutedTail = accompliceChance > 0 && Math.random() < accompliceChance;
+      audio.playButtonClunk({ mutedTail });
+      state.pushes++;
+      updateStalkByPushes();
+      const a = pickAnomaly();
+      runAnomaly(a);
+
+      if (state.pushes >= MAX_PUSHES) {
+        const goTruth = state.dex.size >= ANOMALIES.length;
+        schedule(() => {
+          if (goTruth) {
+            triggerIntrudeFlash(() => finishEnding("truth"));
+          } else {
+            finishEnding("dependent");
+          }
+        }, 650);
+      }
+    };
+
+    if (shouldDelay) {
+      state.anomalyBusy = true;
+      el.btnPush.disabled = true;
+      const delayMs = 450 + Math.floor(Math.random() * 260);
+      schedule(commitPush, delayMs);
+    } else {
+      commitPush();
+    }
+  });
+
+  const releaseButton = () => el.btnPush.classList.remove("pressed");
+  el.btnPush.addEventListener("pointerup", releaseButton);
+  el.btnPush.addEventListener("pointercancel", releaseButton);
+  el.btnPush.addEventListener("pointerleave", releaseButton);
+
+  // 「離れる」ボタンの意地悪
+  el.btnLeave.addEventListener("pointerenter", () => {
+    if (state.pushes < 10) return;
+    el.btnLeave.classList.add("evade");
+    schedule(() => el.btnLeave.classList.remove("evade"), 180);
+  });
+  el.btnLeave.addEventListener("click", (e) => {
+    if (state.pushes < 10) return;
+    state.leaveAttempts++;
+    if (state.pushes >= 25 && state.leaveAttempts === 1) {
+      e.preventDefault();
+      el.btnLeave.classList.add("evade");
+      typeLog("指が滑った。……まだ離れられない。");
+      schedule(() => el.btnLeave.classList.remove("evade"), 240);
+      return;
+    }
+    if (confirm("本当にここから離れますか？")) finishEnding("rational");
+  });
+
+  $("btnBackTitle").addEventListener("click", () => {
+    if (state.pushes > 0 && !confirm("現在の押下進行をリセットしてタイトルに戻りますか？")) return;
+    resetRunState();
+    showScreen(el.prologue);
+  });
+
+  $("btnStart").addEventListener("click", () => {
+    audio.init();
+    updateHUD();
+    showScreen(el.main);
+  });
+
+  $("btnContinueKeepDex").addEventListener("click", () => {
+    resetRunState();
+    state.stalkLevel = state.dex.size >= 14 ? 1 : 0;
+    syncGhostStalk();
+    showScreen(el.main);
+  });
+
+  $("btnShareX").addEventListener("click", () => {
+    const txt = `『押してみて』END：${state.lastEnding || "未到達"}（押下${state.pushes}回 / 記録${state.dex.size}件） #押してみて`;
+    window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(txt)}`, "_blank");
+  });
+
+  function renderDex() {
+    state.hasNewDex = false;
+    updateHUD();
+    el.dexList.innerHTML = ANOMALIES.map(a => {
+      const got = state.dex.has(a.id);
+      const thumbMap = { 7: "corridor", 8: "ghost", 9: "finger", 10: "ghost", 12: "eye", 14: "claw", 15: "intrude" };
+      const slot = IMAGE_SLOTS.find(s => s.key === (thumbMap[a.id] || "base"));
+      return `
+        <div class="dex-card">
+          <img class="dex-thumb" src="${got ? slot.src : IMAGE_SLOTS[0].src}" style="${got ? "" : "filter:brightness(0.18) contrast(1.4);"}" alt="" />
+          <div>
+            <div class="dex-meta">No.${String(a.id).padStart(2,"0")} // ${a.rarity}</div>
+            <div class="dex-title">${got ? a.name : "？？？？"}</div>
+            <div class="dex-desc">${got ? a.desc : "HINT: " + a.hint}</div>
+          </div>
+        </div>`;
+    }).join("");
+  }
+
+  $("btnDex").addEventListener("click", () => { renderDex(); el.modalDex.classList.add("open"); });
+  $("btnCloseDex").addEventListener("click", () => {
+    el.modalDex.classList.remove("open");
+    releaseLockSafety();
+    if (el.main.classList.contains("active")) {
+      if (state.pushes >= 45 && state.dex.size < ANOMALIES.length && state.ghostCooldown <= 0 && Math.random() < 0.25) {
+        state.stalkLevel = 3;
+        state.ghostCooldown = 10;
+        syncGhostStalk();
+        el.imgGhost.classList.add("show");
+        schedule(() => { el.imgGhost.classList.remove("show"); syncGhostStalk(); }, 320);
+      } else if (state.pushes >= 34) {
+        state.stalkLevel = Math.min(3, Math.max(state.stalkLevel, 2));
+        syncGhostStalk();
+      }
+    }
+  });
+
+  applyImages();
+  syncGhostStalk();
+})();
+</script>
+</body>
+</html>
