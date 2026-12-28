@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ワンモア チケット</title>
+<style>
+  :root {
+    --bg: #07080d;
+    --accent: #e63946;
+    --gold: #f4d35e;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+  body, html {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", system-ui, sans-serif;
+    touch-action: manipulation;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* VHS風の走査線オーバーレイ（うっすら） */
+  #vhsOverlay {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 5;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0) 0px,
+      rgba(0, 0, 0, 0) 2px,
+      rgba(0, 0, 0, 0.16) 3px,
+      rgba(0, 0, 0, 0.16) 4px
+    );
+    opacity: 0.55;
+  }
+
+  .overlay {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at center, rgba(16, 18, 30, 0.72), rgba(5, 6, 10, 0.94));
+    z-index: 30;
+    padding: 20px;
+    text-align: center;
+    overflow-y: auto;
+  }
+  .hidden { display: none !important; }
+
+  .title-main {
+    font-size: clamp(2rem, 8vw, 3.2rem);
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    color: #fff;
+    text-shadow: 0 0 18px rgba(230, 57, 70, 0.8), 0 4px 0 #1f060a;
+    margin: 0 0 6px;
+  }
+  .title-sub {
+    font-size: 0.9rem;
+    color: var(--gold);
+    letter-spacing: 0.25em;
+    margin-bottom: 24px;
+    opacity: 0.9;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #c1121f, #780000);
+    color: #fff;
+    border: 2px solid #ff758f;
+    border-radius: 999px;
+    padding: 14px 44px;
+    font-size: 1.15rem;
+    font-weight: bold;
+    letter-spacing: 0.1em;
+    box-shadow: 0 6px 20px rgba(230, 57, 70, 0.45);
+    cursor: pointer;
+    margin-bottom: 14px;
+    touch-action: manipulation;
+  }
+  .btn-primary:active { transform: scale(0.96); }
+
+  .btn-sub {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 999px;
+    padding: 9px 20px;
+    font-size: 0.88rem;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    touch-action: manipulation;
+  }
+  .btn-sub:active { background: rgba(255, 255, 255, 0.18); }
+
+  .title-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    margin-bottom: 18px;
+  }
+  .credit {
+    margin-top: 16px;
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+
+  .cutscene-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 25;
+    background: #000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 28px 18px 34px;
+    text-align: center;
+  }
+  .cutscene-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.9;
+  }
+  .cutscene-shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.25) 55%, rgba(0,0,0,0.45) 100%);
+  }
+  .cutscene-box {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 520px;
+  }
+  .cutscene-text {
+    font-size: clamp(0.9rem, 3.8vw, 1.02rem);
+    line-height: 1.75;
+    color: #f8fafc;
+    text-shadow: 0 2px 10px #000;
+    margin: 0 0 18px;
+    word-break: keep-all;
+  }
+
+  /* EDの余韻メッセージ */
+  #edWhisper {
+    margin-top: 16px;
+    font-size: 0.9rem;
+    letter-spacing: 0.14em;
+    color: #f87171;
+    text-shadow: 0 0 10px rgba(230, 57, 70, 0.8);
+    opacity: 0;
+    transition: opacity 1.8s ease;
+    min-height: 1.4em;
+  }
+  #edWhisper.show {
+    opacity: 0.92;
+  }
+
+  #hud {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    padding: 12px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    z-index: 10;
+    pointer-events: none;
+  }
+  .hud-left, .hud-right {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .hud-right {
+    align-items: flex-end;
+    pointer-events: auto;
+  }
+  .hud-badge {
+    background: rgba(0, 0, 0, 0.62);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 10px;
+    padding: 6px 11px;
+    font-size: 0.84rem;
+    font-weight: bold;
+  }
+  .hud-badge.glitch {
+    color: #f87171;
+    border-color: rgba(230, 57, 70, 0.8);
+    text-shadow: 0 0 8px rgba(230, 57, 70, 0.9);
+  }
+  .area-tag {
+    font-size: 0.72rem;
+    color: #fde68a;
+    margin-top: 2px;
+  }
+  .danger-wrap {
+    width: 150px;
+    height: 10px;
+    background: rgba(255, 255, 255, 0.16);
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+  }
+  .danger-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #f4d35e, #e63946);
+    transition: width 0.15s;
+  }
+  .hud-btns {
+    display: flex;
+    gap: 6px;
+  }
+  .mini-btn {
+    background: rgba(0, 0, 0, 0.68);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 0.78rem;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  #tapHint {
+    position: fixed;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.76rem;
+    color: rgba(255, 255, 255, 0.7);
+    background: rgba(0, 0, 0, 0.5);
+    padding: 4px 12px;
+    border-radius: 999px;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .result-title {
+    font-size: 1.85rem;
+    font-weight: 900;
+    margin: 0 0 8px;
+  }
+  .result-desc {
+    font-size: 0.96rem;
+    color: #e2e8f0;
+    margin: 0 0 22px;
+    line-height: 1.6;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+<div id="vhsOverlay"></div>
+
+<div id="hud" class="hidden">
+  <div class="hud-left">
+    <div id="distBadge" class="hud-badge">
+      <span id="distLabel">出口まで <span id="distText">1500</span>m</span>
+      <div id="areaText" class="area-tag">メリーゴーランド通り</div>
+    </div>
+    <div class="hud-badge" style="padding:5px 9px;">
+      <div style="font-size:0.7rem;color:#fca5a5;margin-bottom:3px;">ピエロ接近度</div>
+      <div class="danger-wrap"><div id="dangerBar" class="danger-bar"></div></div>
+    </div>
+  </div>
+  <div class="hud-right">
+    <div class="hud-btns">
+      <button type="button" id="bgmToggleBtn" class="mini-btn">🔊 音ON</button>
+      <button type="button" id="backTitleBtn" class="mini-btn">タイトル</button>
+    </div>
+  </div>
+</div>
+<div id="tapHint" class="hidden">タップ / スペースでジャンプ（2段ジャンプOK）</div>
+
+<div id="titleScreen" class="overlay">
+  <h1 class="title-main">ワンモア チケット</h1>
+  <div class="title-sub">ONE MORE TICKET</div>
+  <button type="button" id="startBtn" class="btn-primary">逃げ始める</button>
+  <div class="title-actions">
+    <button type="button" id="titleSoundBtn" class="btn-sub">🔊 音ON</button>
+    <a class="btn-sub" href="https://amatersu0234-hue.github.io/my-games/">🏠 トップへ戻る</a>
+  </div>
+  <div class="credit">© 2026 アメノウズメ All Rights Reserved.</div>
+</div>
+
+<!-- OP画面（改行調整済み） -->
+<div id="opScreen" class="cutscene-screen hidden">
+  <img id="opImgEl" class="cutscene-bg hidden" alt="">
+  <div class="cutscene-shade"></div>
+  <div class="cutscene-box">
+    <p class="cutscene-text">
+      背後で錆びたゲートが閉まる音がした。<br>
+      振り返ると、霧の奥から<br>
+      アイツが走ってくる……。<br>
+      「さぁ、もう1回あそぼうか！」
+    </p>
+    <button type="button" id="opStartRunBtn" class="btn-primary">全力で逃げる！</button>
+  </div>
+</div>
+
+<!-- ED画面（改行調整済み＋余韻演出） -->
+<div id="edScreen" class="cutscene-screen hidden">
+  <img id="edImgEl" class="cutscene-bg hidden" alt="">
+  <div class="cutscene-shade"></div>
+  <div class="cutscene-box">
+    <h2 class="result-title" style="color:#4ade80;">遊園地から脱出成功！</h2>
+    <p class="cutscene-text">
+      出口ゲートを飛び出した瞬間、<br>
+      背後がふっと静まり返った。<br>
+      ……助かったのか？<br>
+      でもポケットの中に、<br>
+      見覚えのないチケットが1枚入っている。
+    </p>
+    <button type="button" id="edRetryBtn" class="btn-primary">もう一度逃げる</button><br>
+    <button type="button" id="edTitleBtn" class="btn-sub">タイトルへ戻る</button>
+    <div id="edWhisper">……また、あそぼうね。</div>
+  </div>
+</div>
+
+<div id="resultScreen" class="overlay hidden">
+  <h2 id="resultTitle" class="result-title">捕まってしまった…</h2>
+  <p id="resultDesc" class="result-desc"></p>
+  <button type="button" id="retryBtn" class="btn-primary">もう一度逃げる</button>
+  <button type="button" id="resultTitleBtn" class="btn-sub">タイトルへ戻る</button>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  const titleScreen = document.getElementById('titleScreen');
+  const opScreen = document.getElementById('opScreen');
+  const edScreen = document.getElementById('edScreen');
+  const edWhisper = document.getElementById('edWhisper');
+  const opImgEl = document.getElementById('opImgEl');
+  const edImgEl = document.getElementById('edImgEl');
+  const resultScreen = document.getElementById('resultScreen');
+  const hud = document.getElementById('hud');
+  const tapHint = document.getElementById('tapHint');
+  const distBadge = document.getElementById('distBadge');
+  const distLabel = document.getElementById('distLabel');
+  const areaText = document.getElementById('areaText');
+  const dangerBar = document.getElementById('dangerBar');
+  const bgmToggleBtn = document.getElementById('bgmToggleBtn');
+  const titleSoundBtn = document.getElementById('titleSoundBtn');
+  const resultTitle = document.getElementById('resultTitle');
+  const resultDesc = document.getElementById('resultDesc');
+
+  const assets = {
+    bg1: null, bg2: null, bg3: null,
+    player: null, clown: null, obs: null,
+    scareFace: null, scareHands: null,
+    opImg: null, edImg: null
+  };
+
+  // Web Audio（BGM・SE・足音・息遣いノイズ）
+  let audioCtx = null;
+  let noiseBuffer = null;
+  let soundOn = true;
+  let bgmTimer = null;
+  const melody = [392, 466, 523, 392, 349, 311, 293, 261, 392, 466, 554, 523, 466, 392, 349, 311];
+  let noteIdx = 0;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) {
+        audioCtx = new AC();
+        const len = audioCtx.sampleRate * 0.5;
+        noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        const data = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      }
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+  }
+
+  function playTone(freq, dur, type = 'sine', vol = 0.08, detune = 0) {
+    if (!soundOn || !audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    osc.detune.value = detune;
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + dur);
+  }
+
+  function playNoiseBurst(dur, filterFreq, vol) {
+    if (!soundOn || !audioCtx || !noiseBuffer) return;
+    const src = audioCtx.createBufferSource();
+    src.buffer = noiseBuffer;
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = filterFreq;
+    filter.Q.value = 1.2;
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(audioCtx.destination);
+    src.start();
+    src.stop(audioCtx.currentTime + dur);
+  }
+
+  function sfxFootstep() {
+    playNoiseBurst(0.055, 650 + Math.random() * 220, 0.045);
+  }
+
+  function sfxBreath() {
+    playNoiseBurst(0.24, 1100 + Math.random() * 200, 0.04);
+  }
+
+  function startBgm() {
+    stopBgm();
+    if (!soundOn) return;
+    ensureAudio();
+    bgmTimer = setInterval(() => {
+      if (state !== 'playing' || !soundOn) return;
+      const f = melody[noteIdx % melody.length];
+      const detune = (Math.random() - 0.5) * (currentArea === 0 ? 22 : currentArea === 1 ? 45 : 70);
+      playTone(f, 0.4, 'triangle', 0.05, detune);
+      if (noteIdx % 4 === 0) playTone(f / 2, 0.78, 'sine', 0.035, -15);
+      if (clownThreat > 55 && noteIdx % 2 === 0) playTone(62, 0.14, 'sine', 0.11);
+      if (clownThreat > 50 && noteIdx % 4 === 2) sfxBreath();
+      noteIdx++;
+    }, 340);
+  }
+
+  function stopBgm() {
+    if (bgmTimer) {
+      clearInterval(bgmTimer);
+      bgmTimer = null;
+    }
+  }
+
+  function toggleSound() {
+    soundOn = !soundOn;
+    const label = soundOn ? '🔊 音ON' : '🔇 音OFF';
+    bgmToggleBtn.textContent = label;
+    titleSoundBtn.textContent = label;
+    if (soundOn && state === 'playing') startBgm();
+    else stopBgm();
+  }
+
+  function sfxJump(isDouble) {
+    playTone(isDouble ? 420 : 280, 0.14, 'sine', 0.08);
+    setTimeout(() => playTone(isDouble ? 560 : 380, 0.1, 'sine', 0.05), 40);
+  }
+  function sfxHit() {
+    playTone(105, 0.28, 'sawtooth', 0.14, -40);
+    playTone(68, 0.35, 'square', 0.09);
+  }
+  function sfxScare() {
+    playTone(880, 0.18, 'sawtooth', 0.11, 200);
+    playTone(110, 0.45, 'sawtooth', 0.16, -60);
+    setTimeout(() => playTone(620, 0.2, 'square', 0.09, -120), 60);
+  }
+  function sfxClear() {
+    [523, 659, 784, 1046].forEach((n, i) => setTimeout(() => playTone(n, 0.5, 'triangle', 0.08), i * 130));
+  }
+  function sfxCatch() {
+    playTone(95, 0.6, 'sawtooth', 0.15);
+    setTimeout(() => playTone(60, 0.85, 'sawtooth', 0.15), 110);
+  }
+
+  let W = window.innerWidth;
+  let H = window.innerHeight;
+  function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  let state = 'title';
+  const GOAL_DIST = 1500;
+  let distance = 0;
+  let scrollX = 0;
+  let baseSpeed = 5.8;
+  let speed = baseSpeed;
+  let currentArea = 0;
+  let areaFade = 0;
+  let escapeTimer = 0;
+  let stepTimer = 0;
+  let edWhisperTimer = null;
+  const areaNames = ['メリーゴーランド通り', '観覧車＆コースター下', 'チケットブース〜出口ゲート'];
+  const groundY = () => H * 0.82;
+
+  const glitchWords = ['うしろ', '9999m', 'モウ1カイ', 'ミテイル', 'ニゲラレナイ', '???m'];
+  let uiGlitchTimer = 0;
+  let uiGlitchText = '';
+
+  const player = {
+    x: 0, y: 0, vy: 0, w: 76, h: 108,
+    jumps: 0, maxJumps: 2, hurtTimer: 0, bob: 0
+  };
+
+  let clownThreat = 20;
+  let obstacles = [];
+  let spawnTimer = 0;
+  let flashAlpha = 0;
+  let shake = 0;
+
+  let scareFaceTimer = 0;
+  let scareHandsTimer = 0;
+  let handsRise = 0;
+  let nextHandsDist = 420;
+
+  function triggerFaceScare(duration = 28) {
+    scareFaceTimer = duration;
+    shake = 18;
+    flashAlpha = 0.5;
+    sfxScare();
+  }
+
+  function triggerHandsScare(duration = 150) {
+    scareHandsTimer = duration;
+    sfxHit();
+  }
+
+  function resetGame() {
+    distance = 0;
+    scrollX = 0;
+    speed = baseSpeed;
+    currentArea = 0;
+    areaFade = 0;
+    escapeTimer = 0;
+    stepTimer = 0;
+    uiGlitchTimer = 0;
+    clownThreat = 20;
+    obstacles = [];
+    spawnTimer = 40;
+    flashAlpha = 0;
+    shake = 0;
+    scareFaceTimer = 0;
+    scareHandsTimer = 0;
+    handsRise = 0;
+    nextHandsDist = 420;
+    if (edWhisperTimer) {
+      clearTimeout(edWhisperTimer);
+      edWhisperTimer = null;
+    }
+    edWhisper.classList.remove('show');
+    player.x = Math.min(W * 0.28, 170);
+    player.y = groundY();
+    player.vy = 0;
+    player.jumps = 0;
+    player.hurtTimer = 0;
+    player.bob = 0;
+    updateHud();
+  }
+
+  function updateHud() {
+    const remain = Math.max(0, Math.ceil(GOAL_DIST - distance));
+
+    if (uiGlitchTimer > 0) {
+      uiGlitchTimer--;
+      distLabel.textContent = `出口まで ${uiGlitchText}`;
+      distBadge.classList.add('glitch');
+    } else {
+      distLabel.textContent = `出口まで ${remain}m`;
+      distBadge.classList.remove('glitch');
+      if (state === 'playing' && clownThreat > 58 && Math.random() < 0.012) {
+        uiGlitchTimer = 14 + Math.floor(Math.random() * 14);
+        uiGlitchText = glitchWords[Math.floor(Math.random() * glitchWords.length)];
+      }
+    }
+
+    areaText.textContent = areaNames[currentArea];
+    dangerBar.style.width = `${Math.min(100, Math.max(0, clownThreat))}%`;
+  }
+
+  function hideAllScreens() {
+    titleScreen.classList.add('hidden');
+    opScreen.classList.add('hidden');
+    edScreen.classList.add('hidden');
+    resultScreen.classList.add('hidden');
+    hud.classList.add('hidden');
+    tapHint.classList.add('hidden');
+  }
+
+  function openOp() {
+    ensureAudio();
+    hideAllScreens();
+    opScreen.classList.remove('hidden');
+    state = 'op';
+  }
+
+  function startRun() {
+    ensureAudio();
+    hideAllScreens();
+    resetGame();
+    state = 'playing';
+    hud.classList.remove('hidden');
+    tapHint.classList.remove('hidden');
+    startBgm();
+  }
+
+  function backToTitle() {
+    state = 'title';
+    stopBgm();
+    if (edWhisperTimer) {
+      clearTimeout(edWhisperTimer);
+      edWhisperTimer = null;
+    }
+    edWhisper.classList.remove('show');
+    scareFaceTimer = 0;
+    scareHandsTimer = 0;
+    handsRise = 0;
+    hideAllScreens();
+    titleScreen.classList.remove('hidden');
+  }
+
+  function doJump() {
+    if (state !== 'playing') return;
+    if (player.jumps < player.maxJumps) {
+      const isDouble = player.jumps > 0;
+      player.vy = isDouble ? -13.6 : -15.0;
+      player.jumps++;
+      sfxJump(isDouble);
+    }
+  }
+
+  function bindTap(el, fn) {
+    let fired = false;
+    el.addEventListener('pointerup', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      fired = true;
+      fn();
+      setTimeout(() => { fired = false; }, 250);
+    });
+    el.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (fired) return;
+      fn();
+    });
+  }
+
+  bindTap(document.getElementById('startBtn'), openOp);
+  bindTap(document.getElementById('opStartRunBtn'), startRun);
+  bindTap(document.getElementById('retryBtn'), startRun);
+  bindTap(document.getElementById('edRetryBtn'), startRun);
+  bindTap(document.getElementById('backTitleBtn'), backToTitle);
+  bindTap(document.getElementById('resultTitleBtn'), backToTitle);
+  bindTap(document.getElementById('edTitleBtn'), backToTitle);
+  bindTap(bgmToggleBtn, toggleSound);
+  bindTap(titleSoundBtn, toggleSound);
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' || e.code === 'ArrowUp') {
+      e.preventDefault();
+      doJump();
+    }
+  });
+  canvas.addEventListener('pointerdown', (e) => {
+    if (state !== 'playing') return;
+    e.preventDefault();
+    doJump();
+  });
+
+  function spawnObstacles() {
+    const r = Math.random();
+    if (currentArea >= 1 && r < 0.38) {
+      const h1 = 44 + Math.random() * 18;
+      const h2 = 58 + Math.random() * 22;
+      obstacles.push({ x: W + 40, w: 48, h: h1, hit: false });
+      obstacles.push({ x: W + 210 + Math.random() * 50, w: 54, h: h2, hit: false });
+    } else if (r < 0.7) {
+      obstacles.push({ x: W + 40, w: 58 + Math.random() * 16, h: 68 + Math.random() * 20, hit: false });
+    } else {
+      obstacles.push({ x: W + 40, w: 46 + Math.random() * 18, h: 42 + Math.random() * 14, hit: false });
+    }
+  }
+
+  function getAreaBg() {
+    if (currentArea === 2 && assets.bg3) return assets.bg3;
+    if (currentArea === 1 && assets.bg2) return assets.bg2;
+    return assets.bg1;
+  }
+
+  function drawBackground() {
+    const img = getAreaBg();
+    if (img) {
+      const scale = Math.max(W / img.width, H / img.height);
+      const dw = img.width * scale;
+      const dh = img.height * scale;
+      const period = dw * 2;
+      const offset = scrollX % period;
+
+      for (let i = -1; i <= 2; i++) {
+        const tileX = i * dw - offset;
+        const flip = Math.abs(i) % 2 === 1;
+        ctx.save();
+        if (flip) {
+          ctx.translate(tileX + dw, 0);
+          ctx.scale(-1, 1);
+          ctx.drawImage(img, 0, H - dh, dw, dh);
+        } else {
+          ctx.drawImage(img, tileX, H - dh, dw, dh);
+        }
+        ctx.restore();
+      }
+    } else {
+      const colors = [
+        ['#090d16', '#192231'],
+        ['#120912', '#261322'],
+        ['#180909', '#2b1212']
+      ][currentArea];
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, colors[0]);
+      grad.addColorStop(0.75, colors[1]);
+      grad.addColorStop(1, '#0c0f14');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#1e242b';
+      ctx.fillRect(0, groundY(), W, H - groundY());
+    }
+
+    if (currentArea === 1) {
+      ctx.fillStyle = 'rgba(40, 10, 28, 0.22)';
+      ctx.fillRect(0, 0, W, H);
+    } else if (currentArea === 2 && state !== 'escaping') {
+      const pulse = (Math.sin(Date.now() * 0.012) + 1) * 0.1;
+      ctx.fillStyle = `rgba(140, 10, 15, ${0.12 + pulse})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    const vAlpha = state === 'escaping' ? 0.15 : Math.min(0.72, 0.22 + (clownThreat / 100) * 0.45);
+    const vig = ctx.createRadialGradient(W / 2, H / 2, W * 0.22, W / 2, H / 2, W * 0.72);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, `rgba(0,0,0,${vAlpha})`);
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  function drawVhsNoise() {
+    const intensity = scareFaceTimer > 0 ? 55 : clownThreat > 65 ? 28 : 14;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+    for (let i = 0; i < intensity; i++) {
+      const nx = Math.random() * W;
+      const ny = Math.random() * H;
+      const nw = 1 + Math.random() * (scareFaceTimer > 0 ? 32 : 8);
+      ctx.fillRect(nx, ny, nw, 1.5);
+    }
+  }
+
+  function drawPlayer() {
+    const gy = groundY();
+    const bobOffset = player.y >= gy - 1 ? Math.sin(player.bob) * 5 : 0;
+    const py = player.y - player.h + bobOffset;
+
+    ctx.save();
+    if (player.hurtTimer > 0 && Math.floor(player.hurtTimer / 4) % 2 === 0) {
+      ctx.globalAlpha = 0.45;
+    }
+    if (assets.player) {
+      ctx.drawImage(assets.player, player.x - player.w / 2, py, player.w, player.h);
+    } else {
+      ctx.fillStyle = '#d97706';
+      ctx.beginPath();
+      ctx.arc(player.x, py + 24, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#166534';
+      ctx.fillRect(player.x - 16, py + 42, 32, 42);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(player.x - 14, py + 84, 10, 24);
+      ctx.fillRect(player.x + 4, py + 84, 10, 24);
+    }
+    ctx.restore();
+  }
+
+  function drawClown() {
+    const gy = groundY();
+    const ch = 138;
+    const cw = 98;
+    const minX = -cw * 0.42;
+    const maxX = player.x - 8;
+    let cx = minX + (maxX - minX) * (clownThreat / 100);
+    if (state === 'escaping') cx -= escapeTimer * 2.4;
+    const cy = gy - ch + Math.sin(Date.now() * 0.014) * 6;
+
+    ctx.save();
+    if (assets.clown) {
+      ctx.drawImage(assets.clown, cx - cw / 2, cy, cw, ch);
+    } else {
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.arc(cx, cy + 32, 22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.arc(cx + 10, cy + 34, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#7f1d1d';
+      ctx.fillRect(cx - 22, cy + 54, 44, 68);
+    }
+    ctx.restore();
+  }
+
+  function drawObstacles() {
+    const gy = groundY();
+    obstacles.forEach(o => {
+      if (assets.obs) {
+        ctx.drawImage(assets.obs, o.x, gy - o.h, o.w, o.h);
+      } else {
+        ctx.fillStyle = '#92400e';
+        ctx.fillRect(o.x, gy - o.h, o.w, o.h);
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(o.x, gy - o.h, o.w, 8);
+      }
+    });
+  }
+
+  function drawJumpscares() {
+    if (handsRise > 0.01) {
+      const hHeight = H * 0.44 * handsRise;
+      const sway = Math.sin(Date.now() * 0.02) * 8;
+      ctx.save();
+      ctx.globalAlpha = Math.min(0.95, handsRise);
+      if (assets.scareHands) {
+        ctx.drawImage(assets.scareHands, sway - 10, H - hHeight, W + 20, hHeight + 16);
+      } else {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
+        for (let i = 0; i < 12; i++) {
+          const hx = (W / 11) * i + Math.sin(Date.now() * 0.015 + i) * 10;
+          ctx.fillRect(hx - 14, H - hHeight * (0.6 + (i % 3) * 0.18), 28, hHeight);
+        }
+      }
+      ctx.restore();
+    }
+
+    if (scareFaceTimer > 0) {
+      ctx.save();
+      const alpha = Math.min(0.95, scareFaceTimer / 10);
+      ctx.globalAlpha = alpha;
+      const jitterX = (Math.random() - 0.5) * 26;
+      const jitterY = (Math.random() - 0.5) * 26;
+      if (assets.scareFace) {
+        const img = assets.scareFace;
+        const size = Math.max(W, H) * 0.92;
+        ctx.drawImage(img, W / 2 - size / 2 + jitterX, H / 2 - size / 2 + jitterY, size, size);
+      } else {
+        ctx.fillStyle = 'rgba(180, 0, 0, 0.55)';
+        ctx.fillRect(0, 0, W, H);
+      }
+      ctx.restore();
+    }
+  }
+
+  function loop() {
+    if (state === 'playing') {
+      speed = baseSpeed + (distance / GOAL_DIST) * 4.2;
+      scrollX += speed;
+      distance += speed * 0.14;
+      player.bob += 0.26 + speed * 0.015;
+
+      if (player.y >= groundY() - 1) {
+        stepTimer -= 1 + speed * 0.06;
+        if (stepTimer <= 0) {
+          sfxFootstep();
+          stepTimer = 18;
+        }
+      }
+
+      const newArea = distance < 500 ? 0 : distance < 1100 ? 1 : 2;
+      if (newArea !== currentArea) {
+        currentArea = newArea;
+        areaFade = 1.0;
+        triggerFaceScare(24);
+      }
+      if (areaFade > 0) areaFade = Math.max(0, areaFade - 0.03);
+
+      if (distance >= nextHandsDist) {
+        triggerHandsScare(160);
+        nextHandsDist += 340 + Math.random() * 140;
+      }
+      if (scareHandsTimer > 0) {
+        scareHandsTimer--;
+        handsRise = Math.min(1, handsRise + 0.08);
+      } else {
+        handsRise = Math.max(0, handsRise - 0.04);
+      }
+
+      if (scareFaceTimer > 0) scareFaceTimer--;
+      clownThreat = Math.max(10, clownThreat - 0.03);
+
+      player.vy += 0.72;
+      player.y += player.vy;
+      if (player.y >= groundY()) {
+        player.y = groundY();
+        player.vy = 0;
+        player.jumps = 0;
+      }
+      if (player.hurtTimer > 0) player.hurtTimer--;
+
+      spawnTimer--;
+      if (spawnTimer <= 0) {
+        spawnObstacles();
+        const minGap = currentArea === 2 ? 42 : currentArea === 1 ? 52 : 64;
+        spawnTimer = minGap + Math.random() * (currentArea === 2 ? 28 : 42);
+      }
+
+      const gy = groundY();
+      const px = player.x - 20;
+      const pw = 40;
+      const py = player.y - player.h + 18;
+      const ph = player.h - 22;
+
+      obstacles.forEach(o => {
+        o.x -= speed;
+        if (!o.hit && player.hurtTimer <= 0) {
+          const ox = o.x + 6;
+          const ow = o.w - 12;
+          const oy = gy - o.h + 6;
+          const oh = o.h - 6;
+          if (px < ox + ow && px + pw > ox && py < oy + oh && py + ph > oy) {
+            o.hit = true;
+            player.hurtTimer = 42;
+            clownThreat += 30;
+            triggerFaceScare(20);
+          }
+        }
+      });
+      obstacles = obstacles.filter(o => o.x + o.w > -60);
+
+      if (clownThreat >= 100) {
+        state = 'gameover';
+        stopBgm();
+        sfxCatch();
+        scareFaceTimer = 0;
+        scareHandsTimer = 0;
+        handsRise = 0;
+        hud.classList.add('hidden');
+        tapHint.classList.add('hidden');
+        resultTitle.textContent = '捕まってしまった…';
+        resultTitle.style.color = '#ef4444';
+        resultDesc.innerHTML = `出口まであと <strong>${Math.ceil(GOAL_DIST - distance)}m</strong> だった。<br>「さぁ、もう1回あそぼうか…」`;
+        resultScreen.classList.remove('hidden');
+      } else if (distance >= GOAL_DIST) {
+        state = 'escaping';
+        escapeTimer = 0;
+        obstacles = [];
+        scareFaceTimer = 0;
+        scareHandsTimer = 0;
+        handsRise = 0;
+        stopBgm();
+        sfxClear();
+        hud.classList.add('hidden');
+        tapHint.classList.add('hidden');
+      }
+
+      updateHud();
+    } else if (state === 'escaping') {
+      escapeTimer++;
+      scrollX += 3;
+      player.x += 7.5;
+      player.y = groundY();
+      player.bob += 0.3;
+      if (escapeTimer > 90) {
+        state = 'ed';
+        edScreen.classList.remove('hidden');
+        edWhisper.classList.remove('show');
+        edWhisperTimer = setTimeout(() => {
+          edWhisper.classList.add('show');
+        }, 3000);
+      }
+    }
+
+    ctx.save();
+    if (shake > 0) {
+      ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+      shake *= 0.85;
+      if (shake < 0.5) shake = 0;
+    }
+
+    drawBackground();
+    drawObstacles();
+    drawClown();
+    drawPlayer();
+    drawJumpscares();
+    drawVhsNoise();
+
+    if (areaFade > 0) {
+      ctx.fillStyle = `rgba(0, 0, 0, ${areaFade})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+    if (flashAlpha > 0) {
+      ctx.fillStyle = `rgba(220, 38, 38, ${flashAlpha})`;
+      ctx.fillRect(0, 0, W, H);
+      flashAlpha = Math.max(0, flashAlpha - 0.04);
+    }
+    if (state === 'escaping' && escapeTimer > 45) {
+      const f = Math.min(1, (escapeTimer - 45) / 45);
+      ctx.fillStyle = `rgba(0, 0, 0, ${f})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+    ctx.restore();
+
+    requestAnimationFrame(loop);
+  }
+
+  resetGame();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
