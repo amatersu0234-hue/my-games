@@ -378,12 +378,43 @@
   const resultTitle = document.getElementById('resultTitle');
   const resultDesc = document.getElementById('resultDesc');
 
+  const assetPaths = {
+    bg1: './1798433596816.jpg',
+    bg2: './1798433977573.jpg',
+    bg3: './1798433987873.jpg',
+    player: './1798433641879.png',
+    clown: './1798433618274.png',
+    obs: './1798433639967.png',
+    scareFace: './1798434150463.png',
+    scareHands: './1798434163269.png',
+    opImg: './1798435008370.jpg',
+    edImg: './1798434935220.jpg'
+  };
+
   const assets = {
     bg1: null, bg2: null, bg3: null,
     player: null, clown: null, obs: null,
     scareFace: null, scareHands: null,
     opImg: null, edImg: null
   };
+
+  function preloadAssets() {
+    Object.entries(assetPaths).forEach(([key, path]) => {
+      const img = new Image();
+      img.onload = () => {
+        assets[key] = img;
+        if (key === 'opImg') {
+          opImgEl.src = path;
+          opImgEl.classList.remove('hidden');
+        } else if (key === 'edImg') {
+          edImgEl.src = path;
+          edImgEl.classList.remove('hidden');
+        }
+      };
+      img.src = path;
+    });
+  }
+  preloadAssets();
 
   // Web Audio（BGM・SE・足音・息遣いノイズ）
   let audioCtx = null;
