@@ -78,6 +78,15 @@
       box-shadow: 0 16px 40px rgba(0, 0, 0, 0.68), 0 0 22px rgba(125, 211, 252, 0.32), inset 0 0 24px rgba(253, 224, 71, 0.14);
     }
 
+    .game-card-neighbor27 {
+      background: rgba(12, 16, 18, 0.96); border: 1.5px solid rgba(163, 230, 53, 0.78);
+      box-shadow: 0 14px 46px rgba(0, 0, 0, 0.95), 0 0 38px rgba(77, 124, 15, 0.48), inset 0 0 28px rgba(20, 83, 45, 0.38);
+    }
+    .game-card-neighbor27:hover {
+      border-color: rgba(217, 249, 157, 0.98);
+      box-shadow: 0 18px 54px rgba(0, 0, 0, 0.98), 0 0 48px rgba(132, 204, 22, 0.65), inset 0 0 34px rgba(22, 101, 52, 0.48);
+    }
+
     .game-card-push26 {
       background: rgba(17, 10, 12, 0.96); border: 1.5px solid rgba(239, 68, 68, 0.9);
       box-shadow: 0 14px 46px rgba(0, 0, 0, 0.95), 0 0 38px rgba(185, 28, 28, 0.5), inset 0 0 28px rgba(127, 29, 29, 0.38);
@@ -122,6 +131,7 @@
     .play-btn { background: linear-gradient(135deg, #06b6d4 0%, #6366f1 55%, #c026d3 100%); box-shadow: 0 4px 16px rgba(34, 211, 238, 0.3); transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease; }
     .play-btn:hover { filter: brightness(1.12); box-shadow: 0 6px 22px rgba(232, 121, 249, 0.45); }
     .play-btn:active { transform: scale(0.97); }
+    .neighbor27-btn { background: linear-gradient(135deg, #18181b 0%, #3f6212 55%, #052e16 100%); border: 1px solid rgba(217, 249, 157, 0.8); box-shadow: 0 4px 24px rgba(77, 124, 15, 0.58); }
     .push26-btn { background: linear-gradient(135deg, #27272a 0%, #b91c1c 55%, #450a0a 100%); border: 1px solid rgba(254, 202, 202, 0.8); box-shadow: 0 4px 24px rgba(185, 28, 28, 0.6); }
     .bottle25-btn { background: linear-gradient(135deg, #312e81 0%, #6366f1 52%, #d97706 100%); border: 1px solid rgba(253, 224, 71, 0.88); box-shadow: 0 4px 24px rgba(129, 140, 248, 0.55); }
     .vhs24-btn { background: linear-gradient(135deg, #18181b 0%, #b8292f 55%, #450a0a 100%); border: 1px solid rgba(200, 240, 212, 0.75); box-shadow: 0 4px 24px rgba(184, 41, 47, 0.6); }
@@ -213,24 +223,62 @@
     <main class="space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-300/30 pb-3">
         <span class="font-pixel text-sm sm:text-base text-amber-200">SELECT STAGE / NEW FIRST</span>
-        <span id="visibleCountLabel" class="font-pixel text-xs text-sky-200/80">25 GAMES READY</span>
+        <span id="visibleCountLabel" class="font-pixel text-xs text-sky-200/80">26 GAMES READY</span>
       </div>
 
       <div id="genreTabs" class="flex flex-wrap items-center gap-2" role="tablist" aria-label="ジャンル切り替え">
-        <button type="button" data-genre="all" class="tab-btn is-active px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="true">✨ すべて (25)</button>
-        <button type="button" data-genre="horror" class="tab-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="false">👻 ホラー・ノベル (9)</button>
+        <button type="button" data-genre="all" class="tab-btn is-active px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="true">✨ すべて (26)</button>
+        <button type="button" data-genre="horror" class="tab-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="false">👻 ホラー・ノベル (10)</button>
         <button type="button" data-genre="puzzle" class="tab-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="false">🧩 パズル・3D (7)</button>
         <button type="button" data-genre="action" class="tab-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="false">💥 アクション・発掘・RPG (9)</button>
       </div>
 
       <div id="gamesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
 
+        <!-- ゲーム27（いいご近所さん） -->
+        <article data-genre="horror" class="game-card game-card-neighbor27 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="px-3 py-1 rounded-full text-[11px] font-black bg-lime-950/90 border border-lime-300/85 text-lime-100">
+                ★ NEW / 探索ホラーノベル
+              </span>
+              <span class="text-2xl" aria-hidden="true">🚪👁️</span>
+            </div>
+
+            <div class="thumb-wrap" style="background: radial-gradient(circle at center, #1a2e05 0%, #060908 100%); border-color: rgba(163, 230, 53, 0.72);">
+              <img
+                src="poster_1798437441520.jpg"
+                alt="いいご近所さん"
+                style="object-position: center center;"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+              />
+              <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-lime-100/95 text-xs">
+                <span class="font-pixel text-sm mb-1">GOOD NEIGHBORS</span>
+                <span class="text-[11px] text-slate-300">poster_1798437441520.jpg を配置すると表示されます</span>
+              </div>
+              <div class="thumb-vignette"></div>
+            </div>
+
+            <h2 class="text-lg sm:text-xl font-black text-lime-100 leading-snug">
+              いいご近所さん
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed whitespace-pre-line">引っ越してきてから7日が経った静かな住宅街。
+お裾分けをくれるおばさん、回覧板を届ける町内会長、そして深夜に鳴るインターホン。
+魚眼レンズの向こう側にいるのは、果たして本当に「いい人」なのだろうか。
+全10日間の会話・探索と、持ち物・記録ログ（全12件）から真相を紐解くホラーノベル。
+※環境音・効果音あり（スマホ縦画面対応）</p>
+          </div>
+          <a href="./game27/" class="play-btn neighbor27-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">
+            ▶ あそぶ
+          </a>
+        </article>
+
         <!-- ゲーム26（押してみて） -->
         <article data-genre="horror" class="game-card game-card-push26 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div class="space-y-3">
             <div class="flex items-center justify-between">
               <span class="px-3 py-1 rounded-full text-[11px] font-black bg-red-950/90 border border-rose-300/85 text-rose-100">
-                ★ NEW / 短編ボタンホラー
+                短編ボタンホラー
               </span>
               <span class="text-2xl" aria-hidden="true">🔴👁️</span>
             </div>
@@ -291,7 +339,7 @@
               <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-emerald-100/90 text-xs"><span class="font-pixel text-sm mb-1">VHS ARCHIVE VIEWER</span></div>
               <div class="thumb-vignette"></div>
             </div>
-            <h2 class="text-lg sm:text-xl font-black text-emerald-50 leading-snug">新作「奥の澱〜vhs解析記憶〜」</h2>
+            <h2 class="text-lg sm:text-xl font-black text-emerald-5 leading-snug">新作「奥の澱〜vhs解析記憶〜」</h2>
             <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">雑居ビルのVHSテープを解析するホラーです。（音あり推奨）<br>誤認3回でアウト。基準比較も使いながらどうぞ。</p>
           </div>
           <a href="./game24/" class="play-btn vhs24-btn w-full py-3 px-4 rounded-2xl text-center text-sm font-black text-white tracking-wide block">▶ あそぶ</a>
