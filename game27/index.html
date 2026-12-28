@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>いいご近所さん</title>
+<style>
+  :root {
+    --bg: #0c0f10;
+    --panel: rgba(12, 16, 18, 0.95);
+    --line: rgba(180, 195, 190, 0.25);
+    --text: #dde4df;
+    --muted: #8b9a93;
+    --accent: #a6b8aa;
+    --danger: #b84b4b;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", system-ui, sans-serif;
+    overflow: hidden;
+  }
+  #app {
+    position: relative; width: 100%; height: 100dvh; max-width: 520px; margin: 0 auto;
+    background: #0a0d0e; overflow: hidden; display: flex; flex-direction: column;
+    box-shadow: 0 0 40px rgba(0,0,0,0.8);
+  }
+
+  /* 上部バー */
+  #topbar {
+    position: relative; z-index: 20; min-height: 46px; padding: 6px 8px;
+    background: linear-gradient(180deg, rgba(8,10,11,0.98), rgba(8,10,11,0.88));
+    border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  }
+  #statusText {
+    font-size: 11.5px; font-weight: 700; letter-spacing: 0.02em;
+    color: #dfe8e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .top-btns { display: flex; gap: 4px; flex-shrink: 0; }
+  .mini-btn {
+    background: rgba(255,255,255,0.07); color: var(--text);
+    border: 1px solid var(--line); border-radius: 6px;
+    padding: 4px 7px; font-size: 11px; cursor: pointer; white-space: nowrap;
+  }
+  .mini-btn:active { background: rgba(255,255,255,0.18); }
+
+  /* メインビジュアルエリア */
+  #stage {
+    position: relative; flex: 1; width: 100%; overflow: hidden; background: #07090a;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #sceneImg {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+    transition: opacity 0.3s ease, filter 0.25s ease, transform 0.35s ease;
+    transform-origin: center center;
+  }
+  #sceneImg.glitch {
+    animation: glitchWarp 1.35s infinite steps(1, end);
+    filter: contrast(1.38) brightness(0.92) saturate(0.62);
+  }
+  #sceneImg.closeup {
+    transform: scale(1.22);
+    animation: strobeFlicker 0.65s infinite steps(1, end);
+    filter: contrast(1.45) brightness(0.86);
+  }
+  @keyframes glitchWarp {
+    0%   { transform: scale(1.06) translate(0, 0); }
+    14%  { transform: scale(1.12) translate(-9px, 2px) skewX(4deg); filter: contrast(1.7) brightness(1.18) hue-rotate(-14deg); }
+    28%  { transform: scale(1.09) translate(7px, -3px) skewX(-3deg); }
+    47%  { transform: scale(1.15) translate(-4px, 0); }
+    63%  { transform: scale(1.2) translate(11px, 4px) skewX(6deg); filter: contrast(1.85) brightness(0.68) hue-rotate(18deg); }
+    81%  { transform: scale(1.11) translate(-6px, -2px); }
+    100% { transform: scale(1.06) translate(0, 0); }
+  }
+  @keyframes strobeFlicker {
+    0%   { opacity: 1; filter: contrast(1.45) brightness(0.88); }
+    35%  { opacity: 0.76; filter: contrast(1.9) brightness(1.22); }
+    52%  { opacity: 0.38; filter: contrast(2.1) brightness(0.45); }
+    74%  { opacity: 1; transform: scale(1.26) translate(-4px, 2px); }
+    100% { opacity: 0.9; transform: scale(1.22) translate(0, 0); }
+  }
+
+  #sceneFallback {
+    position: absolute; inset: 0; display: none; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center;
+    padding: 24px; color: var(--muted); font-size: 13px;
+    background: radial-gradient(circle at center, #1b2220 0%, #090c0c 100%);
+  }
+
+  /* 暗転＆魚眼端の顔残像（5日目用） */
+  #blackout {
+    position: absolute; inset: 0; background: #000; z-index: 12;
+    opacity: 0; pointer-events: none; transition: opacity 0.25s ease;
+  }
+  #blackout.on { opacity: 1; }
+  #peekGhost {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; z-index: 13; opacity: 0; pointer-events: none;
+    filter: contrast(1.25) brightness(0.85);
+    transition: opacity 0.08s linear;
+  }
+  #peekGhost.flash { opacity: 0.95; }
+
+  /* インターホン画面上の時刻・RECオーバーレイ */
+  #intercomOverlay {
+    position: absolute; inset: 0; pointer-events: none; display: none; z-index: 5;
+  }
+  #camTime {
+    position: absolute; top: 18%; left: 50%; transform: translateX(-50%);
+    font-family: "Courier New", monospace; font-size: 14px; font-weight: 700;
+    color: rgba(228, 238, 230, 0.9);
+    text-shadow: 0 1px 4px rgba(0,0,0,0.9);
+    letter-spacing: 0.08em;
+    background: rgba(0,0,0,0.28); padding: 2px 8px; border-radius: 3px;
+  }
+  #camRec {
+    position: absolute; top: 18%; right: 16%;
+    font-family: "Courier New", monospace; font-size: 11px; font-weight: 700;
+    color: rgba(220, 90, 90, 0.92); text-shadow: 0 1px 4px rgba(0,0,0,0.9);
+    animation: blink 1.5s infinite;
+  }
+  @keyframes blink { 0%,49%{opacity:1;} 50%,100%{opacity:0.25;} }
+
+  /* 走査線・砂嵐ノイズ層 */
+  #scanlines {
+    position: absolute; inset: 0; pointer-events: none; opacity: 0.14; z-index: 6;
+    background: repeating-linear-gradient(
+      0deg, rgba(0,0,0,0.35) 0px, rgba(0,0,0,0.35) 1px, transparent 1px, transparent 3px
+    );
+  }
+  #staticLayer {
+    position: absolute; inset: 0; pointer-events: none; z-index: 7;
+    opacity: 0; transition: opacity 0.35s ease;
+    background-image:
+      repeating-radial-gradient(circle at 17% 32%, rgba(255,255,255,0.14) 0, rgba(0,0,0,0.1) 2px),
+      repeating-linear-gradient(0deg, rgba(255,255,255,0.1) 0 1px, transparent 1px 3px);
+    mix-blend-mode: screen;
+  }
+  #noiseFlash {
+    position: absolute; inset: 0; pointer-events: none; opacity: 0; z-index: 14;
+    background: rgba(215, 225, 220, 0.34); transition: opacity 0.12s;
+  }
+
+  /* 探索ホットスポット */
+  #hotspots { position: absolute; inset: 0; pointer-events: none; z-index: 10; }
+  .spot {
+    position: absolute; pointer-events: auto;
+    transform: translate(-50%, -50%);
+    background: rgba(10, 14, 15, 0.8);
+    border: 1px solid rgba(200, 220, 205, 0.7);
+    color: #e6eee8; font-size: 11.5px; padding: 6px 10px;
+    border-radius: 999px; cursor: pointer;
+    box-shadow: 0 0 12px rgba(0,0,0,0.75);
+    white-space: nowrap;
+  }
+  .spot.done { opacity: 0.55; border-style: dashed; background: rgba(10, 14, 15, 0.55); }
+
+  /* 下部テキスト＆選択肢ボックス */
+  #uiBox {
+    position: relative; z-index: 15;
+    background: var(--panel); border-top: 1px solid var(--line);
+    padding: 12px 14px 14px; min-height: 210px; max-height: 54%;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+  }
+  #speaker {
+    font-size: 12px; color: var(--accent); font-weight: 700; letter-spacing: 0.06em;
+    min-height: 16px;
+  }
+  #message {
+    font-size: 13.5px; line-height: 1.65; color: var(--text);
+    white-space: pre-wrap; overflow-y: auto; max-height: 152px; padding-right: 2px;
+  }
+  #choices { display: flex; flex-direction: column; gap: 6px; margin-top: 2px; }
+  .choice-btn {
+    width: 100%; text-align: left;
+    background: rgba(255,255,255,0.06); color: var(--text);
+    border: 1px solid var(--line); border-radius: 8px;
+    padding: 9px 12px; font-size: 13px; cursor: pointer;
+  }
+  .choice-btn:active { background: rgba(170, 195, 180, 0.24); }
+  .choice-btn.danger { border-color: rgba(190, 80, 80, 0.6); color: #f2c9c9; }
+  .choice-btn.primary { border-color: rgba(140, 190, 155, 0.6); }
+
+  /* タイトル画面 */
+  #titleScreen {
+    position: absolute; inset: 0; z-index: 40;
+    background:
+      linear-gradient(180deg, rgba(6,8,9,0.72) 0%, rgba(12,16,15,0.62) 48%, rgba(6,8,9,0.92) 100%),
+      url('./1798247557251.jpg') center / cover no-repeat;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 24px; text-align: center;
+  }
+  #titleScreen h1 {
+    font-size: 30px; letter-spacing: 0.16em; margin: 0 0 10px;
+    color: #e4ebe5; text-shadow: 0 0 18px rgba(150,175,160,0.28);
+  }
+  #titleScreen .sub {
+    font-size: 13px; color: var(--muted); margin-bottom: 30px; line-height: 1.75;
+  }
+  .title-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    text-decoration: none;
+    width: 230px; padding: 12px; margin: 6px 0;
+    border-radius: 8px; border: 1px solid var(--line);
+    background: rgba(255,255,255,0.07); color: var(--text);
+    font-size: 14.5px; letter-spacing: 0.08em; cursor: pointer;
+  }
+  .title-btn.start {
+    background: rgba(120, 145, 130, 0.24); border-color: rgba(170, 195, 180, 0.6);
+  }
+  .credit {
+    position: absolute; bottom: 14px; font-size: 11px; color: rgba(180,190,185,0.45);
+    letter-spacing: 0.04em;
+  }
+
+  /* モーダル */
+  .modal {
+    position: absolute; inset: 0; z-index: 60;
+    background: rgba(6, 8, 9, 0.95); display: none;
+    flex-direction: column; padding: 14px;
+  }
+  .modal.open { display: flex; }
+  .modal-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-bottom: 10px; border-bottom: 1px solid var(--line); margin-bottom: 10px;
+  }
+  .modal-head h2 { margin: 0; font-size: 15px; letter-spacing: 0.06em; }
+  .modal-body { flex: 1; overflow-y: auto; padding-right: 2px; }
+  .slot-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px; border: 1px solid var(--line); border-radius: 8px;
+    margin-bottom: 8px; background: rgba(255,255,255,0.03);
+  }
+  .slot-thumb {
+    width: 44px; height: 58px; border-radius: 4px; object-fit: cover;
+    background: #14191a; border: 1px solid var(--line); flex-shrink: 0;
+  }
+  .slot-info { flex: 1; min-width: 0; font-size: 12px; }
+  .slot-info .name { font-weight: 700; color: var(--text); }
+  .slot-info .file { color: var(--muted); font-size: 11px; }
+  .slot-info .st { font-size: 11px; color: #7db38b; margin-top: 2px; }
+  .file-label {
+    background: rgba(255,255,255,0.08); border: 1px solid var(--line);
+    color: var(--text); padding: 6px 9px; border-radius: 6px;
+    font-size: 11px; cursor: pointer; flex-shrink: 0;
+  }
+  .card {
+    border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px;
+    margin-bottom: 8px; background: rgba(255,255,255,0.03);
+  }
+  .card.locked { opacity: 0.45; }
+  .card .ct { font-size: 13px; font-weight: 700; color: var(--accent); margin-bottom: 4px; display: flex; justify-content: space-between; }
+  .card .cb { font-size: 12.5px; line-height: 1.55; color: var(--text); }
+  .warn-bar {
+    display: none; margin-bottom: 8px; padding: 7px 10px;
+    border: 1px solid rgba(190, 80, 80, 0.55); border-radius: 6px;
+    background: rgba(80, 20, 20, 0.25); color: #f0baba; font-size: 11.5px;
+  }
+  .warn-bar.on { display: block; }
+
+  /* トースト通知 */
+  #toast {
+    position: absolute; top: 54px; left: 50%; transform: translateX(-50%);
+    z-index: 80; background: rgba(16, 22, 20, 0.96);
+    border: 1px solid rgba(155, 195, 165, 0.6);
+    color: #e2efe5; padding: 7px 14px; border-radius: 999px;
+    font-size: 11.5px; opacity: 0; pointer-events: none; transition: opacity 0.25s;
+    white-space: nowrap; max-width: 92%; overflow: hidden; text-overflow: ellipsis;
+  }
+  #toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topbar">
+    <div id="statusText">1日目 / 昼</div>
+    <div class="top-btns">
+      <button class="mini-btn" id="btnItem">🎒 <span id="itemCount">0</span></button>
+      <button class="mini-btn" id="btnLog">📒 <span id="logCount">0</span>/12</button>
+      <button class="mini-btn" id="btnSound">🔊</button>
+    </div>
+  </div>
+
+  <div id="stage">
+    <img id="sceneImg" alt="scene">
+    <div id="sceneFallback">
+      <div id="fbTitle" style="font-size:15px;color:#cfd9d2;margin-bottom:6px;">画像未設定</div>
+      <div id="fbFile" style="font-size:12px;">画像ファイルを確認してください</div>
+    </div>
+    <div id="intercomOverlay">
+      <div id="camTime">13:18</div>
+      <div id="camRec">● REC</div>
+    </div>
+    <div id="scanlines"></div>
+    <div id="staticLayer"></div>
+    <div id="blackout"></div>
+    <img id="peekGhost" alt="">
+    <div id="noiseFlash"></div>
+    <div id="hotspots"></div>
+  </div>
+
+  <div id="uiBox">
+    <div>
+      <div id="speaker"></div>
+      <div id="message"></div>
+    </div>
+    <div id="choices"></div>
+  </div>
+
+  <div id="toast"></div>
+
+  <div id="titleScreen">
+    <h1>いいご近所さん</h1>
+    <div class="sub">
+      引っ越してきてから7日が経った静かな住宅街。<br>
+      インターホンの向こう側にいる人物は、
+                   果たして本当に「いい人」なのだろうか。
+    </div>
+    <button class="title-btn start" id="btnStart">はじめる</button>
+    <a class="title-btn" href="https://amatersu0234-hue.github.io/my-games/">トップページに戻る</a>
+    <div class="credit">© 2026 アメノウズメ / All Rights Reserved.</div>
+  </div>
+
+  <div class="modal" id="assetModal">
+    <div class="modal-head">
+      <h2>画像セット（全18スロット）</h2>
+      <button class="mini-btn" id="btnCloseAssets">閉じる</button>
+    </div>
+    <div class="modal-body" id="assetList"></div>
+  </div>
+
+  <div class="modal" id="itemModal">
+    <div class="modal-head">
+      <h2>持ち物・証拠</h2>
+      <button class="mini-btn" id="btnCloseItem">閉じる</button>
+    </div>
+    <div class="warn-bar" id="itemWarnBar"></div>
+    <div class="modal-body" id="itemList"></div>
+  </div>
+
+  <div class="modal" id="logModal">
+    <div class="modal-head">
+      <h2>記憶・記録ログ（全12件）</h2>
+      <button class="mini-btn" id="btnCloseLog">閉じる</button>
+    </div>
+    <div class="warn-bar" id="logWarnBar"></div>
+    <div class="modal-body" id="logList"></div>
+  </div>
+</div>
+
+<script>
+// ==================== 画像アセット管理（全18スロット） ====================
+const ASSET_DEFS = [
+  { key: 'bg_intercom_day',     label: '昼インターホン（無人）',         file: '1798247634618.jpg' },
+  { key: 'bg_intercom_night',   label: '夜インターホン（無人）',         file: '1798247557251.jpg' },
+  { key: 'bg_entrance',         label: '玄関・廊下（探索）',             file: '1798247366656.jpg' },
+  { key: 'bg_yard',             label: '庭・隠された扉（探索）',         file: '1798247387579.jpg' },
+  { key: 'char_obasan',         label: 'おばさん（昼）',                 file: '1798247787547.jpg' },
+  { key: 'char_kaicho',         label: '町内会の会長（昼）',             file: '1798247994939.jpg' },
+  { key: 'char_neighbor',       label: '隣人（夜）',                     file: '1798248331195.jpg' },
+  { key: 'char_delivery',       label: '配達員（昼）',                   file: '1798248403489.jpg' },
+  { key: 'char_ghost',          label: '謎の人・幽霊（夜）',             file: '1798248482659.jpg' },
+  { key: 'bg_badend',           label: '隠しバッド（落ちたスマホ）',     file: '1798247398952.jpg' },
+  { key: 'bg_end_yard_morning', label: '10日目：朝の裏庭（警察）',       file: '1798258603661.jpg' },
+  { key: 'bg_end_lock',         label: '10日目：南京錠とスペアキー',     file: '1798258647953.jpg' },
+  { key: 'bg_end_inside',       label: '10日目：扉の奥（土と白骨）',     file: '1798258677671.jpg' },
+  { key: 'bg_end_packing',      label: '10日目：玄関で荷造り',           file: '1798258758437.jpg' },
+  { key: 'bg_d3_mud',           label: '3日目：泥の足跡と包丁',          file: '1798263785381.jpg' },
+  { key: 'bg_d8_back',          label: '8日目：立ち去る背中（余韻）',    file: '1798260650024.jpg' },
+  { key: 'char_ghost_close',    label: '9日目：レンズに迫る顔アップ',    file: '1798260587226.jpg' },
+  { key: 'char_ghost_edge',     label: '5日目：魚眼端の残像カット',      file: '1798265302997.jpg' }
+];
+let currentSceneKey = '';
+
+// 【先読み機能：ASSET_DEFS対応】
+const ASSET_BASE = './'; // 例: './images/' にするならここだけ変更
+
+const ASSET_FILE_MAP = {
+  bg_intercom_day:     '1798247634618.jpg',
+  bg_intercom_night:   '1798247557251.jpg',
+  bg_entrance:         '1798247366656.jpg',
+  bg_yard:             '1798247387579.jpg',
+  char_obasan:         '1798247787547.jpg',
+  char_kaicho:         '1798247994939.jpg',
+  char_neighbor:       '1798248331195.jpg',
+  char_delivery:       '1798248403489.jpg',
+  char_ghost:          '1798248482659.jpg',
+  bg_badend:           '1798247398952.jpg',
+  bg_end_yard_morning: '1798258603661.jpg',
+  bg_end_lock:         '1798258647953.jpg',
+  bg_end_inside:       '1798258677671.jpg',
+  bg_end_packing:      '1798258758437.jpg',
+  bg_d3_mud:           '1798263785381.jpg',
+  bg_d8_back:          '1798260650024.jpg',
+  char_ghost_close:    '1798260587226.jpg',
+  char_ghost_edge:     '1798265302997.jpg'
+};
+
+const assetCache = new Map();
+const assetPromises = new Map();
+
+function resolveAssetUrl(key) {
+  const def = ASSET_DEFS.find(a => a.key === key);
+  const file = ASSET_FILE_MAP[key] || (def ? def.file : '');
+  return file ? `${ASSET_BASE}${file}` : '';
+}
+
+// 1枚先読み（完了/失敗してもゲームを止めない）
+function preloadAsset(key) {
+  if (assetCache.has(key)) return Promise.resolve(assetCache.get(key));
+  if (assetPromises.has(key)) return assetPromises.get(key);
+
+  const url = resolveAssetUrl(key);
+  if (!url) return Promise.resolve(null);
+
+  const promise = new Promise(resolve => {
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => {
+      assetCache.set(key, img);
+      assetPromises.delete(key);
+      resolve(img);
+    };
+    img.onerror = () => {
+      assetPromises.delete(key);
+      resolve(null);
+    };
+    img.src = url;
+  });
+
+  assetPromises.set(key, promise);
+  return promise;
+}
+
+// 複数枚を順番に先読み（スマホ回線・メモリ負荷を抑える）
+async function preloadAssets(keys = [], onProgress = null) {
+  const uniqueKeys = [...new Set(keys)].filter(k => ASSET_FILE_MAP[k] || ASSET_DEFS.some(a => a.key === k));
+  let done = 0;
+  for (const key of uniqueKeys) {
+    await preloadAsset(key);
+    done += 1;
+    if (typeof onProgress === 'function') onProgress(done, uniqueKeys.length, key);
+  }
+}
+
+// タイトル起動時：最初の数枚だけ先読み
+function preloadInitialAssets(onProgress = null) {
+  return preloadAssets([
+    'bg_intercom_day',
+    'bg_intercom_night',
+    'bg_entrance',
+    'bg_yard',
+    'char_ghost_edge'
+  ], onProgress);
+}
+
+// シーン切り替え時：次に使う候補を裏で先読み
+function prefetchNextAssets(keys = []) {
+  const run = () => preloadAssets(keys);
+  if ('requestIdleCallback' in window) {
+    requestIdleCallback(run, { timeout: 1500 });
+  } else {
+    setTimeout(run, 120);
+  }
+}
+
+// 全18枚を裏で先読み
+function preloadAllAssets(onProgress = null) {
+  return preloadAssets(ASSET_DEFS.map(a => a.key), onProgress);
+}
+
+function getAssetSrc(key) {
+  const cached = assetCache.get(key);
+  if (cached && cached.src) return cached.src;
+  return resolveAssetUrl(key);
+}
+
+function buildAssetModal() {
+  const list = document.getElementById('assetList');
+  if (!list) return;
+  list.innerHTML = '';
+  ASSET_DEFS.forEach(def => {
+    const src = getAssetSrc(def.key);
+    const row = document.createElement('div');
+    row.className = 'slot-row';
+    row.innerHTML = `
+      <img class="slot-thumb" src="${src}" alt="">
+      <div class="slot-info">
+        <div class="name">${def.label}</div>
+        <div class="file">${ASSET_FILE_MAP[def.key] || def.file}</div>
+        <div class="st">${assetCache.has(def.key) ? '先読み済' : 'パス設定済'}</div>
+      </div>
+    `;
+    list.appendChild(row);
+  });
+}
+
+// ==================== Web Audio API 効果音（クリック音なし） ====================
+let audioCtx = null;
+let soundOn = true;
+let droneNode = null;
+let risingNoiseNode = null;
+let ambienceNode = null;
+
+function ensureAudio() {
+  if (!soundOn) return null;
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+function toggleAmbience(on) {
+  if (!soundOn || !on) {
+    if (ambienceNode) {
+      try { ambienceNode.src.stop(); } catch(e){}
+      try { ambienceNode.hum.stop(); } catch(e){}
+      ambienceNode = null;
+    }
+    return;
+  }
+  const ctx = ensureAudio(); if (!ctx || ambienceNode) return;
+  const bufferSize = ctx.sampleRate * 3;
+  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * 0.5;
+  const src = ctx.createBufferSource();
+  src.buffer = buffer;
+  src.loop = true;
+  const lp = ctx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = 320;
+  const windGain = ctx.createGain();
+  windGain.gain.value = 0.018;
+  src.connect(lp); lp.connect(windGain); windGain.connect(ctx.destination);
+  src.start();
+
+  const hum = ctx.createOscillator();
+  hum.type = 'sine';
+  hum.frequency.value = 60;
+  const humGain = ctx.createGain();
+  humGain.gain.value = 0.012;
+  hum.connect(humGain); humGain.connect(ctx.destination);
+  hum.start();
+
+  ambienceNode = { src, hum };
+}
+
+function playChime() {
+  const ctx = ensureAudio(); if (!ctx) return;
+  const now = ctx.currentTime;
+  [[659.25, 0, 0.45], [523.25, 0.36, 0.9]].forEach(([freq, delay, dur]) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine'; osc.frequency.value = freq;
+    osc.connect(gain); gain.connect(ctx.destination);
+    gain.gain.setValueAtTime(0.001, now + delay);
+    gain.gain.linearRampToValueAtTime(0.18, now + delay + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
+    osc.start(now + delay); osc.stop(now + delay + dur + 0.05);
+  });
+}
+
+function playNoise(duration = 0.28, vol = 0.12) {
+  const ctx = ensureAudio(); if (!ctx) return;
+  const bufferSize = Math.floor(ctx.sampleRate * duration);
+  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * 0.7;
+  const src = ctx.createBufferSource(); src.buffer = buffer;
+  const filter = ctx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.value = 1400;
+  const gain = ctx.createGain(); const now = ctx.currentTime;
+  gain.gain.setValueAtTime(vol, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+  src.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+  src.start(now);
+}
+
+function playChopSounds(count = 5) {
+  const ctx = ensureAudio(); if (!ctx) return;
+  const now = ctx.currentTime;
+  for (let i = 0; i < count; i++) {
+    const t = now + i * 0.42;
+    const osc = ctx.createOscillator(); const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(140, t); osc.frequency.exponentialRampToValueAtTime(55, t + 0.07);
+    gain.gain.setValueAtTime(0.001, t);
+    gain.gain.linearRampToValueAtTime(0.14, t + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(t); osc.stop(t + 0.1);
+  }
+}
+
+function playHorrorHit() {
+  const ctx = ensureAudio(); if (!ctx) return;
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator(); const lp = ctx.createBiquadFilter(); const gain = ctx.createGain();
+  osc.type = 'sawtooth'; osc.frequency.setValueAtTime(92, now); osc.frequency.exponentialRampToValueAtTime(32, now + 1.2);
+  lp.type = 'lowpass'; lp.frequency.value = 260;
+  gain.gain.setValueAtTime(0.001, now); gain.gain.linearRampToValueAtTime(0.24, now + 0.04);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 1.35);
+  osc.connect(lp); lp.connect(gain); gain.connect(ctx.destination);
+  osc.start(now); osc.stop(now + 1.4);
+  playNoise(0.45, 0.14);
+}
+
+function toggleDrone(on) {
+  if (!soundOn || !on) {
+    if (droneNode) { try { droneNode.osc.stop(); } catch(e){} droneNode = null; }
+    return;
+  }
+  const ctx = ensureAudio(); if (!ctx || droneNode) return;
+  const osc = ctx.createOscillator(); const lp = ctx.createBiquadFilter(); const gain = ctx.createGain();
+  osc.type = 'sawtooth'; osc.frequency.value = 54; lp.type = 'lowpass'; lp.frequency.value = 120; gain.gain.value = 0.03;
+  osc.connect(lp); lp.connect(gain); gain.connect(ctx.destination); osc.start();
+  droneNode = { osc, gain };
+}
+
+function startRisingNoise() {
+  stopRisingNoise();
+  const ctx = ensureAudio(); if (!ctx) return;
+  const bufferSize = ctx.sampleRate * 2;
+  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * 0.5;
+  const src = ctx.createBufferSource(); src.buffer = buffer; src.loop = true;
+  const filter = ctx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.value = 1100;
+  const gain = ctx.createGain(); const now = ctx.currentTime;
+  gain.gain.setValueAtTime(0.015, now); gain.gain.linearRampToValueAtTime(0.11, now + 10);
+  src.connect(filter); filter.connect(gain); gain.connect(ctx.destination); src.start(now);
+  risingNoiseNode = { src, gain };
+}
+function stopRisingNoise() {
+  if (risingNoiseNode) { try { risingNoiseNode.src.stop(); } catch(e){} risingNoiseNode = null; }
+}
+
+function flashNoise() {
+  const nf = document.getElementById('noiseFlash');
+  nf.style.opacity = '1'; setTimeout(() => { nf.style.opacity = '0'; }, 130);
+}
+function setStaticOpacity(val) { document.getElementById('staticLayer').style.opacity = String(val); }
+
+// ==================== 持ち物・証拠 ====================
+const ITEM_DEFS = [
+  { id: 'memo',  name: 'お裾分けのメモ', day: '1日目', desc: '野菜の袋に入っていた小さな紙片。「夜中は裏の物置に近づかないでね」' },
+  { id: 'slip',  name: '古い伝票',       day: '1日目', desc: '玄関の段ボール脇から出た荷札。宛名が滲んでおり、「黒……」とだけ読める。' },
+  { id: 'key',   name: '錆びたスペアキー', day: '4日目', desc: '木箱の中に入っていた南京錠の鍵。どこかの扉と噛み合いそうだ。' },
+  { id: 'photo', name: '破れた家族写真', day: '6日目', desc: '庭の土の近くで拾った写真。3人が笑っている。裏に「ずっと一緒」の走り書き。' }
+];
+const ownedItems = new Set();
+
+function addItem(id) {
+  if (ownedItems.has(id)) return;
+  ownedItems.add(id);
+  document.getElementById('itemCount').textContent = ownedItems.size;
+  const def = ITEM_DEFS.find(i => i.id === id);
+  showToast('持ち物を手に入れた：' + (def ? def.name : id));
+}
+
+function renderItems() {
+  const list = document.getElementById('itemList');
+  list.innerHTML = '';
+  if (ownedItems.size === 0) {
+    list.innerHTML = '<div style="color:#8b9a93;font-size:13px;padding:12px;">まだ持ち物はありません。</div>';
+    return;
+  }
+  ITEM_DEFS.filter(i => ownedItems.has(i.id)).forEach(item => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `<div class="ct"><span>${item.name}</span><span style="font-size:11px;color:#8b9a93;">${item.day}</span></div><div class="cb">${item.desc}</div>`;
+    list.appendChild(card);
+  });
+}
+
+// ==================== 記憶・記録ログ（全12件） ====================
+const LOG_DEFS = [
+  { id: 1,  title: '01. お裾分けのメモ', body: 'おばさんから野菜と一緒に渡されたメモ。「夜中は裏の物置に近づかないでね」' },
+  { id: 2,  title: '02. 靴箱脇の湿った土', body: '玄関の隅に新しい黒い土がこぼれていた。自分が外から持ち込んだ記憶はない。' },
+  { id: 3,  title: '03. 前の住人の名前', body: 'おばさんの話では、前に住んでいたのは「黒崎」という家族らしい。急に出て行ったという。' },
+  { id: 4,  title: '04. 回覧板の注意書き', body: '町内会の回覧板。「ここ数ヶ月、夜間に家の前から人の話し声がするという苦情が数件」' },
+  { id: 5,  title: '05. 隣人の証言', body: '隣の青年。「あんたじゃないなら、誰が毎晩庭を掘ってるんだ？」' },
+  { id: 6,  title: '06. 廊下の冷たい床', body: 'リビングへ続く床の一部だけ異常に冷たい。下から湿った空気が上がってくる。' },
+  { id: 7,  title: '07. 届いた覚えのない荷物', body: '配達員が置いていった古い木箱。中身は錆びた南京錠のスペアキーだった。' },
+  { id: 8,  title: '08. 縁側下の物置扉', body: '植木鉢やホースの奥に、外から鍵がかけられた古い木の扉が隠されていた。' },
+  { id: 9,  title: '09. 魚眼の端の影', body: '深夜2時13分。暗転が明ける一瞬、モニターの端に誰かの顔が張り付いていた。' },
+  { id: 10, title: '10. 黒崎家の家族写真', body: '庭の物置脇で拾った破れた写真。3人の笑顔。裏に「ずっと一緒」と走り書き。' },
+  { id: 11, title: '11. 8日目の来訪者', body: '昼間、様子を見に来た男が言った。「庭、まだ開けていませんよね？」' },
+  { id: 12, title: '12. 真相：土の下の家族', body: '夜中にインターホンを鳴らしていたのは、黒崎に殺められ埋められたまま帰れない家族だった。' }
+];
+const unlockedLogs = new Set();
+
+function unlockLog(id) {
+  if (unlockedLogs.has(id)) return;
+  unlockedLogs.add(id);
+  document.getElementById('logCount').textContent = unlockedLogs.size;
+  const def = LOG_DEFS.find(l => l.id === id);
+  showToast('記録を追加：' + (def ? def.title : ''));
+}
+
+function renderLogs() {
+  const list = document.getElementById('logList');
+  list.innerHTML = '';
+  LOG_DEFS.forEach(def => {
+    const has = unlockedLogs.has(def.id);
+    const card = document.createElement('div');
+    card.className = 'card' + (has ? '' : ' locked');
+    card.innerHTML = `<div class="ct">${has ? def.title : '???. 未発見の記録'}</div><div class="cb">${has ? def.body : '会話や探索を進めると記録されます。'}</div>`;
+    list.appendChild(card);
+  });
+}
+
+// ==================== 8日目「見返す」モード ====================
+let day8ReviewMode = false, day8Timer = null, day8NoiseLevel = 0;
+
+function startDay8Review(openTarget) {
+  day8ReviewMode = true;
+  startRisingNoise();
+  setStaticOpacity(0.28);
+  const msg = '※背後でインターホンが「ザーッ……」と鳴り続けている…';
+  document.getElementById('itemWarnBar').textContent = msg;
+  document.getElementById('logWarnBar').textContent = msg;
+  document.getElementById('itemWarnBar').classList.add('on');
+  document.getElementById('logWarnBar').classList.add('on');
+  let tick = 0;
+  clearInterval(day8Timer);
+  day8Timer = setInterval(() => {
+    tick++;
+    if (tick === 1) showToast('黒崎「……もしもし？」');
+    if (tick === 2) { showToast('黒崎「……聞こえていますか？」'); playNoise(0.22, 0.1); }
+    if (tick >= 3) { showToast('黒崎「早く、返事をしてくれませんか」'); playNoise(0.3, 0.13); }
+  }, 5000);
+  if (openTarget === 'item') { renderItems(); document.getElementById('itemModal').classList.add('open'); }
+  else { renderLogs(); document.getElementById('logModal').classList.add('open'); }
+}
+
+function endDay8ReviewIfClosed() {
+  const iOpen = document.getElementById('itemModal').classList.contains('open');
+  const lOpen = document.getElementById('logModal').classList.contains('open');
+  if (!day8ReviewMode || iOpen || lOpen) return;
+  day8ReviewMode = false;
+  clearInterval(day8Timer);
+  stopRisingNoise();
+  document.getElementById('itemWarnBar').classList.remove('on');
+  document.getElementById('logWarnBar').classList.remove('on');
+  day8NoiseLevel = Math.min(0.45, day8NoiseLevel + 0.18);
+  setStaticOpacity(0.18 + day8NoiseLevel);
+  showDialog('8日目 / 昼（緊迫）', '黒崎',
+    '「……ずいぶん間が空きましたね。\nもう一度だけ聞きます。庭の物置、まだ開けていませんよね？」',
+    day8Choices()
+  );
+}
+
+// ==================== UI ヘルパー ====================
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2300);
+}
+
+function setSceneImage(key, timeText = '', showRec = false, mode = '') {
+  currentSceneKey = key;
+  const img = document.getElementById('sceneImg');
+  const fb = document.getElementById('sceneFallback');
+  const ov = document.getElementById('intercomOverlay');
+  const def = ASSET_DEFS.find(a => a.key === key);
+
+  img.classList.remove('glitch', 'closeup');
+  if (mode === 'glitch') img.classList.add('glitch');
+  if (mode === 'closeup') img.classList.add('closeup');
+
+  const src = getAssetSrc(key);
+  img.style.display = 'block'; fb.style.display = 'none';
+  img.onerror = () => {
+    img.style.display = 'none'; fb.style.display = 'flex';
+    document.getElementById('fbTitle').textContent = def ? def.label : key;
+    document.getElementById('fbFile').textContent = (def ? def.file : '') + '（画像ファイルを確認してください）';
+  };
+  img.src = src;
+
+  const isIntercom = key.includes('intercom') || key.startsWith('char_') || key === 'bg_d8_back';
+  ov.style.display = isIntercom ? 'block' : 'none';
+  if (isIntercom) {
+    document.getElementById('camTime').textContent = timeText || '14:00';
+    document.getElementById('camRec').style.display = showRec ? 'block' : 'none';
+  }
+}
+
+function showDialog(status, speaker, text, choices = [], hotspots = []) {
+  document.getElementById('statusText').textContent = status;
+  document.getElementById('speaker').textContent = speaker;
+  const msgEl = document.getElementById('message');
+  msgEl.textContent = text;
+  msgEl.scrollTop = 0;
+  const cBox = document.getElementById('choices');
+  cBox.innerHTML = '';
+  choices.forEach(ch => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn' + (ch.cls ? ' ' + ch.cls : '');
+    btn.textContent = ch.label;
+    btn.onclick = () => ch.action();
+    cBox.appendChild(btn);
+  });
+  const hBox = document.getElementById('hotspots');
+  hBox.innerHTML = '';
+  hotspots.forEach(hs => {
+    const b = document.createElement('button');
+    b.className = 'spot' + (hs.done ? ' done' : '');
+    b.style.left = hs.x + '%'; b.style.top = hs.y + '%';
+    b.textContent = hs.label;
+    b.onclick = () => hs.action();
+    hBox.appendChild(b);
+  });
+}
+
+// ==================== ゲーム進行（全10日間） ====================
+const explored = new Set();
+
+function startGame() {
+  unlockedLogs.clear(); ownedItems.clear(); explored.clear();
+  day8NoiseLevel = 0; setStaticOpacity(0);
+  document.getElementById('logCount').textContent = '0';
+  document.getElementById('itemCount').textContent = '0';
+  document.getElementById('titleScreen').style.display = 'none';
+  document.getElementById('peekGhost').src = getAssetSrc('char_ghost_edge');
+  ensureAudio();
+  toggleAmbience(true);
+  goDay1_intro();
+}
+
+// 1日目（引っ越して7日経過）
+function goDay1_intro() {
+  toggleDrone(false); setStaticOpacity(0);
+  setSceneImage('bg_intercom_day', '13:18', false);
+  playChime();
+  showDialog('1日目 / 昼', '',
+    '引っ越してきてから7日が経った。\n段ボールもようやく片付き、静かな午後にインターホンが鳴った。',
+    [{ label: 'モニターを見る', cls: 'primary', action: goDay1_talk1 }]
+  );
+}
+function goDay1_talk1() {
+  setSceneImage('char_obasan', '13:18', false);
+  showDialog('1日目 / 昼', '近所のおばさん',
+    '「あら、こんにちは。引っ越して一週間くらい経った頃よね？\nお野菜が余ったから、お裾分けを持ってきましたよ」',
+    [
+      { label: 'お礼を言って受け取る', cls: 'primary', action: () => { addItem('memo'); unlockLog(1); goDay1_talk2(); }},
+      { label: 'インターホン越しに断る', action: () => {
+        showDialog('1日目 / 昼', '近所のおばさん',
+          '「あら、そう？　残念だわ。……でも、玄関の鍵はちゃんと閉めてね」',
+          [{ label: '話を続ける', action: goDay1_talk2 }]
+        );
+      }}
+    ]
+  );
+}
+function goDay1_talk2() {
+  showDialog('1日目 / 昼', '近所のおばさん',
+    '「そういえば、前に住んでいた『黒崎さん』ご一家ね。\n挨拶もなしに急にお引っ越しされて……静かになったのはいいけど、なんだか不思議ねえ」',
+    [{ label: '（黒崎さん……？）とメモしておく', cls: 'primary', action: () => { unlockLog(3); goDay1_explore(); }}]
+  );
+}
+function goDay1_explore() {
+  setSceneImage('bg_entrance');
+  const spots = [
+    { x: 24, y: 78, done: explored.has('d1_box'), label: explored.has('d1_box') ? '段ボール（確認済）' : '段ボールを調べる',
+      action: () => {
+        if (explored.has('d1_box')) { showToast('もう何も見つからない。'); return; }
+        explored.add('d1_box'); addItem('slip'); goDay1_explore();
+      }
+    },
+    { x: 64, y: 68, done: explored.has('d1_floor'), label: explored.has('d1_floor') ? '廊下の床（確認済）' : '廊下の床を触る',
+      action: () => {
+        if (explored.has('d1_floor')) { showToast('相変わらず冷たい。'); return; }
+        explored.add('d1_floor'); unlockLog(6); goDay1_explore();
+      }
+    },
+    { x: 36, y: 86, done: explored.has('d1_soil'), label: explored.has('d1_soil') ? '靴箱の脇（確認済）' : '靴箱の脇を見る',
+      action: () => {
+        if (explored.has('d1_soil')) { showToast('湿った土が少し残っているだけだ。'); return; }
+        explored.add('d1_soil'); unlockLog(2); goDay1_explore();
+      }
+    }
+  ];
+  const count = ['d1_box', 'd1_floor', 'd1_soil'].filter(k => explored.has(k)).length;
+  const text = count === 0
+    ? 'おばさんが帰ったあと、玄関に妙な生活臭と冷気が残っている気がした。気になるところを調べてみよう。'
+    : count < 3
+      ? '気になる場所をいくつか確認した。まだ見落としがないか確かめておきたい。'
+      : '玄関の気になる箇所は一通り確認した。戸締まりをして夜を迎えよう。';
+  showDialog('1日目 / 夕方', '', text,
+    [{ label: '鍵を閉めて夜にする', cls: 'primary', action: goDay1_night }],
+    spots
+  );
+}
+function goDay1_night() {
+  setSceneImage('bg_intercom_night', '22:04', false);
+  showDialog('1日目 / 夜', '',
+    '玄関の鍵を二重に閉めた。\nまだこの街の空気になじめない。',
+    [{ label: '2日目へ進む', cls: 'primary', action: goDay2_intro }]
+  );
+}
+
+// 2日目（昼：会長 → ワンクッション）
+function goDay2_intro() {
+  toggleDrone(false); setStaticOpacity(0); playChime();
+  setSceneImage('bg_intercom_day', '10:42', false);
+  showDialog('2日目 / 昼', '', '午前中、またインターホンが鳴った。',
+    [{ label: '通話に出る', cls: 'primary', action: goDay2_talk }]
+  );
+}
+function goDay2_talk() {
+  setSceneImage('char_kaicho', '10:42', false);
+  showDialog('2日目 / 昼', '町内会の会長',
+    '「町内会の回覧板です。……ああ、前の黒崎さんのことですか？\nご家族3人で暮らしていたんですが、奥さんとお子さんだけ先に姿を見かけなくなりましてね」',
+    [{ label: '回覧板を受け取って読む', cls: 'primary', action: () => {
+      unlockLog(4);
+      setSceneImage('bg_entrance');
+      showDialog('2日目 / 夕方', '',
+        '回覧板の端に「夜間に家の前から話し声がする」という注意書きがあった。\n玄関を片付けながら、奥さんとお子さんだけ先に見かけなくなったという言葉が頭から離れない。',
+        [{ label: '3日目の夜まで待つ', cls: 'primary', action: goDay3_cushion }]
+      );
+    }}]
+  );
+}
+
+// 3日目（ワンクッション → 隣人 → 砂嵐＆切る音 → 泥の足跡と包丁）
+function goDay3_cushion() {
+  toggleDrone(true); setStaticOpacity(0.08);
+  setSceneImage('bg_intercom_night', '23:44', false);
+  showDialog('3日目 / 夜', '',
+    'リビングで一息ついていると、外が妙に静まり返っていた。\n時計の針が深夜0時を回る直前、チャイムが鳴った。',
+    [{ label: 'インターホンに出る', cls: 'primary', action: goDay3_intro }]
+  );
+}
+function goDay3_intro() {
+  playChime();
+  setSceneImage('char_neighbor', '23:48', true);
+  showDialog('3日目 / 夜', '隣の青年',
+    '「あのさ、夜中うるさいんだけど。\nスコップで土を掘るような音、あんたの庭から毎晩聞こえてくるんだよ」',
+    [
+      { label: '「自分じゃない」と答える', cls: 'primary', action: () => {
+        unlockLog(5);
+        showDialog('3日目 / 夜', '隣の青年',
+          '「……は？ 冗談だろ。\nじゃあ、毎晩あの暗闇で誰が掘ってるんだよ……」',
+          [{ label: '通話を切る', action: goDay3_scare }]
+        );
+      }},
+      { label: '黙って通話を切る', action: goDay3_scare }
+    ]
+  );
+}
+function goDay3_scare() {
+  setSceneImage('bg_intercom_night', '23:50', true);
+  flashNoise(); playNoise(0.45, 0.14); setStaticOpacity(0.32); playChopSounds(5);
+  showDialog('3日目 / 深夜', '',
+    '通話を切った瞬間、モニターが砂嵐混じりで再点灯した。\n背後のキッチン奥から、「コツ、コツ、コツ…」と何かを切る音が響いている。',
+    [{ label: '恐る恐るキッチン側を確認する', cls: 'danger', action: goDay3_mud }]
+  );
+}
+function goDay3_mud() {
+  setSceneImage('bg_d3_mud');
+  playNoise(0.25, 0.08);
+  showDialog('3日目 / 深夜', '',
+    '誰もいない。なのに、床には湿った泥の足跡と、見覚えのない包丁が落ちていた。\n……本当に、この家には俺しかいないのか？',
+    [{ label: '鍵を確かめて4日目の朝へ', cls: 'primary', action: goDay4_cushion }]
+  );
+}
+
+// 4日目（ワンクッション → 配達員 → 独白）
+function goDay4_cushion() {
+  toggleDrone(false); setStaticOpacity(0);
+  setSceneImage('bg_intercom_day', '09:15', false);
+  showDialog('4日目 / 朝', '',
+    '寝不足のままカーテンを開けた。\n泥の跡は夢だったのか、それとも誰かが拭いたのか。昼過ぎにチャイムが鳴る。',
+    [{ label: 'モニターを見る', cls: 'primary', action: goDay4_intro }]
+  );
+}
+function goDay4_intro() {
+  playChime();
+  setSceneImage('char_delivery', '15:09', false);
+  showDialog('4日目 / 昼', '配達員',
+    '「お届け物です。……あ、宛名は前の住人の『黒崎』様になってますけど、置いていきますか？」',
+    [
+      { label: '受け取って中を見る', cls: 'primary', action: () => {
+        addItem('key'); unlockLog(7);
+        setSceneImage('bg_entrance');
+        showDialog('4日目 / 夕方', '',
+          '木箱には錆びた南京錠のスペアキーが入っていた。\n「前の住人が急に出て行ったのに、なぜ今になって？」\n裏庭の物置が、急に生々しく迫ってくる。',
+          [{ label: '5日目の深夜へ進む', cls: 'primary', action: goDay5_cushion }]
+        );
+      }},
+      { label: 'そのまま受け取って置く', action: () => {
+        addItem('key');
+        unlockLog(7);
+        setSceneImage('bg_entrance');
+        showDialog('4日目 / 夕方', '',
+          '中が気になり、結局開けてしまった。\n古い錆びたスペアキーが一本だけ入っていた。\n「前の住人が急に出て行ったのに、なぜ今になって？」\n裏庭の物置が、急に生々しく迫ってくる。',
+          [{ label: '5日目の深夜へ進む', cls: 'primary', action: goDay5_cushion }]
+        );
+      }}
+    ]
+  );
+}
+
+// 5日目（ワンクッション → 暗転＆顔残像 → 録画履歴のズレ）
+function goDay5_cushion() {
+  toggleDrone(true); setStaticOpacity(0.14);
+  setSceneImage('bg_intercom_night', '02:08', false);
+  showDialog('5日目 / 深夜', '',
+    '鍵を机に置いて横になったはずなのに、深夜2時すぎにふっと目が覚めた。\nモニターのランプが赤く点滅している。',
+    [{ label: 'チャイムに応答する', cls: 'danger', action: goDay5_intro }]
+  );
+}
+function goDay5_intro() {
+  playChime();
+  const bo = document.getElementById('blackout');
+  const pg = document.getElementById('peekGhost');
+  pg.src = getAssetSrc('char_ghost_edge');
+  bo.classList.add('on'); playNoise(1.4, 0.12);
+  showDialog('5日目 / 深夜', '？？？',
+    '画面が真っ暗になった。ザーッ……というノイズと、すぐ近くで息を吸う音だけが続く。',
+    [{ label: '画面が戻るのを待つ', cls: 'danger', action: () => {
+      playHorrorHit(); pg.classList.add('flash');
+      setTimeout(() => {
+        pg.classList.remove('flash'); bo.classList.remove('on');
+        setSceneImage('bg_intercom_night', '02:13', true);
+        unlockLog(9);
+        showDialog('5日目 / 深夜', '',
+          '暗転が明ける直前、魚眼の端に顔が張り付いていた。\n慌てて録画履歴を開き直したが、砂嵐だけで何も映っていない。',
+          [{ label: '6日目の夕方へ進む', cls: 'primary', action: goDay6_cushion }]
+        );
+      }, 280);
+    }}]
+  );
+}
+
+// 6日目（ワンクッション → 庭の探索 → 鍵の迷い）
+function goDay6_cushion() {
+  toggleDrone(false); setStaticOpacity(0);
+  setSceneImage('bg_intercom_day', '16:40', false);
+  showDialog('6日目 / 夕方', '',
+    '昼間は仕事で気を紛らわせていたが、日が落ちるにつれて裏庭の気配が頭から離れなくなった。',
+    [{ label: '裏庭へ出る', cls: 'primary', action: goDay6_explore }]
+  );
+}
+function goDay6_explore() {
+  setSceneImage('bg_yard');
+  const spots = [
+    { x: 46, y: 60, done: explored.has('d6_door'), label: explored.has('d6_door') ? '縁側の下（確認済）' : '縁側の下を調べる',
+      action: () => {
+        if (explored.has('d6_door')) { showToast('外から鍵のかかった古い木の扉がある。'); return; }
+        explored.add('d6_door'); unlockLog(8); goDay6_explore();
+      }
+    },
+    { x: 30, y: 80, done: explored.has('d6_photo'), label: explored.has('d6_photo') ? '土の近く（確認済）' : '土の近くを調べる',
+      action: () => {
+        if (explored.has('d6_photo')) { showToast('もう何も埋まっていない。'); return; }
+        explored.add('d6_photo'); addItem('photo'); unlockLog(10); goDay6_explore();
+      }
+    }
+  ];
+  const hasDoor = explored.has('d6_door');
+  const hasPhoto = explored.has('d6_photo');
+  let text = '散らかった植木鉢とホースの奥に、何かが隠されている。気になるところを調べてみよう。';
+  if (hasDoor && hasPhoto) {
+    text = '縁側下の扉と、破れた家族写真を見つけた。\nポケットのスペアキーを南京錠に当ててみようか迷うが、「今は開けないでおこう…誰かに見られていないか？」と背筋が冷えた。';
+  } else if (hasDoor) {
+    text = '縁側下に外から鍵のかかった古い木の扉を見つけた。足元の土の近くも気になる。';
+  } else if (hasPhoto) {
+    text = '土の近くで破れた家族写真を拾った。縁側の下にも何かありそうだ。';
+  }
+  showDialog('6日目 / 夕方', '', text,
+    [{ label: '家へ戻る', cls: 'primary', action: goDay7_cushion }],
+    spots
+  );
+}
+
+// 7日目（ワンクッション → おばさん再訪 → 時間感覚）
+function goDay7_cushion() {
+  setSceneImage('bg_intercom_day', '16:10', false);
+  showDialog('7日目 / 夕方', '',
+    '翌朝、裏庭の扉が夢じゃなかったと確かめたまま一日が過ぎた。夕方、またチャイムが鳴る。',
+    [{ label: 'モニターを見る', cls: 'primary', action: goDay7_intro }]
+  );
+}
+function goDay7_intro() {
+  playChime();
+  setSceneImage('char_obasan', '16:25', false);
+  showDialog('7日目 / 夕方', '近所のおばさん',
+    '「最近、顔色が悪いわよ。\n……そういえばこの前の夜、お宅の前に泥だらけの男が立っていたのを見かけたわ。黒崎さんに似てたような……」',
+    [{ label: '部屋に戻る', cls: 'primary', action: () => {
+      setSceneImage('bg_entrance');
+      showDialog('7日目 / 夜', '',
+        '引っ越してきてから、もう二週間近く経つのか。\nこの家の時計だけが、どこか歪んでいる気がする。',
+        [{ label: '8日目の昼へ進む', cls: 'primary', action: goDay8_cushion }]
+      );
+    }}]
+  );
+}
+
+// 8日目（ワンクッション → 黒崎3択＋見返す → 立ち去る背中の余韻）
+function goDay8_cushion() {
+  setSceneImage('bg_intercom_day', '10:58', false);
+  showDialog('8日目 / 昼前', '',
+    'ほとんど眠れなかった。昼前なのに、家の外から靴音が近づいては止まる。',
+    [{ label: 'インターホンを確認する', cls: 'primary', action: goDay8_intro }]
+  );
+}
+function day8Choices() {
+  return [
+    { label: '「はい、見ていません」と答える', cls: 'primary', action: () => {
+      unlockLog(11); setStaticOpacity(0.12);
+      setSceneImage('bg_d8_back', '11:07', false);
+      showDialog('8日目 / 昼', '黒崎',
+        '「そうですか。……なら安心しました。\nどうか、余計なことはしないでくださいね」\n\n立ち去る足音が、門の前で一度ピタリと止まり——また動き出した。',
+        [{ label: '9日目の深夜へ進む', action: goDay9_cushion }]
+      );
+    }},
+    { label: '「縁側の下に何かありますよね？」と聞く', cls: 'danger', action: goBadEnd },
+    { label: '（返事をする前に、持ち物を見返す）', action: () => startDay8Review('item') },
+    { label: '（返事をする前に、記録ログを見返す）', action: () => startDay8Review('log') }
+  ];
+}
+function goDay8_intro() {
+  toggleDrone(false); day8NoiseLevel = 0; setStaticOpacity(0.12); playChime();
+  setSceneImage('bg_intercom_day', '11:05', false);
+  showDialog('8日目 / 昼', '？？？（前の住人）',
+    '「こんにちは。以前ここに住んでいた黒崎です。\n庭の物置に忘れ物があって……まだ、開けていませんよね？」',
+    day8Choices()
+  );
+}
+
+function goBadEnd() {
+  toggleDrone(true); playHorrorHit(); flashNoise(); setStaticOpacity(0.25);
+  setSceneImage('bg_badend');
+  showDialog('隠しバッドエンド', '暗闇に落ちたスマホ',
+    '「……見ちゃったんですか」\nドアを押し開けられる音と、冷たい土の匂い。\n\n割れたスマホの画面だけが、暗闇の中で「録画保存中…」と光っていた。\n\n【記録された記憶：' + unlockedLogs.size + ' / 12】',
+    [
+      { label: '8日目からやり直す', cls: 'primary', action: goDay8_intro },
+      { label: 'タイトルに戻る', action: () => { toggleAmbience(false); document.getElementById('titleScreen').style.display = 'flex'; } }
+    ]
+  );
+}
+
+// 9日目（ワンクッション → グリッチ＆急接近 → 110番〜到着待ち）
+function goDay9_cushion() {
+  toggleDrone(true); setStaticOpacity(0.24);
+  setSceneImage('bg_intercom_night', '02:02', false);
+  showDialog('9日目 / 深夜', '',
+    '鍵を二重にかけても胸騒ぎが消えない。\n深夜2時を回った頃、インターホンが鳴り止まなくなった。',
+    [{ label: 'モニターを見る', cls: 'danger', action: goDay9_intro }]
+  );
+}
+function goDay9_intro() {
+  playChime(); playHorrorHit(); flashNoise(); setStaticOpacity(0.46);
+  setSceneImage('char_ghost', '02:13', true, 'glitch');
+  showDialog('9日目 / 深夜', '？？？',
+    'モニターの映像が、壊れたテレビのように激しく裂けながら歪んでいる。\n「……みつけて……そこに、ずっと……」',
+    [{ label: '目を逸らさずに出る', cls: 'danger', action: () => {
+      playNoise(0.6, 0.16);
+      setSceneImage('char_ghost_close', '02:13', true, 'closeup');
+      showDialog('9日目 / 深夜', '？？？',
+        'レンズに顔が張り付くほどの距離だ。\n「……はやく、だして……」\n\n彼女は怒っていない。ただ、泣いていた。',
+        [{ label: '110番に通報する', cls: 'primary', action: goDay9_wait }]
+      );
+    }}]
+  );
+}
+function goDay9_wait() {
+  playNoise(0.4, 0.1); setStaticOpacity(0.18);
+  setSceneImage('bg_intercom_night', '02:41', false);
+  showDialog('9日目 / 深夜', '',
+    '受話器を握りしめて通報を終えた。\n外灯が明滅し、遠ざかる気配と低いサイレンが近づいてくる。\n長い夜が、ようやく白み始めた。',
+    [{ label: '10日目の朝へ', cls: 'primary', action: goDay10_yard }]
+  );
+}
+
+// 10日目（トゥルーエンド：追加4枚を順番に挟む）
+function goDay10_yard() {
+  toggleDrone(false); setStaticOpacity(0);
+  setSceneImage('bg_end_yard_morning');
+  showDialog('10日目 / 朝', '',
+    '警察と一緒に裏庭へ回った。\n冷たい朝霧の中、規制線と赤色灯の反射が濡れたブロック塀を照らしている。',
+    [{ label: '縁側下の扉へ進む', cls: 'primary', action: goDay10_lock }]
+  );
+}
+function goDay10_lock() {
+  setSceneImage('bg_end_lock');
+  showDialog('10日目 / 朝', '',
+    '受け取った錆びたスペアキーが、縁側下の南京錠にぴったりと噛み合った。\n重い金属音とともに、鍵が外れる。',
+    [{ label: '扉を開く', cls: 'danger', action: goDay10_inside }]
+  );
+}
+function goDay10_inside() {
+  unlockLog(12);
+  setSceneImage('bg_end_inside');
+  playHorrorHit();
+  showDialog('10日目 / 朝', '',
+    '扉の奥には、掘り返された土とビニールシート。\nその隙間から、白骨化した手が覗いていた。\n\n夜中にインターホンを鳴らし続けていたのは、黒崎に殺められ、埋められたまま帰れなかった家族だったのだ。',
+    [{ label: '家へ戻り、荷物をまとめる', cls: 'primary', action: goDay10_packing }]
+  );
+}
+function goDay10_packing() {
+  setSceneImage('bg_end_packing');
+  showDialog('10日目 / トゥルーエンド', '',
+    '近所の人たちはみんな、本当に「いいご近所さん」だった。\n玄関に戻り、引っ越しの荷物をもう一度まとめる。\nもう、この家のインターホンが鳴ることはない。\n\n【持ち物：' + ownedItems.size + ' / 4　記録：' + unlockedLogs.size + ' / 12】',
+    [{ label: 'タイトルに戻る', cls: 'primary', action: () => { toggleAmbience(false); document.getElementById('titleScreen').style.display = 'flex'; } }]
+  );
+}
+
+// ==================== イベント登録 ====================
+document.getElementById('btnStart').onclick = startGame;
+document.getElementById('btnCloseAssets').onclick = () => document.getElementById('assetModal').classList.remove('open');
+document.getElementById('btnItem').onclick = () => { renderItems(); document.getElementById('itemModal').classList.add('open'); };
+document.getElementById('btnCloseItem').onclick = () => { document.getElementById('itemModal').classList.remove('open'); endDay8ReviewIfClosed(); };
+document.getElementById('btnLog').onclick = () => { renderLogs(); document.getElementById('logModal').classList.add('open'); };
+document.getElementById('btnCloseLog').onclick = () => { document.getElementById('logModal').classList.remove('open'); endDay8ReviewIfClosed(); };
+document.getElementById('btnSound').onclick = (e) => {
+  soundOn = !soundOn; e.target.textContent = soundOn ? '🔊' : '🔇';
+  if (!soundOn) {
+    toggleAmbience(false);
+    toggleDrone(false);
+    stopRisingNoise();
+  } else if (document.getElementById('titleScreen').style.display === 'none') {
+    toggleAmbience(true);
+    if (currentSceneKey && (currentSceneKey.includes('night') || currentSceneKey === 'char_ghost' || currentSceneKey === 'char_ghost_close')) {
+      toggleDrone(true);
+    }
+  }
+};
+
+preloadInitialAssets();
+prefetchNextAssets(ASSET_DEFS.map(a => a.key));
+</script>
+</body>
+</html>
