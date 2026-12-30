@@ -1,0 +1,1777 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>次へ</title>
+<style>
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: #000;
+    color: #eee;
+    overflow: hidden;
+    overscroll-behavior: none;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+  }
+
+  .screen {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .screen.active { display: flex; }
+
+  /* タイトル画面 */
+  #title-screen {
+    background: radial-gradient(circle at center, #1b1411 0%, #050404 100%);
+    z-index: 90;
+    padding: 24px;
+    text-align: center;
+  }
+  #title-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.30;
+    z-index: -1;
+    pointer-events: none;
+  }
+  .game-title {
+    font-size: 2.3rem;
+    letter-spacing: 0.24em;
+    margin-bottom: 10px;
+    text-shadow: 0 0 18px rgba(170, 20, 20, 0.72);
+  }
+  .subtitle {
+    font-size: 0.88rem;
+    color: #b5a9a2;
+    margin-bottom: 34px;
+    letter-spacing: 0.12em;
+  }
+  .btn-group {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+    max-width: 268px;
+  }
+  .btn {
+    padding: 14px 20px;
+    border-radius: 6px;
+    font-size: 0.98rem;
+    font-weight: bold;
+    border: 1px solid #5c4942;
+    background: rgba(25, 18, 16, 0.92);
+    color: #f2ebe6;
+    cursor: pointer;
+    text-decoration: none;
+    text-align: center;
+    letter-spacing: 0.1em;
+    touch-action: manipulation;
+    transition: transform 0.1s, background 0.2s;
+  }
+  .btn:active { transform: scale(0.97); background: #3b2622; }
+  .btn-primary {
+    border-color: #a33329;
+    background: rgba(105, 18, 18, 0.88);
+  }
+  .credit {
+    position: absolute;
+    bottom: 16px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: 0.72rem;
+    color: #8c827c;
+    letter-spacing: 0.06em;
+  }
+
+  /* ゲーム本編 */
+  #game-screen {
+    background: #000;
+    z-index: 10;
+  }
+  .stage {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    background: radial-gradient(circle at center, #14100d 0%, #000 100%);
+  }
+  .layer-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+  }
+  #hallway-img {
+    z-index: 1;
+    transform-origin: center center;
+    transform: scale(1);
+    transition: transform 0.78s ease-out, filter 0.35s ease;
+  }
+  #fake-door-img {
+    z-index: 2;
+    display: none;
+    transform: scale(1.06) rotate(-1.6deg);
+    filter: brightness(0.76) contrast(1.12);
+  }
+
+  /* 左蝶番・押戸（左端を軸に奥へ押し込む） */
+  #door-wrap {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    transform-origin: left center;
+    will-change: transform, opacity, filter;
+    transition: transform 0.42s cubic-bezier(0.24, 0.65, 0.32, 1), opacity 0.28s ease, filter 0.28s ease;
+  }
+  #door-wrap.closed {
+    transform: perspective(1200px) rotateY(0deg) translateZ(0px) scale(1);
+    filter: brightness(1);
+    opacity: 1;
+  }
+  #door-wrap.push-open {
+    transform: perspective(1200px) rotateY(46deg) translateZ(-90px) scale(0.92);
+    filter: brightness(0.45);
+    opacity: 0;
+  }
+  #door-wrap.push-open-fast {
+    transform: perspective(1200px) rotateY(54deg) translateZ(-120px) scale(0.89);
+    transition: transform 0.22s cubic-bezier(0.18, 0.85, 0.35, 1), opacity 0.16s ease, filter 0.16s ease;
+    filter: brightness(0.32);
+    opacity: 0;
+  }
+  #door-wrap.push-open-slow {
+    transform: perspective(1200px) rotateY(40deg) translateZ(-75px) scale(0.94);
+    transition: transform 1.25s cubic-bezier(0.25, 0.45, 0.25, 1), opacity 0.95s ease, filter 0.95s ease;
+    filter: brightness(0.35);
+    opacity: 0;
+  }
+  #door-wrap.push-light { animation: pushLeftLight 0.22s ease-out; }
+  #door-wrap.push-heavy { animation: pushLeftHeavy 0.30s ease-out; }
+  #door-wrap.knock-pulse { animation: knockLeftPulse 0.60s linear; }
+
+  /* 照明の明滅レイヤー */
+  #flicker-layer {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    opacity: 0;
+    z-index: 20;
+    pointer-events: none;
+  }
+  #flicker-layer.flicker-normal { animation: lightFlicker 0.52s steps(1, end); }
+  #flicker-layer.flicker-blood {
+    background: #140202;
+    animation: lightFlickerBlood 0.62s steps(1, end);
+  }
+
+  /* 透過オーバーレイ演出 */
+  .overlay-fx {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    object-fit: cover;
+    display: none;
+    pointer-events: none;
+  }
+  #wrist-grab-img {
+    z-index: 32;
+    object-position: center bottom;
+    will-change: transform;
+  }
+  #wrist-grab-img.anim-grab {
+    display: block;
+    animation: wristLunge 0.65s cubic-bezier(0.12, 0.9, 0.2, 1) forwards;
+  }
+
+  /* 上から降る手：ゆっくり降りて→一瞬停止→ゆっくり引く */
+  #hands-top-img {
+    z-index: 34;
+    object-position: top center;
+    transform: translateY(-102%);
+    will-change: transform;
+  }
+  #hands-top-img.anim-drop-slow {
+    display: block;
+    animation: handsSlowCreep 3.6s cubic-bezier(0.28, 0.08, 0.22, 1) forwards;
+  }
+
+  /* 突進（24枚目のみ） */
+  #rush-video, #rush-img {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    object-fit: cover;
+    z-index: 40;
+    display: none;
+    background: #000;
+    pointer-events: none;
+  }
+
+  /* 40枚目 最恐ジャンプスケア */
+  #final-scare-img {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    object-fit: cover;
+    z-index: 50;
+    display: none;
+    pointer-events: none;
+    will-change: transform;
+  }
+  #final-scare-img.anim-scare {
+    display: block;
+    animation: scarePop 0.08s cubic-bezier(0.1, 0.9, 0.2, 1) forwards, scareTremor 0.07s 0.08s infinite;
+  }
+
+  /* 暗転レイヤー（押戸のつなぎ・エンディングより下） */
+  #blackout {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    z-index: 55;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.14s ease;
+  }
+  #blackout.show {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* ノブタップ判定エリア */
+  #knob-hitbox {
+    position: absolute;
+    right: 6%;
+    top: 36%;
+    width: 40%;
+    height: 30%;
+    z-index: 15;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  /* HUD */
+  #hud {
+    position: fixed;
+    top: 14px;
+    left: 14px;
+    right: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 25;
+    pointer-events: none;
+  }
+  #door-counter {
+    background: rgba(0, 0, 0, 0.58);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    padding: 6px 12px;
+    border-radius: 4px;
+    font-size: 0.9rem;
+    letter-spacing: 0.1em;
+    font-variant-numeric: tabular-nums;
+  }
+  #mini-back-btn {
+    pointer-events: auto;
+    background: rgba(0, 0, 0, 0.58);
+    color: #ccc;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 4px;
+    padding: 6px 11px;
+    font-size: 0.78rem;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  #hint-text {
+    position: fixed;
+    bottom: 28px;
+    left: 16px;
+    right: 16px;
+    text-align: center;
+    font-size: 0.86rem;
+    color: rgba(235, 228, 222, 0.78);
+    letter-spacing: 0.1em;
+    z-index: 25;
+    pointer-events: none;
+    text-shadow: 0 2px 8px #000, 0 0 2px #000;
+  }
+
+  /* エンディング画面（#blackout より確実に最前面） */
+  #ending-screen {
+    background: #000;
+    z-index: 80;
+    padding: 24px;
+    text-align: center;
+  }
+  #ending-screen h2 {
+    font-size: 1.65rem;
+    color: #cc3a3a;
+    letter-spacing: 0.2em;
+    margin-bottom: 12px;
+  }
+  #ending-screen p {
+    color: #bbb;
+    font-size: 0.95rem;
+    margin-bottom: 30px;
+    line-height: 1.7;
+    letter-spacing: 0.08em;
+  }
+
+  /* 左蝶番・押戸系キーフレーム */
+  @keyframes pushLeftLight {
+    0%, 100% { transform: perspective(1200px) rotateY(0deg) translateZ(0); }
+    35% { transform: perspective(1200px) rotateY(9deg) translateZ(-18px); }
+    70% { transform: perspective(1200px) rotateY(3deg) translateZ(-5px); }
+  }
+  @keyframes pushLeftHeavy {
+    0%, 100% { transform: perspective(1200px) rotateY(0deg) translateZ(0); }
+    22% { transform: perspective(1200px) rotateY(-5deg) translateZ(10px); }
+    50% { transform: perspective(1200px) rotateY(13deg) translateZ(-24px); }
+    78% { transform: perspective(1200px) rotateY(5deg) translateZ(-8px); }
+  }
+  @keyframes knockLeftPulse {
+    0%, 100% { transform: perspective(1200px) rotateY(0deg) translateZ(0); }
+    12% { transform: perspective(1200px) rotateY(7deg) translateZ(-14px); }
+    22% { transform: perspective(1200px) rotateY(0deg) translateZ(0); }
+    50% { transform: perspective(1200px) rotateY(9deg) translateZ(-18px); }
+    60% { transform: perspective(1200px) rotateY(0deg) translateZ(0); }
+    80% { transform: perspective(1200px) rotateY(6deg) translateZ(-12px); }
+    90% { transform: perspective(1200px) rotateY(0deg) translateZ(0); }
+  }
+  @keyframes lightFlicker {
+    0%   { opacity: 0; }
+    12%  { opacity: 0.85; }
+    22%  { opacity: 0.1; }
+    36%  { opacity: 0.92; }
+    48%  { opacity: 0; }
+    68%  { opacity: 0.72; }
+    80%  { opacity: 0.05; }
+    100% { opacity: 0; }
+  }
+  @keyframes lightFlickerBlood {
+    0%   { opacity: 0; }
+    10%  { opacity: 0.9; }
+    20%  { opacity: 0.25; }
+    34%  { opacity: 0.95; }
+    46%  { opacity: 0.18; }
+    62%  { opacity: 0.88; }
+    78%  { opacity: 0.35; }
+    100% { opacity: 0; }
+  }
+  @keyframes wristLunge {
+    0%   { transform: scale(1.02) translateY(22%); opacity: 0.75; }
+    16%  { transform: scale(1.16) translateY(6%);  opacity: 1; }
+    32%  { transform: scale(1.19) translate(-5px, 5%); }
+    48%  { transform: scale(1.18) translate(6px, 7%); }
+    64%  { transform: scale(1.20) translate(-4px, 6%); }
+    80%  { transform: scale(1.18) translate(3px, 5%); }
+    100% { transform: scale(1.17) translate(0, 6%); }
+  }
+  @keyframes handsSlowCreep {
+    0%   { transform: translateY(-102%); opacity: 0.75; }
+    40%  { transform: translateY(-4%);   opacity: 1; }
+    50%  { transform: translateY(-4%) translateX(-2px); opacity: 1; }
+    62%  { transform: translateY(-3%) translateX(1px);  opacity: 1; }
+    100% { transform: translateY(-102%); opacity: 0.85; }
+  }
+  @keyframes scarePop {
+    0%   { transform: scale(1.28); filter: contrast(1.25) brightness(0.9); }
+    100% { transform: scale(1.03); filter: contrast(1.12) brightness(1.02); }
+  }
+  @keyframes scareTremor {
+    0%   { transform: scale(1.03) translate(0, 0); }
+    25%  { transform: scale(1.04) translate(-4px, 3px); }
+    50%  { transform: scale(1.03) translate(4px, -3px); }
+    75%  { transform: scale(1.04) translate(-3px, -2px); }
+    100% { transform: scale(1.03) translate(3px, 2px); }
+  }
+</style>
+</head>
+<body>
+
+  <!-- タイトル画面 -->
+  <div id="title-screen" class="screen active">
+    <img id="title-bg" src="" alt="">
+    <div class="game-title">次へ</div>
+    <div class="subtitle">――押戸を押し開けて、進むだけ――</div>
+    <div class="btn-group">
+      <button class="btn btn-primary" id="start-btn">はじめる</button>
+      <a class="btn" href="https://amatersu0234-hue.github.io/my-games/">トップページへ戻る</a>
+    </div>
+    <div class="credit">© 2026 アメノウズメ / All Rights Reserved.</div>
+  </div>
+
+  <!-- ゲーム本編 -->
+  <div id="game-screen" class="screen">
+    <div id="hud">
+      <div id="door-counter">01 / 40</div>
+      <button id="mini-back-btn">タイトル</button>
+    </div>
+
+    <div class="stage" id="stage">
+      <img id="hallway-img" class="layer-img" src="" alt="廊下">
+      <img id="fake-door-img" class="layer-img" src="" alt="">
+      <div id="door-wrap" class="closed">
+        <img id="door-img" class="layer-img" src="" alt="古い木製押戸">
+      </div>
+      <div id="knob-hitbox" title="ドアノブ"></div>
+    </div>
+
+    <div id="flicker-layer"></div>
+    <div id="hint-text">ドアノブをタップして押し開ける</div>
+
+    <img id="wrist-grab-img" class="overlay-fx" src="" alt="手首を掴む手">
+    <img id="hands-top-img" class="overlay-fx" src="" alt="上から降る複数の手">
+    <video id="rush-video" playsinline preload="auto"></video>
+    <img id="rush-img" src="" alt="走ってくる怪異">
+    <img id="final-scare-img" src="" alt="40枚目の怪異">
+    <div id="blackout"></div>
+  </div>
+
+  <!-- エンディング画面 -->
+  <div id="ending-screen" class="screen">
+    <h2>40枚目</h2>
+    <p>もう、戻れない。</p>
+    <div class="btn-group">
+      <button class="btn btn-primary" id="retry-btn">最初からもう一度</button>
+      <a class="btn" href="https://amatersu0234-hue.github.io/my-games/">トップページへ戻る</a>
+    </div>
+    <div class="credit">© 2026 アメノウズメ / All Rights Reserved.</div>
+  </div>
+
+<script>
+(() => {
+  /* =========================================================
+     1. GitHub Pages用アセット定義＆画像先読み
+  ========================================================= */
+  const ASSETS = {
+    door:       'door.jpg',
+    hallNormal: 'hall_normal.jpg',
+    hallEerie:  'hall_eerie.jpg',
+    hallBlood:  'hall_blood.jpg',
+    hallMarmot: 'hall_marmot.jpg',
+    hallShadow: 'hall_shadow.jpg',
+    hallRabbit: 'hall_rabbit.jpg',
+    hallMeat:   'hall_meat.jpg',
+    wristGrab:  'wrist_grab.png',
+    handsTop:   'hands_top.png',
+    rushImg:    'rush.jpg',
+    rushVideo:  'rush.mp4',
+    finalScare: 'final_scare.jpg'
+  };
+
+  const IMAGE_KEYS = [
+    'door', 'hallNormal', 'hallEerie', 'hallBlood',
+    'hallMarmot', 'hallShadow', 'hallRabbit', 'hallMeat',
+    'wristGrab', 'handsTop', 'rushImg', 'finalScare'
+  ];
+
+  const preloadCache = new Map();
+
+  function preloadImage(src) {
+    if (!src || preloadCache.has(src)) return;
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = src;
+    preloadCache.set(src, img);
+  }
+
+  function preloadAllImages() {
+    IMAGE_KEYS.forEach(key => preloadImage(ASSETS[key]));
+  }
+
+  function preloadAhead(fromDoor) {
+    for (let i = fromDoor; i <= Math.min(TOTAL_DOORS, fromDoor + 5); i++) {
+      const info = getHallwayInfo(i);
+      preloadImage(info.src);
+    }
+    if (fromDoor >= 20 && fromDoor <= 24) {
+      preloadImage(ASSETS.rushImg);
+      const rv = document.getElementById('rush-video');
+      if (rv && !rv.src) {
+        rv.src = ASSETS.rushVideo;
+        rv.load();
+      }
+    }
+    if (fromDoor >= 36) {
+      preloadImage(ASSETS.finalScare);
+    }
+  }
+
+  function applyAssetsToDom() {
+    document.getElementById('title-bg').src = ASSETS.door;
+    document.getElementById('door-img').src = ASSETS.door;
+    document.getElementById('fake-door-img').src = ASSETS.door;
+    document.getElementById('wrist-grab-img').src = ASSETS.wristGrab;
+    document.getElementById('hands-top-img').src = ASSETS.handsTop;
+    document.getElementById('rush-img').src = ASSETS.rushImg;
+    document.getElementById('final-scare-img').src = ASSETS.finalScare;
+
+    const rv = document.getElementById('rush-video');
+    rv.src = ASSETS.rushVideo;
+    rv.load();
+  }
+
+  /* =========================================================
+     2. リアル寄り音響エンジン（Web Audio API）
+  ========================================================= */
+  const QUIET_DOORS = new Set([5, 7, 16, 17, 29, 39]);
+
+  class RealisticHorrorAudio {
+    constructor() {
+      this.ctx = null;
+      this.master = null;
+      this.comp = null;
+      this.reverb = null;
+      this.reverbSend = null;
+      this.whiteBuf = null;
+      this.pinkBuf = null;
+      this.brownBuf = null;
+      this.ambNode = null;
+      this.ambGain = null;
+      this.humOsc = null;
+      this.humGain = null;
+      this.dreadNode = null;
+      this.dreadGain = null;
+      this.creakTimer = null;
+      this.currentDoor = 1;
+      this.active = false;
+    }
+
+    init() {
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        this.ctx = new AudioCtx();
+
+        this.comp = this.ctx.createDynamicsCompressor();
+        this.comp.threshold.value = -12;
+        this.comp.knee.value = 18;
+        this.comp.ratio.value = 10;
+        this.comp.attack.value = 0.004;
+        this.comp.release.value = 0.16;
+
+        this.master = this.ctx.createGain();
+        this.master.gain.value = 0.92;
+        this.comp.connect(this.master);
+        this.master.connect(this.ctx.destination);
+
+        try {
+          this.reverb = this.ctx.createConvolver();
+          this.reverb.buffer = this.createHallImpulse(1.2, 3.1);
+          this.reverbSend = this.ctx.createGain();
+          this.reverbSend.gain.value = 0.34;
+          this.reverbSend.connect(this.reverb);
+          this.reverb.connect(this.comp);
+        } catch (_) {
+          this.reverbSend = null;
+        }
+
+        this.whiteBuf = this.makeWhiteBuffer(2.0);
+        this.pinkBuf = this.makePinkBuffer(3.0);
+        this.brownBuf = this.makeBrownBuffer(4.0);
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+    }
+
+    createHallImpulse(duration, decay) {
+      const rate = this.ctx.sampleRate;
+      const len = Math.floor(rate * duration);
+      const ir = this.ctx.createBuffer(2, len, rate);
+      for (let ch = 0; ch < 2; ch++) {
+        const data = ir.getChannelData(ch);
+        let lp = 0;
+        for (let i = 0; i < len; i++) {
+          const t = i / len;
+          const env = Math.pow(1 - t, decay);
+          const w = (Math.random() * 2 - 1) * env;
+          lp = lp * 0.62 + w * 0.38;
+          data[i] = lp * 0.85;
+        }
+      }
+      return ir;
+    }
+
+    makeWhiteBuffer(dur) {
+      const len = Math.floor(this.ctx.sampleRate * dur);
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      return buf;
+    }
+
+    makePinkBuffer(dur) {
+      const len = Math.floor(this.ctx.sampleRate * dur);
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+      for (let i = 0; i < len; i++) {
+        const w = Math.random() * 2 - 1;
+        b0 = 0.99886 * b0 + w * 0.0555179;
+        b1 = 0.99332 * b1 + w * 0.0750759;
+        b2 = 0.96900 * b2 + w * 0.1538520;
+        b3 = 0.86650 * b3 + w * 0.3104856;
+        b4 = 0.55000 * b4 + w * 0.5329522;
+        b5 = -0.7616 * b5 - w * 0.0168980;
+        const val = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.085;
+        b6 = w * 0.115926;
+        d[i] = Math.max(-1, Math.min(1, val));
+      }
+      return buf;
+    }
+
+    makeBrownBuffer(dur) {
+      const len = Math.floor(this.ctx.sampleRate * dur);
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      let last = 0;
+      for (let i = 0; i < len; i++) {
+        const w = Math.random() * 2 - 1;
+        last = (last + 0.02 * w) / 1.02;
+        d[i] = Math.max(-1, Math.min(1, last * 3.4));
+      }
+      return buf;
+    }
+
+    connectOut(node, wetLevel = 0.25) {
+      node.connect(this.comp);
+      if (this.reverbSend && wetLevel > 0) {
+        const wg = this.ctx.createGain();
+        wg.gain.value = wetLevel;
+        node.connect(wg);
+        wg.connect(this.reverbSend);
+      }
+    }
+
+    makePanner(pan = 0) {
+      if (this.ctx.createStereoPanner) {
+        const p = this.ctx.createStereoPanner();
+        p.pan.value = Math.max(-1, Math.min(1, pan));
+        return p;
+      }
+      return this.ctx.createGain();
+    }
+
+    startAmbience() {
+      this.init();
+      if (!this.ctx || this.ambNode) return;
+      this.active = true;
+
+      this.ambNode = this.ctx.createBufferSource();
+      this.ambNode.buffer = this.brownBuf;
+      this.ambNode.loop = true;
+      const ambFilter = this.ctx.createBiquadFilter();
+      ambFilter.type = 'lowpass';
+      ambFilter.frequency.value = 115;
+      this.ambGain = this.ctx.createGain();
+      this.ambGain.gain.value = 0.001;
+      this.ambNode.connect(ambFilter);
+      ambFilter.connect(this.ambGain);
+      this.ambGain.connect(this.comp);
+      this.ambNode.start();
+
+      this.humOsc = this.ctx.createOscillator();
+      this.humOsc.type = 'sine';
+      this.humOsc.frequency.value = 120;
+      const humFilter = this.ctx.createBiquadFilter();
+      humFilter.type = 'lowpass';
+      humFilter.frequency.value = 180;
+      this.humGain = this.ctx.createGain();
+      this.humGain.gain.value = 0.001;
+      this.humOsc.connect(humFilter);
+      humFilter.connect(this.humGain);
+      this.humGain.connect(this.comp);
+      this.humOsc.start();
+
+      this.dreadNode = this.ctx.createBufferSource();
+      this.dreadNode.buffer = this.brownBuf;
+      this.dreadNode.loop = true;
+      const dreadFilter = this.ctx.createBiquadFilter();
+      dreadFilter.type = 'bandpass';
+      dreadFilter.frequency.value = 54;
+      dreadFilter.Q.value = 1.4;
+      this.dreadGain = this.ctx.createGain();
+      this.dreadGain.gain.value = 0.0001;
+      this.dreadNode.connect(dreadFilter);
+      dreadFilter.connect(this.dreadGain);
+      this.dreadGain.connect(this.comp);
+      this.dreadNode.start();
+
+      this.scheduleRoomCreak();
+    }
+
+    updateAmbience(doorNum) {
+      this.currentDoor = doorNum;
+      this.startAmbience();
+      if (!this.ctx || !this.ambGain) return;
+      const now = this.ctx.currentTime;
+      if (QUIET_DOORS.has(doorNum)) {
+        this.ambGain.gain.setTargetAtTime(0.012, now, 0.35);
+        this.humGain.gain.setTargetAtTime(0.001, now, 0.25);
+        this.dreadGain.gain.setTargetAtTime(0.0001, now, 0.3);
+        return;
+      }
+      const stageFactor = Math.min(1, doorNum / 40);
+      this.ambGain.gain.setTargetAtTime(0.16 + stageFactor * 0.12, now, 0.6);
+      this.humGain.gain.setTargetAtTime(doorNum <= 20 ? 0.008 : 0.012, now, 0.5);
+      this.dreadGain.gain.setTargetAtTime(doorNum >= 21 ? 0.22 + (doorNum - 20) * 0.012 : 0.0001, now, 0.8);
+    }
+
+    silenceAmbienceQuick() {
+      if (!this.ctx || !this.ambGain) return;
+      const now = this.ctx.currentTime;
+      this.ambGain.gain.setTargetAtTime(0.0001, now, 0.06);
+      this.humGain.gain.setTargetAtTime(0.0001, now, 0.05);
+      this.dreadGain.gain.setTargetAtTime(0.0001, now, 0.05);
+      this.clearCreakTimer();
+    }
+
+    clearCreakTimer() {
+      if (this.creakTimer) {
+        clearTimeout(this.creakTimer);
+        this.creakTimer = null;
+      }
+    }
+
+    scheduleRoomCreak() {
+      this.clearCreakTimer();
+      const delay = 6000 + Math.random() * 8000;
+      this.creakTimer = setTimeout(() => {
+        if (!this.active) return;
+        if (!QUIET_DOORS.has(this.currentDoor) && this.currentDoor < 40 && Math.random() < 0.65) {
+          this.playDistantWoodSettle();
+        }
+        this.scheduleRoomCreak();
+      }, delay);
+    }
+
+    playDistantWoodSettle() {
+      if (!this.ctx || !this.pinkBuf) return;
+      const now = this.ctx.currentTime;
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.pinkBuf;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(160 + Math.random() * 140, now);
+      bp.frequency.exponentialRampToValueAtTime(95, now + 0.35);
+      bp.Q.value = 6;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.055, now + 0.06);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+      const pan = this.makePanner(Math.random() * 1.4 - 0.7);
+      src.connect(bp); bp.connect(g); g.connect(pan);
+      this.connectOut(pan, 0.55);
+      src.start(now, Math.random() * 1.5, 0.45);
+    }
+
+    stopAmbience() {
+      this.active = false;
+      this.clearCreakTimer();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      if (this.ambGain) this.ambGain.gain.setTargetAtTime(0.0001, now, 0.12);
+      if (this.humGain) this.humGain.gain.setTargetAtTime(0.0001, now, 0.12);
+      if (this.dreadGain) this.dreadGain.gain.setTargetAtTime(0.0001, now, 0.12);
+    }
+
+    playKnob() {
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const rub = this.ctx.createBufferSource();
+      rub.buffer = this.pinkBuf;
+      const rbp = this.ctx.createBiquadFilter();
+      rbp.type = 'bandpass'; rbp.frequency.value = 1450; rbp.Q.value = 2.6;
+      const rg = this.ctx.createGain();
+      rg.gain.setValueAtTime(0.0001, now);
+      rg.gain.linearRampToValueAtTime(0.14, now + 0.015);
+      rg.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+      rub.connect(rbp); rbp.connect(rg);
+      this.connectOut(rg, 0.18);
+      rub.start(now, Math.random(), 0.11);
+
+      [0.045, 0.088].forEach((offset, i) => {
+        const t = now + offset;
+        const n = this.ctx.createBufferSource();
+        n.buffer = this.whiteBuf;
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = i === 0 ? 1900 : 1050;
+        bp.Q.value = 4.2;
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(i === 0 ? 0.16 : 0.24, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.022);
+        n.connect(bp); bp.connect(g);
+        this.connectOut(g, 0.22);
+        n.start(t, Math.random(), 0.03);
+      });
+    }
+
+    playDoorCreak(mode = 'normal') {
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const dur = mode === 'slow' ? 1.25 : mode === 'fast' ? 0.24 : 0.56;
+      const count = mode === 'slow' ? 22 : mode === 'fast' ? 6 : 12;
+
+      for (let i = 0; i < count; i++) {
+        const progress = i / count;
+        const t = now + progress * dur + (Math.random() * 0.015);
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.pinkBuf;
+        const body = this.ctx.createBiquadFilter();
+        body.type = 'bandpass';
+        const baseF = mode === 'slow' ? 260 + Math.sin(progress * Math.PI) * 140 : 340 + progress * 190;
+        body.frequency.value = baseF + (Math.random() * 60 - 30);
+        body.Q.value = 9;
+        const g = this.ctx.createGain();
+        const amp = (mode === 'fast' ? 0.22 : 0.16) * (0.6 + Math.random() * 0.5) * Math.sin(progress * Math.PI);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(Math.max(0.04, amp), t + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.065 + Math.random() * 0.03);
+        src.connect(body); body.connect(g);
+        this.connectOut(g, 0.35);
+        src.start(t, Math.random() * 1.4, 0.11);
+      }
+
+      const thud = this.ctx.createBufferSource();
+      thud.buffer = this.brownBuf;
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = 'lowpass'; lp.frequency.value = 180;
+      const tg = this.ctx.createGain();
+      tg.gain.setValueAtTime(0.0001, now);
+      tg.gain.linearRampToValueAtTime(0.18, now + 0.04);
+      tg.gain.exponentialRampToValueAtTime(0.0001, now + Math.min(dur, 0.38));
+      thud.connect(lp); lp.connect(tg);
+      this.connectOut(tg, 0.3);
+      thud.start(now, Math.random(), 0.42);
+    }
+
+    playFootsteps(stage = 'normal', steps = 2) {
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const interval = stage === 'blood' ? 0.39 : 0.33;
+
+      for (let i = 0; i < steps; i++) {
+        const t = now + i * interval + (Math.random() * 0.02);
+        const pan = this.makePanner(i % 2 === 0 ? -0.14 : 0.14);
+
+        const heel = this.ctx.createBufferSource();
+        heel.buffer = this.brownBuf;
+        const hbp = this.ctx.createBiquadFilter();
+        hbp.type = 'bandpass';
+        hbp.frequency.value = stage === 'blood' ? 95 : stage === 'eerie' ? 125 : 155;
+        hbp.Q.value = 1.8;
+        const hg = this.ctx.createGain();
+        hg.gain.setValueAtTime(stage === 'blood' ? 0.46 : 0.32, t);
+        hg.gain.exponentialRampToValueAtTime(0.0001, t + (stage === 'blood' ? 0.15 : 0.095));
+        heel.connect(hbp); hbp.connect(hg); hg.connect(pan);
+        this.connectOut(pan, 0.32);
+        heel.start(t, Math.random(), 0.18);
+
+        if (stage === 'normal') {
+          const grit = this.ctx.createBufferSource();
+          grit.buffer = this.pinkBuf;
+          const bp = this.ctx.createBiquadFilter();
+          bp.type = 'bandpass'; bp.frequency.value = 780; bp.Q.value = 1.5;
+          const gg = this.ctx.createGain();
+          gg.gain.setValueAtTime(0.07, t + 0.01);
+          gg.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+          grit.connect(bp); bp.connect(gg); gg.connect(pan);
+          grit.start(t + 0.01, Math.random(), 0.07);
+        } else {
+          const wet = this.ctx.createBufferSource();
+          wet.buffer = this.pinkBuf;
+          const bp = this.ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(stage === 'blood' ? 460 : 680, t + 0.02);
+          bp.frequency.exponentialRampToValueAtTime(stage === 'blood' ? 1450 : 1080, t + 0.12);
+          bp.Q.value = stage === 'blood' ? 2.4 : 1.8;
+          const wg = this.ctx.createGain();
+          wg.gain.setValueAtTime(0.0001, t + 0.015);
+          wg.gain.linearRampToValueAtTime(stage === 'blood' ? 0.22 : 0.10, t + 0.05);
+          wg.gain.exponentialRampToValueAtTime(0.0001, t + (stage === 'blood' ? 0.17 : 0.11));
+          wet.connect(bp); bp.connect(wg); wg.connect(pan);
+          wet.start(t + 0.015, Math.random(), 0.18);
+        }
+      }
+    }
+
+    playKnockReply() {
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      [0, 0.26, 0.50].forEach((off, idx) => {
+        const t = now + off;
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.brownBuf;
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = idx === 2 ? 155 : 175;
+        bp.Q.value = 3.2;
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(idx === 1 ? 0.65 : 0.55, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+
+        const body = this.ctx.createBufferSource();
+        body.buffer = this.pinkBuf;
+        const bp2 = this.ctx.createBiquadFilter();
+        bp2.type = 'lowpass'; bp2.frequency.value = 420;
+        const g2 = this.ctx.createGain();
+        g2.gain.setValueAtTime(0.26, t);
+        g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.055);
+
+        src.connect(bp); bp.connect(g);
+        body.connect(bp2); bp2.connect(g2);
+        this.connectOut(g, 0.48);
+        this.connectOut(g2, 0.48);
+        src.start(t, Math.random(), 0.11);
+        body.start(t, Math.random(), 0.07);
+      });
+    }
+
+    playDeadboltDrop() {
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const scrape = this.ctx.createBufferSource();
+      scrape.buffer = this.pinkBuf;
+      const sbp = this.ctx.createBiquadFilter();
+      sbp.type = 'bandpass'; sbp.frequency.value = 1250; sbp.Q.value = 3.2;
+      const sg = this.ctx.createGain();
+      sg.gain.setValueAtTime(0.0001, now);
+      sg.gain.linearRampToValueAtTime(0.18, now + 0.03);
+      sg.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+      scrape.connect(sbp); sbp.connect(sg);
+      this.connectOut(sg, 0.45);
+      scrape.start(now, Math.random(), 0.18);
+
+      const hitT = now + 0.14;
+      const thud = this.ctx.createBufferSource();
+      thud.buffer = this.brownBuf;
+      const tlp = this.ctx.createBiquadFilter();
+      tlp.type = 'lowpass'; tlp.frequency.value = 280;
+      const tg = this.ctx.createGain();
+      tg.gain.setValueAtTime(0.68, hitT);
+      tg.gain.exponentialRampToValueAtTime(0.0001, hitT + 0.14);
+      thud.connect(tlp); tlp.connect(tg);
+      this.connectOut(tg, 0.55);
+      thud.start(hitT, Math.random(), 0.16);
+
+      const metal = this.ctx.createBufferSource();
+      metal.buffer = this.whiteBuf;
+      const mbp = this.ctx.createBiquadFilter();
+      mbp.type = 'bandpass'; mbp.frequency.value = 820; mbp.Q.value = 8;
+      const mg = this.ctx.createGain();
+      mg.gain.setValueAtTime(0.28, hitT);
+      mg.gain.exponentialRampToValueAtTime(0.0001, hitT + 0.09);
+      metal.connect(mbp); mbp.connect(mg);
+      this.connectOut(mg, 0.5);
+      metal.start(hitT, Math.random(), 0.11);
+    }
+
+    playKeyGimmick(type, unlocked = false) {
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      if (type === 1) {
+        const n = this.ctx.createBufferSource();
+        n.buffer = this.whiteBuf;
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass'; bp.frequency.value = 1650; bp.Q.value = 4.5;
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.24, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.07);
+        n.connect(bp); bp.connect(g);
+        this.connectOut(g, 0.25);
+        n.start(now, Math.random(), 0.08);
+      } else if (type === 2) {
+        [0, 0.09].forEach(off => {
+          const t = now + off;
+          const b = this.ctx.createBufferSource();
+          b.buffer = this.brownBuf;
+          const lp = this.ctx.createBiquadFilter();
+          lp.type = 'lowpass'; lp.frequency.value = 190;
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.62, t);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+          b.connect(lp); lp.connect(g);
+          this.connectOut(g, 0.4);
+          b.start(t, Math.random(), 0.18);
+        });
+        const r = this.ctx.createBufferSource();
+        r.buffer = this.pinkBuf;
+        const rbp = this.ctx.createBiquadFilter();
+        rbp.type = 'bandpass'; rbp.frequency.value = 560; rbp.Q.value = 3;
+        const rg = this.ctx.createGain();
+        rg.gain.setValueAtTime(0.2, now);
+        rg.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+        r.connect(rbp); rbp.connect(rg);
+        this.connectOut(rg, 0.35);
+        r.start(now, Math.random(), 0.24);
+      } else {
+        if (!unlocked) {
+          [0, 0.055, 0.11].forEach(off => {
+            const t = now + off;
+            const n = this.ctx.createBufferSource();
+            n.buffer = this.whiteBuf;
+            const bp = this.ctx.createBiquadFilter();
+            bp.type = 'bandpass'; bp.frequency.value = 2100 + Math.random() * 450; bp.Q.value = 5.5;
+            const g = this.ctx.createGain();
+            g.gain.setValueAtTime(0.16, t);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + 0.025);
+            n.connect(bp); bp.connect(g);
+            this.connectOut(g, 0.2);
+            n.start(t, Math.random(), 0.03);
+          });
+        } else {
+          this.playDeadboltDrop();
+        }
+      }
+    }
+
+    // リアル寄り唸り声（息の摩擦・喉の震え・フォルマントゆらぎで合成感を削る）
+    playLowGrowl(mode = 'grab', delaySec = 0) {
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime + Math.max(0, delaySec);
+      const isCreep = mode === 'creep';
+      const dur = isCreep ? 1.25 : 0.36;
+
+      const breath = this.ctx.createBufferSource();
+      breath.buffer = this.pinkBuf;
+      const throatBp = this.ctx.createBiquadFilter();
+      throatBp.type = 'bandpass';
+      throatBp.frequency.setValueAtTime(isCreep ? 280 : 390, now);
+      throatBp.frequency.exponentialRampToValueAtTime(isCreep ? 190 : 230, now + dur);
+      throatBp.Q.value = isCreep ? 2.6 : 3.2;
+
+      const airHigh = this.ctx.createBufferSource();
+      airHigh.buffer = this.pinkBuf;
+      const airBp = this.ctx.createBiquadFilter();
+      airBp.type = 'bandpass';
+      airBp.frequency.setValueAtTime(isCreep ? 1350 : 1650, now);
+      airBp.Q.value = 1.3;
+
+      const pulse = this.ctx.createOscillator();
+      pulse.type = 'triangle';
+      const baseHz = isCreep ? 74 : 96;
+      pulse.frequency.setValueAtTime(baseHz, now);
+      pulse.frequency.linearRampToValueAtTime(baseHz * 0.84, now + dur * 0.55);
+      pulse.frequency.exponentialRampToValueAtTime(baseHz * 0.68, now + dur);
+
+      const lfo = this.ctx.createOscillator();
+      lfo.type = 'sine';
+      lfo.frequency.setValueAtTime(isCreep ? 19 : 27, now);
+      const lfoGain = this.ctx.createGain();
+      lfoGain.gain.value = isCreep ? 9 : 14;
+      lfo.connect(lfoGain);
+      lfoGain.connect(pulse.frequency);
+
+      const formant = this.ctx.createBiquadFilter();
+      formant.type = 'peaking';
+      formant.frequency.setValueAtTime(isCreep ? 540 : 680, now);
+      formant.frequency.linearRampToValueAtTime(isCreep ? 410 : 490, now + dur);
+      formant.Q.value = 2.0;
+      formant.gain.value = 5.5;
+
+      const pulseGain = this.ctx.createGain();
+      pulseGain.gain.value = isCreep ? 0.08 : 0.11;
+
+      const airGain = this.ctx.createGain();
+      airGain.gain.value = isCreep ? 0.11 : 0.09;
+
+      const env = this.ctx.createGain();
+      const peak = isCreep ? 0.22 : 0.24;
+      env.gain.setValueAtTime(0.0001, now);
+      if (isCreep) {
+        env.gain.linearRampToValueAtTime(peak * 0.65, now + 0.28);
+        env.gain.linearRampToValueAtTime(peak, now + 0.68);
+        env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      } else {
+        env.gain.linearRampToValueAtTime(peak, now + 0.035);
+        env.gain.exponentialRampToValueAtTime(peak * 0.55, now + 0.18);
+        env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      }
+
+      const pan = this.makePanner(isCreep ? 0.06 : 0.22);
+
+      breath.connect(throatBp);
+      throatBp.connect(env);
+
+      airHigh.connect(airBp);
+      airBp.connect(airGain);
+      airGain.connect(env);
+
+      pulse.connect(formant);
+      formant.connect(pulseGain);
+      pulseGain.connect(env);
+
+      env.connect(pan);
+      this.connectOut(pan, isCreep ? 0.42 : 0.22);
+
+      const offset = Math.random() * 1.4;
+      breath.start(now, offset, dur + 0.05);
+      airHigh.start(now, (offset + 0.7) % 2.0, dur + 0.05);
+      pulse.start(now);
+      pulse.stop(now + dur + 0.05);
+      lfo.start(now);
+      lfo.stop(now + dur + 0.05);
+    }
+
+    playGrab() {
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const hit = this.ctx.createBufferSource();
+      hit.buffer = this.brownBuf;
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = 'lowpass'; lp.frequency.value = 210;
+      const hg = this.ctx.createGain();
+      hg.gain.setValueAtTime(0.95, now);
+      hg.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+      hit.connect(lp); lp.connect(hg);
+      this.connectOut(hg, 0.35);
+      hit.start(now, Math.random(), 0.26);
+
+      const gasp = this.ctx.createBufferSource();
+      gasp.buffer = this.pinkBuf;
+      const gbp = this.ctx.createBiquadFilter();
+      gbp.type = 'bandpass';
+      gbp.frequency.setValueAtTime(860, now + 0.03);
+      gbp.frequency.exponentialRampToValueAtTime(1650, now + 0.14);
+      gbp.frequency.exponentialRampToValueAtTime(720, now + 0.34);
+      gbp.Q.value = 2.5;
+      const gg = this.ctx.createGain();
+      gg.gain.setValueAtTime(0.0001, now + 0.02);
+      gg.gain.linearRampToValueAtTime(0.42, now + 0.09);
+      gg.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
+      gasp.connect(gbp); gbp.connect(gg);
+      this.connectOut(gg, 0.28);
+      gasp.start(now + 0.02, Math.random(), 0.38);
+
+      this.playLowGrowl('grab', 0.14);
+    }
+
+    playHandsSlowCreep() {
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      for (let i = 0; i < 4; i++) {
+        const t = now + i * 0.24 + Math.random() * 0.06;
+        const n = this.ctx.createBufferSource();
+        n.buffer = this.pinkBuf;
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(620 + i * 180, t);
+        bp.frequency.exponentialRampToValueAtTime(340 + i * 120, t + 0.65);
+        bp.Q.value = 2.0;
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(0.14, t + 0.2);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.72);
+        const pan = this.makePanner((i % 2 === 0 ? -1 : 1) * (0.25 + Math.random() * 0.45));
+        n.connect(bp); bp.connect(g); g.connect(pan);
+        this.connectOut(pan, 0.38);
+        n.start(t, Math.random(), 0.75);
+      }
+
+      this.playLowGrowl('creep', 1.25);
+
+      const pull = this.ctx.createBufferSource();
+      pull.buffer = this.brownBuf;
+      const plp = this.ctx.createBiquadFilter();
+      plp.type = 'bandpass';
+      plp.frequency.setValueAtTime(220, now + 2.2);
+      plp.frequency.exponentialRampToValueAtTime(480, now + 3.4);
+      plp.Q.value = 1.6;
+      const pg = this.ctx.createGain();
+      pg.gain.setValueAtTime(0.0001, now + 2.15);
+      pg.gain.linearRampToValueAtTime(0.18, now + 2.55);
+      pg.gain.exponentialRampToValueAtTime(0.0001, now + 3.55);
+      pull.connect(plp); plp.connect(pg);
+      this.connectOut(pg, 0.4);
+      pull.start(now + 2.15, Math.random(), 1.45);
+    }
+
+    playRush() {
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const air = this.ctx.createBufferSource();
+      air.buffer = this.pinkBuf;
+      const abp = this.ctx.createBiquadFilter();
+      abp.type = 'bandpass';
+      abp.frequency.setValueAtTime(240, now);
+      abp.frequency.exponentialRampToValueAtTime(1950, now + 1.85);
+      abp.Q.value = 0.9;
+      const ag = this.ctx.createGain();
+      ag.gain.setValueAtTime(0.06, now);
+      ag.gain.linearRampToValueAtTime(0.62, now + 1.75);
+      ag.gain.exponentialRampToValueAtTime(0.0001, now + 2.35);
+      air.connect(abp); abp.connect(ag);
+      this.connectOut(ag, 0.3);
+      air.start(now, Math.random(), 2.4);
+
+      let tOff = 0.05;
+      for (let i = 0; i < 8; i++) {
+        const t = now + tOff;
+        tOff += Math.max(0.14, 0.26 - i * 0.016);
+        const f = this.ctx.createBufferSource();
+        f.buffer = this.brownBuf;
+        const lp = this.ctx.createBiquadFilter();
+        lp.type = 'lowpass'; lp.frequency.value = 135 + i * 28;
+        const fg = this.ctx.createGain();
+        fg.gain.setValueAtTime(0.18 + i * 0.1, t);
+        fg.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+        f.connect(lp); lp.connect(fg);
+        this.connectOut(fg, 0.38);
+        f.start(t, Math.random(), 0.16);
+      }
+    }
+
+    playFinalScare() {
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const boom = this.ctx.createBufferSource();
+      boom.buffer = this.brownBuf;
+      const blp = this.ctx.createBiquadFilter();
+      blp.type = 'lowpass';
+      blp.frequency.setValueAtTime(260, now);
+      blp.frequency.exponentialRampToValueAtTime(55, now + 1.25);
+      const bg = this.ctx.createGain();
+      bg.gain.setValueAtTime(1.0, now);
+      bg.gain.exponentialRampToValueAtTime(0.0001, now + 1.35);
+      boom.connect(blp); blp.connect(bg);
+      bg.connect(this.comp);
+      boom.start(now, 0, 1.4);
+
+      const sub = this.ctx.createOscillator();
+      sub.type = 'sine';
+      sub.frequency.setValueAtTime(92, now);
+      sub.frequency.exponentialRampToValueAtTime(28, now + 0.9);
+      const sg = this.ctx.createGain();
+      sg.gain.setValueAtTime(0.75, now);
+      sg.gain.exponentialRampToValueAtTime(0.0001, now + 1.0);
+      sub.connect(sg); sg.connect(this.comp);
+      sub.start(now); sub.stop(now + 1.05);
+
+      const scream = this.ctx.createBufferSource();
+      scream.buffer = this.pinkBuf;
+      const shaper = this.ctx.createWaveShaper();
+      shaper.curve = this.makeDistortionCurve(38);
+      const masterScreamGain = this.ctx.createGain();
+      masterScreamGain.gain.setValueAtTime(0.001, now);
+      masterScreamGain.gain.linearRampToValueAtTime(0.55, now + 0.03);
+      masterScreamGain.gain.setValueAtTime(0.48, now + 1.25);
+      masterScreamGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.48);
+
+      [580, 1320, 2650].forEach((freq, i) => {
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(freq, now);
+        bp.frequency.linearRampToValueAtTime(freq * (i === 1 ? 0.72 : 0.85), now + 1.35);
+        bp.Q.value = i === 0 ? 2.4 : 4.2;
+        const g = this.ctx.createGain();
+        g.gain.value = i === 2 ? 0.35 : 0.65;
+        shaper.connect(bp); bp.connect(g); g.connect(masterScreamGain);
+      });
+      scream.connect(shaper);
+      this.connectOut(masterScreamGain, 0.25);
+      scream.start(now, 0, 1.55);
+
+      const ring = this.ctx.createOscillator();
+      ring.type = 'sine';
+      ring.frequency.value = 3950;
+      const rg = this.ctx.createGain();
+      rg.gain.setValueAtTime(0.0001, now + 1.32);
+      rg.gain.linearRampToValueAtTime(0.024, now + 1.42);
+      rg.gain.exponentialRampToValueAtTime(0.0001, now + 2.7);
+      ring.connect(rg); rg.connect(this.comp);
+      ring.start(now + 1.3); ring.stop(now + 2.75);
+    }
+
+    makeDistortionCurve(amount) {
+      const n = 256;
+      const curve = new Float32Array(n);
+      for (let i = 0; i < n; i++) {
+        const x = (i * 2) / n - 1;
+        curve[i] = ((Math.PI + amount) * x) / (Math.PI + amount * Math.abs(x));
+      }
+      return curve;
+    }
+  }
+
+  const audio = new RealisticHorrorAudio();
+
+  /* =========================================================
+     3. 全40枚・確定配置表（差分4種・マーモット2回・鍵3回）
+  ========================================================= */
+  const TOTAL_DOORS = 40;
+  const KEY_GIMMICKS = {
+    13: { type: 1, taps: 3, hint: '……押しても引っかかる' },
+    35: { type: 2, taps: 4, hint: '向こうから押し返されている……' },
+    38: { type: 3, taps: 5, hint: '空押ししている……' }
+  };
+  const FLICKER_NORMAL_DOORS = new Set([12, 15, 16]);
+  const FLICKER_BLOOD_DOORS  = new Set([22, 26, 30, 31, 34, 37]);
+
+  function getHallwayInfo(n) {
+    if (n === 5 || n === 17) return { stage: n === 5 ? 'normal' : 'eerie', src: ASSETS.hallMarmot };
+    if (n === 15 || n === 19) return { stage: 'eerie', src: ASSETS.hallShadow };
+    if (n === 26 || n === 31) return { stage: 'blood', src: ASSETS.hallRabbit };
+    if (n === 30 || n === 37) return { stage: 'blood', src: ASSETS.hallMeat };
+    if (n <= 8) return { stage: 'normal', src: ASSETS.hallNormal };
+    if (n <= 20) return { stage: 'eerie', src: ASSETS.hallEerie };
+    return { stage: 'blood', src: ASSETS.hallBlood };
+  }
+
+  let currentDoor = 1;
+  let busy = false;
+  let keyTapsLeft = 0;
+  let activeRunId = 0;
+  let currentScreen = 'title';
+
+  const titleScreen   = document.getElementById('title-screen');
+  const gameScreen    = document.getElementById('game-screen');
+  const endingScreen  = document.getElementById('ending-screen');
+
+  const doorCounter   = document.getElementById('door-counter');
+  const miniBackBtn   = document.getElementById('mini-back-btn');
+  const hintText      = document.getElementById('hint-text');
+  const doorWrap      = document.getElementById('door-wrap');
+  const hallwayImg    = document.getElementById('hallway-img');
+  const fakeDoorImg   = document.getElementById('fake-door-img');
+  const flickerLayer  = document.getElementById('flicker-layer');
+  const blackout      = document.getElementById('blackout');
+  const wristGrabImg  = document.getElementById('wrist-grab-img');
+  const handsTopImg   = document.getElementById('hands-top-img');
+  const rushVideo     = document.getElementById('rush-video');
+  const rushImg       = document.getElementById('rush-img');
+  const finalScareImg = document.getElementById('final-scare-img');
+
+  function showScreen(name) {
+    currentScreen = name;
+    [titleScreen, gameScreen, endingScreen].forEach(el => el.classList.remove('active'));
+    if (name === 'title')  titleScreen.classList.add('active');
+    if (name === 'game')   gameScreen.classList.add('active');
+    if (name === 'ending') endingScreen.classList.add('active');
+  }
+
+  function resetOverlays(keepBlackout = false) {
+    if (!keepBlackout) {
+      blackout.style.display = 'block';
+      blackout.style.transition = '';
+      blackout.style.opacity = '';
+      blackout.classList.remove('show');
+    }
+
+    fakeDoorImg.style.display = 'none';
+    flickerLayer.className = '';
+
+    wristGrabImg.classList.remove('anim-grab');
+    wristGrabImg.style.display = 'none';
+
+    handsTopImg.classList.remove('anim-drop-slow');
+    handsTopImg.style.display = 'none';
+
+    rushVideo.pause();
+    rushVideo.style.display = 'none';
+    rushImg.style.display = 'none';
+    rushImg.style.transition = 'none';
+    rushImg.style.transform = 'scale(1)';
+
+    finalScareImg.classList.remove('anim-scare');
+    finalScareImg.style.display = 'none';
+
+    miniBackBtn.style.display = 'block';
+  }
+
+  function triggerClassAnim(el, className) {
+    el.classList.remove(className);
+    void el.offsetWidth;
+    el.classList.add(className);
+  }
+
+  function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+  function triggerFlicker(isBlood = false) {
+    triggerClassAnim(flickerLayer, isBlood ? 'flicker-blood' : 'flicker-normal');
+  }
+
+  // ネタバレ防止：真っ暗なまま裏で次のドア＆廊下に差し替えてから明転する
+  async function transitionToDoor(nextDoor, darkMs = 200, id = activeRunId) {
+    if (id !== activeRunId) return;
+    blackout.style.display = 'block';
+    blackout.style.transition = 'opacity 0.14s ease';
+    blackout.style.opacity = '';
+    blackout.classList.add('show');
+    await sleep(darkMs);
+    if (id !== activeRunId) return;
+
+    setupDoor(nextDoor, true);
+    await sleep(90);
+    if (id !== activeRunId) return;
+
+    blackout.classList.remove('show');
+    await sleep(120);
+    if (id !== activeRunId) return;
+    busy = false;
+  }
+
+  function setupDoor(n, keepBlackout = false) {
+    currentDoor = n;
+    resetOverlays(keepBlackout);
+
+    doorCounter.textContent = `${String(n).padStart(2, '0')} / ${TOTAL_DOORS}`;
+
+    doorWrap.style.transition = 'none';
+    doorWrap.className = 'closed';
+    void doorWrap.offsetWidth;
+    doorWrap.style.transition = '';
+
+    const { stage, src } = getHallwayInfo(n);
+    hallwayImg.src = src;
+    hallwayImg.style.transition = 'none';
+    hallwayImg.style.transform = 'scale(1)';
+    hallwayImg.style.filter =
+      stage === 'blood' ? 'contrast(1.1) brightness(0.9)' :
+      stage === 'eerie' ? 'contrast(1.04) brightness(0.93)' : 'none';
+    void hallwayImg.offsetWidth;
+    hallwayImg.style.transition = 'transform 0.78s ease-out, filter 0.35s ease';
+
+    audio.updateAmbience(n);
+    preloadAhead(n + 1);
+
+    keyTapsLeft = KEY_GIMMICKS[n] ? KEY_GIMMICKS[n].taps : 0;
+
+    if (n === 1) hintText.textContent = 'ドアノブをタップして押し開ける';
+    else if (n === 39) hintText.textContent = '次で、最後だ';
+    else if (n === 40) hintText.textContent = 'ドアノブをタップ';
+    else hintText.textContent = '';
+
+    if (!keepBlackout) busy = false;
+  }
+
+  async function playRushEvent(id) {
+    let usedVideo = false;
+    await new Promise(resolve => {
+      let settled = false;
+      let timer = null;
+
+      const armTimer = (ms) => {
+        if (settled) return;
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(done, ms);
+      };
+
+      const done = () => {
+        if (settled) return;
+        settled = true;
+        if (timer) clearTimeout(timer);
+        rushVideo.onended = null;
+        rushVideo.onerror = null;
+        rushVideo.onloadedmetadata = null;
+        rushVideo.pause();
+        rushVideo.style.display = 'none';
+        resolve();
+      };
+
+      const syncDurationTimer = () => {
+        const dur = rushVideo.duration;
+        if (Number.isFinite(dur) && dur > 0) {
+          armTimer(Math.ceil(dur * 1000) + 1200);
+        }
+      };
+
+      armTimer(12000);
+      rushVideo.onloadedmetadata = syncDurationTimer;
+      rushVideo.onended = done;
+      rushVideo.onerror = () => { usedVideo = false; done(); };
+
+      try {
+        rushVideo.style.display = 'block';
+        rushVideo.muted = false;
+        rushVideo.volume = 1.0;
+        rushVideo.currentTime = 0;
+        syncDurationTimer();
+        const p = rushVideo.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => {
+            usedVideo = true;
+            syncDurationTimer();
+          }).catch(() => {
+            usedVideo = false;
+            done();
+          });
+        } else {
+          usedVideo = true;
+        }
+      } catch (_) {
+        usedVideo = false;
+        done();
+      }
+    });
+
+    if (id !== activeRunId) return;
+
+    if (!usedVideo) {
+      rushImg.style.display = 'block';
+      rushImg.style.transition = 'none';
+      rushImg.style.transform = 'scale(1)';
+      void rushImg.offsetWidth;
+      rushImg.style.transition = 'transform 1.15s ease-in';
+      rushImg.style.transform = 'scale(1.62)';
+      await sleep(1180);
+      if (id !== activeRunId) return;
+      rushImg.style.display = 'none';
+    }
+  }
+
+  // 40枚目専用ルート（割り込み禁止・必ずエンディングまで遷移）
+  async function handleDoor40(id) {
+    busy = true;
+    miniBackBtn.style.display = 'none';
+    hintText.textContent = '';
+
+    try {
+      audio.playKnob();
+      audio.silenceAmbienceQuick();
+      await sleep(520);
+      if (id !== activeRunId) return;
+
+      doorWrap.className = 'push-open-slow';
+      audio.playDoorCreak('slow');
+      await sleep(1250);
+      if (id !== activeRunId) return;
+
+      await sleep(220);
+      if (id !== activeRunId) return;
+
+      finalScareImg.style.display = 'block';
+      triggerClassAnim(finalScareImg, 'anim-scare');
+      audio.playFinalScare();
+      await sleep(1550);
+      if (id !== activeRunId) return;
+
+      blackout.style.transition = 'none';
+      blackout.style.display = 'block';
+      blackout.style.opacity = '1';
+      blackout.classList.add('show');
+      finalScareImg.classList.remove('anim-scare');
+      finalScareImg.style.display = 'none';
+      await sleep(1150);
+    } finally {
+      if (id === activeRunId) {
+        audio.stopAmbience();
+        resetOverlays(false);
+        blackout.style.display = 'none';
+        showScreen('ending');
+      }
+    }
+  }
+
+  async function onKnobTap() {
+    if (busy || currentScreen !== 'game') return;
+    const id = activeRunId;
+    const n = currentDoor;
+    audio.init();
+
+    if (n === TOTAL_DOORS) {
+      await handleDoor40(id);
+      return;
+    }
+
+    busy = true;
+
+    // 鍵ギミック（13・35・38枚目）
+    if (keyTapsLeft > 0) {
+      const cfg = KEY_GIMMICKS[n];
+      keyTapsLeft -= 1;
+      if (keyTapsLeft > 0) {
+        audio.playKeyGimmick(cfg.type, false);
+        triggerClassAnim(doorWrap, cfg.type === 2 ? 'push-heavy' : 'push-light');
+        hintText.textContent = cfg.hint;
+        await sleep(cfg.type === 2 ? 300 : 220);
+        if (id !== activeRunId) return;
+        busy = false;
+        return;
+      } else {
+        hintText.textContent = '';
+        if (cfg.type === 3) {
+          audio.playKeyGimmick(3, true);
+          await sleep(340);
+          if (id !== activeRunId) return;
+        }
+      }
+    }
+
+    audio.playKnob();
+    const { stage } = getHallwayInfo(n);
+
+    // 6枚目：ノック返し
+    if (n === 6) {
+      await sleep(120);
+      if (id !== activeRunId) return;
+      audio.playKnockReply();
+      triggerClassAnim(doorWrap, 'knock-pulse');
+      await sleep(920);
+      if (id !== activeRunId) return;
+    }
+
+    // 10枚目・27枚目：手首を掴む手
+    if (n === 10 || n === 27) {
+      audio.playGrab();
+      wristGrabImg.style.display = 'block';
+      triggerClassAnim(wristGrabImg, 'anim-grab');
+      await sleep(n === 27 ? 740 : 620);
+      if (id !== activeRunId) return;
+      wristGrabImg.classList.remove('anim-grab');
+      wristGrabImg.style.display = 'none';
+      await transitionToDoor(n + 1, n === 27 ? 560 : 280, id);
+      return;
+    }
+
+    // 14枚目：開けた先が「ズレた同じドア」
+    if (n === 14) {
+      fakeDoorImg.style.display = 'block';
+      doorWrap.className = 'push-open';
+      audio.playDoorCreak('normal');
+      await sleep(240);
+      if (id !== activeRunId) return;
+      triggerFlicker(false);
+      await sleep(600);
+      if (id !== activeRunId) return;
+      await transitionToDoor(n + 1, 260, id);
+      return;
+    }
+
+    // 18枚目・33枚目：上から降る手（ゆっくり降りる → 一瞬停止 → ゆっくり引く）
+    if (n === 18 || n === 33) {
+      audio.playHandsSlowCreep();
+      handsTopImg.style.display = 'block';
+      triggerClassAnim(handsTopImg, 'anim-drop-slow');
+      await sleep(3650);
+      if (id !== activeRunId) return;
+      handsTopImg.classList.remove('anim-drop-slow');
+      handsTopImg.style.display = 'none';
+      await transitionToDoor(n + 1, n === 33 ? 340 : 260, id);
+      return;
+    }
+
+    // 24枚目：静止画を少し長め（0.85秒）に見せてから突進動画へ
+    if (n === 24) {
+      doorWrap.className = 'push-open-fast';
+      audio.playDoorCreak('fast');
+      await sleep(850);
+      if (id !== activeRunId) return;
+      audio.playRush();
+      await playRushEvent(id);
+      if (id !== activeRunId) return;
+      await transitionToDoor(n + 1, 340, id);
+      return;
+    }
+
+    // 29枚目：内側から錠が落ちる音だけ
+    if (n === 29) {
+      await sleep(180);
+      if (id !== activeRunId) return;
+      audio.playDeadboltDrop();
+      triggerClassAnim(doorWrap, 'push-light');
+      await sleep(760);
+      if (id !== activeRunId) return;
+    }
+
+    // 通常・差分押戸開放＋暗転つなぎ
+    const isSlowOpen = (n === 5 || n === 17 || n === 19 || n === 34 || n === 39);
+    doorWrap.className = isSlowOpen ? 'push-open-slow' : 'push-open';
+    audio.playDoorCreak(isSlowOpen ? 'slow' : 'normal');
+
+    if (FLICKER_NORMAL_DOORS.has(n)) {
+      await sleep(160);
+      if (id !== activeRunId) return;
+      triggerFlicker(false);
+    } else if (FLICKER_BLOOD_DOORS.has(n)) {
+      await sleep(130);
+      if (id !== activeRunId) return;
+      triggerFlicker(true);
+    } else {
+      await sleep(isSlowOpen ? 420 : 220);
+      if (id !== activeRunId) return;
+    }
+
+    hallwayImg.style.transform = n === 21 ? 'scale(1.22)' : 'scale(1.16)';
+    if (!QUIET_DOORS.has(n)) {
+      audio.playFootsteps(stage, n === 21 ? 3 : n === 30 ? 1 : 2);
+    }
+    const holdTime = (n === 5 || n === 17) ? 1350 : isSlowOpen ? 820 : 520;
+    await sleep(holdTime);
+    if (id !== activeRunId) return;
+
+    await transitionToDoor(n + 1, n === 39 ? 380 : 190, id);
+  }
+
+  function startNewRun() {
+    activeRunId += 1;
+    applyAssetsToDom();
+    preloadAllImages();
+    audio.init();
+    showScreen('game');
+    setupDoor(1, false);
+  }
+
+  document.getElementById('start-btn').addEventListener('click', startNewRun);
+  document.getElementById('retry-btn').addEventListener('click', startNewRun);
+  document.getElementById('mini-back-btn').addEventListener('click', () => {
+    activeRunId += 1;
+    audio.stopAmbience();
+    resetOverlays(false);
+    showScreen('title');
+  });
+  document.getElementById('knob-hitbox').addEventListener('click', onKnobTap);
+
+  applyAssetsToDom();
+  if (document.readyState === 'complete') {
+    preloadAllImages();
+  } else {
+    window.addEventListener('load', preloadAllImages, { once: true });
+  }
+})();
+</script>
+</body>
+</html>
