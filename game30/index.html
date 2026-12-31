@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>除夜の鐘とぴょんぴょんマーモット 3D</title>
+<title>除夜の鐘とぴょんぴょんアニマル 3D</title>
 <style>
   * {
     box-sizing: border-box;
@@ -329,16 +329,16 @@
 
   // 10スロット定義（前列5体・後列4体・108回目でClown合流／GitHub画像パス）
   const CHAR_SLOTS = [
-    { id: 'marmot',       src: './assets/marmot.png',       x: -2.8,  z: 4.5,  baseY: 0.78, scaleH: 1.48, isClown: false },
-    { id: 'white_marmot', src: './assets/white_marmot.png', x: -1.4,  z: 4.65, baseY: 0.78, scaleH: 1.48, isClown: false },
-    { id: 'rabbit',       src: './assets/rabbit.png',       x:  0.0,  z: 4.72, baseY: 0.80, scaleH: 1.52, isClown: false },
-    { id: 'tanuki',       src: './assets/tanuki.png',       x:  1.4,  z: 4.65, baseY: 0.78, scaleH: 1.48, isClown: false },
-    { id: 'fox',          src: './assets/fox.png',          x:  2.8,  z: 4.5,  baseY: 0.78, scaleH: 1.48, isClown: false },
-    { id: 'shiba',        src: './assets/shiba.png',        x: -2.15, z: 3.1,  baseY: 1.25, scaleH: 1.42, isClown: false },
-    { id: 'cat',          src: './assets/cat.png',          x: -0.72, z: 3.0,  baseY: 1.25, scaleH: 1.40, isClown: false },
-    { id: 'deer',         src: './assets/deer.png',         x:  0.72, z: 3.0,  baseY: 1.30, scaleH: 1.50, isClown: false },
-    { id: 'foal',         src: './assets/foal.png',         x:  2.15, z: 3.1,  baseY: 1.30, scaleH: 1.50, isClown: false },
-    { id: 'clown',        src: './assets/clown.png',        x:  0.0,  z: 5.55, baseY: 0.88, scaleH: 1.68, isClown: true  }
+    { id: 'marmot',       src: 'poster_1798586428476~2.jpg',       x: -2.8,  z: 4.5,  baseY: 0.78, scaleH: 1.48, isClown: false },
+    { id: 'white_marmot', src: 'poster_1798586428476~4.jpg', x: -1.4,  z: 4.65, baseY: 0.78, scaleH: 1.48, isClown: false },
+    { id: 'rabbit',       src: 'poster_1798586428476~7.jpg',       x:  0.0,  z: 4.72, baseY: 0.80, scaleH: 1.52, isClown: false },
+    { id: 'tanuki',       src: 'poster_1798586428476~8.jpg',       x:  1.4,  z: 4.65, baseY: 0.78, scaleH: 1.48, isClown: false },
+    { id: 'fox',          src: 'poster_1798586428476~10.jpg',          x:  2.8,  z: 4.5,  baseY: 0.78, scaleH: 1.48, isClown: false },
+    { id: 'shiba',        src: 'poster_1798586428476~3.jpg',        x: -2.15, z: 3.1,  baseY: 1.25, scaleH: 1.42, isClown: false },
+    { id: 'cat',          src: 'poster_1798586428476~5.jpg',          x: -0.72, z: 3.0,  baseY: 1.25, scaleH: 1.40, isClown: false },
+    { id: 'deer',         src: 'poster_1798586428476~9.jpg',         x:  0.72, z: 3.0,  baseY: 1.30, scaleH: 1.50, isClown: false },
+    { id: 'foal',         src: 'poster_1798586428476~6.jpg',         x:  2.15, z: 3.1,  baseY: 1.30, scaleH: 1.50, isClown: false },
+    { id: 'clown',        src: 'poster_1798586428476~11.jpg',        x:  0.0,  z: 5.55, baseY: 0.88, scaleH: 1.68, isClown: true  }
   ];
 
   // ===== 外周フラッドフィル透明化（白マーモット内側保護） =====
