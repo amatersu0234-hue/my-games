@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>初夢・覗き穴</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
@@ -11,7 +11,7 @@
     color: #fff;
     font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
     overflow: hidden;
-    height: 100vh;
+    height: 100dvh;
     width: 100vw;
     display: flex;
     justify-content: center;
@@ -21,7 +21,7 @@
   #stage {
     position: relative;
     width: 100vw;
-    height: 100vh;
+    height: 100dvh;
     max-width: 480px;
     overflow: hidden;
     background: #111;
@@ -72,7 +72,7 @@
     0% { transform: translate3d(0, -10px, 0); opacity: 0; }
     10% { opacity: 0.9; }
     90% { opacity: 0.8; }
-    100% { transform: translate3d(-45px, 105vh, 0); opacity: 0; }
+    100% { transform: translate3d(-45px, 105dvh, 0); opacity: 0; }
   }
 
   .flicker { animation: flickerAnim 0.12s infinite alternate; }
@@ -141,17 +141,19 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    padding: 24px 16px 36px;
+    padding: calc(env(safe-area-inset-top) + 22px) 16px calc(env(safe-area-inset-bottom) + 32px);
   }
 
   #caption {
-    background: rgba(0, 0, 0, 0.6);
+    background: rgba(10, 10, 12, 0.72);
     padding: 12px 16px;
     border-radius: 6px;
     text-align: center;
-    font-size: 16px;
-    letter-spacing: 0.1em;
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    font-size: 15px;
+    line-height: 1.5;
+    letter-spacing: 0.08em;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
     min-height: 48px;
     display: flex;
     align-items: center;
@@ -166,7 +168,7 @@
   }
 
   button, .link-btn {
-    background: rgba(30, 20, 15, 0.9);
+    background: rgba(30, 20, 15, 0.92);
     color: #f5ebd6;
     border: 1px solid #b89f6d;
     padding: 12px 22px;
@@ -178,12 +180,13 @@
     display: inline-block;
     text-align: center;
     letter-spacing: 0.12em;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
     transition: transform 0.1s ease, background 0.2s ease;
   }
   button:active, .link-btn:active { transform: scale(0.96); }
   .link-btn {
-    background: rgba(15, 15, 18, 0.72);
-    border-color: rgba(184, 159, 109, 0.65);
+    background: rgba(15, 15, 18, 0.78);
+    border-color: rgba(184, 159, 109, 0.7);
     font-size: 13px;
     padding: 10px 20px;
   }
@@ -197,9 +200,9 @@
     flex-direction: column;
     justify-content: space-between;
     align-items: center;
-    padding: 72px 24px 22px;
+    padding: calc(env(safe-area-inset-top) + 64px) 24px calc(env(safe-area-inset-bottom) + 24px);
     background:
-      linear-gradient(180deg, rgba(10, 12, 16, 0.62) 0%, rgba(10, 12, 16, 0.45) 45%, rgba(8, 10, 12, 0.8) 100%),
+      linear-gradient(180deg, rgba(10, 12, 16, 0.65) 0%, rgba(10, 12, 16, 0.45) 45%, rgba(8, 10, 12, 0.84) 100%),
       url("garden.jpg") center / cover no-repeat;
   }
   .title-block {
@@ -216,7 +219,7 @@
   .title-sub {
     font-size: 12px;
     letter-spacing: 0.28em;
-    color: rgba(245, 235, 214, 0.78);
+    color: rgba(245, 235, 214, 0.82);
     text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
   }
   .title-actions {
@@ -226,12 +229,12 @@
     flex-direction: column;
     gap: 12px;
     z-index: 55;
-    margin-bottom: 16px;
+    margin-bottom: 12px;
   }
   #credit {
     font-size: 11px;
     letter-spacing: 0.08em;
-    color: rgba(255, 255, 255, 0.72);
+    color: rgba(255, 255, 255, 0.78);
     text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
     z-index: 55;
     text-align: center;
@@ -250,6 +253,7 @@
     align-items: center;
     flex-direction: column;
     gap: 20px;
+    padding: calc(env(safe-area-inset-top) + 24px) 20px calc(env(safe-area-inset-bottom) + 28px);
   }
   #blackout.show { opacity: 1; pointer-events: auto; }
 </style>
