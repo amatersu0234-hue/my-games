@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>初夢・覗き穴</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  body {
+    background: #0d0d0d;
+    color: #fff;
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  #stage {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    max-width: 480px;
+    overflow: hidden;
+    background: #111;
+    perspective: 1000px;
+  }
+
+  #garden-layer {
+    position: absolute;
+    inset: 0;
+    background: #1a242b;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    transition: transform 0.25s ease-out, filter 0.3s ease;
+    z-index: 1;
+  }
+  #scene-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* 雪演出レイヤー（タイトル画面・雪シーン兼用） */
+  #snow-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+    overflow: hidden;
+    opacity: 0;
+    transition: opacity 0.6s ease;
+  }
+  #snow-layer.active { opacity: 1; }
+  #snow-layer.over-title { z-index: 52; }
+  .snowflake {
+    position: absolute;
+    top: -10px;
+    background: rgba(255, 255, 255, 0.85);
+    border-radius: 50%;
+    filter: blur(0.4px);
+    animation-name: snowfall;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+    animation-play-state: paused;
+  }
+  #snow-layer.active .snowflake { animation-play-state: running; }
+  @keyframes snowfall {
+    0% { transform: translate3d(0, -10px, 0); opacity: 0; }
+    10% { opacity: 0.9; }
+    90% { opacity: 0.8; }
+    100% { transform: translate3d(-45px, 105vh, 0); opacity: 0; }
+  }
+
+  .flicker { animation: flickerAnim 0.12s infinite alternate; }
+  @keyframes flickerAnim {
+    0% { filter: brightness(0.4) contrast(1.4); opacity: 0.7; }
+    50% { filter: brightness(1.1) contrast(1.2); opacity: 1; }
+    100% { filter: brightness(0.2) contrast(1.8); opacity: 0.5; }
+  }
+
+  .lunge { animation: lungeAnim 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  @keyframes lungeAnim {
+    0% { transform: scale(1); }
+    100% { transform: scale(1.22); }
+  }
+
+  /* 左右のふすま */
+  .fusuma {
+    position: absolute;
+    top: 0;
+    width: 50.5%;
+    height: 100%;
+    z-index: 10;
+    transition: transform 0.6s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.25s ease;
+    background: #3a2d21;
+  }
+  .fusuma.dark-mode { background: #1c2023; }
+  .fusuma img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    pointer-events: none;
+  }
+  #fusuma-left {
+    left: 0;
+    transform-origin: left center;
+    box-shadow: inset -2px 0 6px rgba(0, 0, 0, 0.18);
+  }
+  #fusuma-right {
+    right: 0;
+    transform-origin: right center;
+    box-shadow: inset 2px 0 6px rgba(0, 0, 0, 0.18);
+  }
+
+  /* 閉じきりのときだけ薄く残す合わせ目影 */
+  #fusuma-seam {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 22px;
+    transform: translateX(-50%);
+    background: linear-gradient(90deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.16) 50%, rgba(0,0,0,0) 100%);
+    z-index: 12;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.12s ease;
+  }
+  #fusuma-seam.closed { opacity: 1; }
+
+  #ui-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 24px 16px 36px;
+  }
+
+  #caption {
+    background: rgba(0, 0, 0, 0.6);
+    padding: 12px 16px;
+    border-radius: 6px;
+    text-align: center;
+    font-size: 16px;
+    letter-spacing: 0.1em;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #controls {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    pointer-events: auto;
+  }
+
+  button, .link-btn {
+    background: rgba(30, 20, 15, 0.9);
+    color: #f5ebd6;
+    border: 1px solid #b89f6d;
+    padding: 12px 22px;
+    font-size: 15px;
+    font-family: inherit;
+    border-radius: 4px;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+    text-align: center;
+    letter-spacing: 0.12em;
+    transition: transform 0.1s ease, background 0.2s ease;
+  }
+  button:active, .link-btn:active { transform: scale(0.96); }
+  .link-btn {
+    background: rgba(15, 15, 18, 0.72);
+    border-color: rgba(184, 159, 109, 0.65);
+    font-size: 13px;
+    padding: 10px 20px;
+  }
+
+  /* タイトル画面（雪庭背景＋暗めオーバーレイ） */
+  #start-screen {
+    position: absolute;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    padding: 72px 24px 22px;
+    background:
+      linear-gradient(180deg, rgba(10, 12, 16, 0.62) 0%, rgba(10, 12, 16, 0.45) 45%, rgba(8, 10, 12, 0.8) 100%),
+      url("garden.jpg") center / cover no-repeat;
+  }
+  .title-block {
+    text-align: center;
+    z-index: 55;
+  }
+  .title-block h1 {
+    font-size: 36px;
+    letter-spacing: 0.24em;
+    color: #f8f2e4;
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.85);
+    margin-bottom: 12px;
+  }
+  .title-sub {
+    font-size: 12px;
+    letter-spacing: 0.28em;
+    color: rgba(245, 235, 214, 0.78);
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+  }
+  .title-actions {
+    width: 100%;
+    max-width: 260px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    z-index: 55;
+    margin-bottom: 16px;
+  }
+  #credit {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: rgba(255, 255, 255, 0.72);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+    z-index: 55;
+    text-align: center;
+  }
+
+  #blackout {
+    position: absolute;
+    inset: 0;
+    background: #000;
+    z-index: 40;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.45s ease;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    gap: 20px;
+  }
+  #blackout.show { opacity: 1; pointer-events: auto; }
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <div id="garden-layer">
+    <img id="scene-img" alt="庭">
+  </div>
+
+  <!-- 雪演出レイヤー（タイトル中は前面に重ねる） -->
+  <div id="snow-layer" class="active over-title"></div>
+
+  <div id="fusuma-left" class="fusuma">
+    <img id="img-fusuma-l" alt="左ふすま">
+  </div>
+  <div id="fusuma-right" class="fusuma">
+    <img id="img-fusuma-r" alt="右ふすま">
+  </div>
+  <div id="fusuma-seam"></div>
+
+  <div id="ui-overlay">
+    <div id="caption">ふすまを横にスライドして覗いてみてください</div>
+    <div id="controls">
+      <button id="next-btn" style="display:none;">目を離して、もう一度覗く</button>
+    </div>
+  </div>
+
+  <div id="blackout">
+    <div id="blackout-text" style="font-size:18px; letter-spacing:0.2em;">……</div>
+    <button id="turn-btn" style="display:none;">振り返る</button>
+    <button id="retry-btn" style="display:none;">最初から</button>
+  </div>
+
+  <!-- タイトル画面 -->
+  <div id="start-screen">
+    <div class="title-block">
+      <h1>初夢・覗き穴</h1>
+      <p class="title-sub">一富士、二鷹……</p>
+    </div>
+
+    <div class="title-actions">
+      <button id="start-btn">目を覚ます（スタート）</button>
+      <a class="link-btn" href="https://amatersu0234-hue.github.io/my-games/">トップページへ</a>
+    </div>
+
+    <div id="credit">© 2027 アメノウズメ All Rights Reserved.</div>
+  </div>
+</div>
+
+<script>
+const assets = {
+  fusumaLightL: "fusuma_light_l.jpg",
+  fusumaLightR: "fusuma_light_r.jpg",
+  fusumaDarkL: "fusuma_dark_l.jpg",
+  fusumaDarkR: "fusuma_dark_r.jpg",
+  garden: "garden.jpg",
+  sheep: "sheep.gif",
+  marmot: "marmot.gif",
+  cat: "cat.gif",
+  shadow: "shadow.gif",
+  eye: "eye.gif",
+  lookback: "lookback.gif"
+};
+
+// 先読み（切り替わり時のチラつき防止）
+Object.values(assets).forEach((src) => {
+  const img = new Image();
+  img.src = src;
+});
+
+const scenes = [
+  { key: "garden", text: "一富士、二鷹……静かなお正月の朝。", mood: "normal", darkFusuma: false, snow: false },
+  { key: "sheep", text: "あ、干支のひつじさんが来てる。", mood: "normal", darkFusuma: false, snow: false },
+  { key: "garden", text: "……雪、まだ降り止まないな。", mood: "normal", darkFusuma: false, snow: true },
+  { key: "shadow", text: "……灯籠の後ろ、誰かいる？", mood: "uneasy", darkFusuma: false, snow: false },
+  { key: "marmot", text: "見間違いか。可愛いマーモットだった。", mood: "normal", darkFusuma: false, snow: false },
+  { key: "shadow", text: "さっきより、少し近い気がする。", mood: "horror", darkFusuma: true, snow: false },
+  { key: "garden", text: "……ふすま、こんな色だったっけ。", mood: "uneasy", darkFusuma: true, snow: false },
+  { key: "cat", text: "三毛猫ちゃん……こっち見てる？", mood: "uneasy", darkFusuma: true, snow: false },
+  { key: "eye", text: "そこに、いる。", mood: "climax", darkFusuma: true, snow: false }
+];
+
+let step = 0;
+let isOpened = false;
+let isDarkFusuma = false;
+let openRatio = 0.0;
+
+const fusumaL = document.getElementById("fusuma-left");
+const fusumaR = document.getElementById("fusuma-right");
+const fusumaSeam = document.getElementById("fusuma-seam");
+const imgFusumaL = document.getElementById("img-fusuma-l");
+const imgFusumaR = document.getElementById("img-fusuma-r");
+const gardenLayer = document.getElementById("garden-layer");
+const snowLayer = document.getElementById("snow-layer");
+const sceneImg = document.getElementById("scene-img");
+const caption = document.getElementById("caption");
+const nextBtn = document.getElementById("next-btn");
+const blackout = document.getElementById("blackout");
+const blackoutText = document.getElementById("blackout-text");
+const turnBtn = document.getElementById("turn-btn");
+const retryBtn = document.getElementById("retry-btn");
+const startScreen = document.getElementById("start-screen");
+const startBtn = document.getElementById("start-btn");
+
+function initSnowflakes() {
+  snowLayer.innerHTML = "";
+  const count = 28;
+  for (let i = 0; i < count; i++) {
+    const flake = document.createElement("div");
+    flake.className = "snowflake";
+    const size = (Math.random() * 3.5 + 2).toFixed(1);
+    flake.style.width = `${size}px`;
+    flake.style.height = `${size}px`;
+    flake.style.left = `${(Math.random() * 110).toFixed(1)}%`;
+    flake.style.animationDuration = `${(Math.random() * 4 + 5).toFixed(2)}s`;
+    flake.style.animationDelay = `-${(Math.random() * 9).toFixed(2)}s`;
+    flake.style.opacity = (Math.random() * 0.5 + 0.4).toFixed(2);
+    snowLayer.appendChild(flake);
+  }
+}
+initSnowflakes();
+
+function setSnow(active) {
+  snowLayer.classList.toggle("active", Boolean(active));
+}
+
+function applyFusumaTheme(useDark) {
+  isDarkFusuma = useDark;
+  fusumaL.classList.toggle("dark-mode", useDark);
+  fusumaR.classList.toggle("dark-mode", useDark);
+  imgFusumaL.src = useDark ? assets.fusumaDarkL : assets.fusumaLightL;
+  imgFusumaR.src = useDark ? assets.fusumaDarkR : assets.fusumaLightR;
+}
+
+function setSceneImage(key) {
+  if (assets[key]) {
+    sceneImg.src = assets[key];
+    sceneImg.style.opacity = "1";
+  } else {
+    sceneImg.removeAttribute("src");
+    sceneImg.style.opacity = "0";
+  }
+}
+
+let audioCtx = null;
+let bgmTimer = null;
+let isBgmPlaying = false;
+
+function initAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === "suspended") audioCtx.resume();
+}
+
+function playFusumaSound() {
+  if (!audioCtx) return;
+  const duration = 0.45;
+  const bufferSize = audioCtx.sampleRate * duration;
+  const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * 0.4;
+
+  const noise = audioCtx.createBufferSource();
+  noise.buffer = buffer;
+
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = "bandpass";
+  filter.frequency.setValueAtTime(900, audioCtx.currentTime);
+  filter.frequency.exponentialRampToValueAtTime(450, audioCtx.currentTime + duration);
+  filter.Q.value = 2.5;
+
+  const gain = audioCtx.createGain();
+  gain.gain.setValueAtTime(0.01, audioCtx.currentTime);
+  gain.gain.linearRampToValueAtTime(0.18, audioCtx.currentTime + 0.08);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+
+  noise.connect(filter).connect(gain).connect(audioCtx.destination);
+  noise.start();
+}
+
+const kotoNotes = [587.33, 659.25, 783.99, 880.00, 1174.66, 880.00, 783.99, 659.25];
+let noteIdx = 0;
+function startNewYearBGM() {
+  if (isBgmPlaying) return;
+  isBgmPlaying = true;
+  bgmTimer = setInterval(() => {
+    if (!audioCtx || !isBgmPlaying) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "triangle";
+    osc.frequency.value = kotoNotes[noteIdx % kotoNotes.length];
+    noteIdx++;
+    gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.65);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.7);
+  }, 550);
+}
+
+function stopBGM() {
+  isBgmPlaying = false;
+  clearInterval(bgmTimer);
+}
+
+function playHorrorDrone() {
+  if (!audioCtx) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = "sawtooth";
+  osc.frequency.value = 55;
+  gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+  gain.gain.linearRampToValueAtTime(0.12, audioCtx.currentTime + 0.5);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 3.0);
+
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = "lowpass";
+  filter.frequency.value = 180;
+
+  osc.connect(filter).connect(gain).connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + 3.1);
+}
+
+function updateFusuma(ratio) {
+  openRatio = Math.max(0, Math.min(1, ratio));
+  const movePercent = openRatio * 100;
+  fusumaL.style.transform = `translateX(-${movePercent}%) rotateY(${openRatio * 2.5}deg)`;
+  fusumaR.style.transform = `translateX(${movePercent}%) rotateY(-${openRatio * 2.5}deg)`;
+  fusumaSeam.classList.toggle("closed", openRatio === 0);
+  gardenLayer.style.transform = `scale(${1 + openRatio * 0.04})`;
+}
+
+let isDragging = false;
+let startX = 0;
+
+document.getElementById("stage").addEventListener("pointerdown", (e) => {
+  if (e.target.tagName === "BUTTON" || e.target.tagName === "A" || startScreen.style.display !== "none") return;
+  isDragging = true;
+  startX = e.clientX;
+});
+
+window.addEventListener("pointermove", (e) => {
+  if (!isDragging) return;
+  if (Math.abs(e.clientX - startX) > 30 && !isOpened) openFusuma();
+});
+
+window.addEventListener("pointerup", () => { isDragging = false; });
+
+document.getElementById("stage").addEventListener("click", (e) => {
+  if (e.target.tagName === "BUTTON" || e.target.tagName === "A" || startScreen.style.display !== "none") return;
+  if (!isOpened) openFusuma();
+});
+
+function openFusuma() {
+  isOpened = true;
+  const current = scenes[step];
+  applyFusumaTheme(current.darkFusuma);
+  setSnow(current.snow);
+  playFusumaSound();
+
+  const isEyeClimax = current.mood === "climax";
+  updateFusuma(isEyeClimax ? 0.34 : 0.72);
+  caption.textContent = current.text;
+
+  if (current.mood === "horror") {
+    stopBGM();
+    playHorrorDrone();
+    gardenLayer.classList.add("flicker");
+  } else if (isEyeClimax) {
+    stopBGM();
+    playHorrorDrone();
+    gardenLayer.classList.add("flicker", "lunge");
+    nextBtn.style.display = "none";
+
+    setTimeout(() => {
+      blackout.classList.add("show");
+      blackoutText.textContent = "……後ろに、気配がする。";
+
+      setTimeout(() => {
+        gardenLayer.style.transition = "none";
+        gardenLayer.classList.remove("flicker", "lunge");
+        setSnow(false);
+        fusumaL.style.opacity = "0";
+        fusumaR.style.opacity = "0";
+        fusumaSeam.classList.remove("closed");
+        setSceneImage("lookback");
+        gardenLayer.style.transform = "scale(1.06)";
+        turnBtn.style.display = "inline-block";
+      }, 500);
+    }, 2600);
+    return;
+  } else {
+    gardenLayer.classList.remove("flicker", "lunge");
+  }
+
+  setTimeout(() => { nextBtn.style.display = "inline-block"; }, 500);
+}
+
+nextBtn.addEventListener("click", () => {
+  nextBtn.style.display = "none";
+  playFusumaSound();
+  setSnow(false);
+  updateFusuma(0.0);
+  isOpened = false;
+  gardenLayer.classList.remove("flicker", "lunge");
+
+  setTimeout(() => {
+    step++;
+    if (step < scenes.length) {
+      applyFusumaTheme(scenes[step].darkFusuma);
+      setSceneImage(scenes[step].key);
+      caption.textContent = "ふすまを横にスライド（またはタップ）";
+    }
+  }, 450);
+});
+
+startBtn.addEventListener("click", () => {
+  initAudio();
+  startNewYearBGM();
+  startScreen.style.display = "none";
+  snowLayer.classList.remove("over-title");
+  step = 0;
+  isOpened = false;
+  fusumaL.style.opacity = "1";
+  fusumaR.style.opacity = "1";
+  gardenLayer.style.transition = "transform 0.25s ease-out, filter 0.3s ease";
+  applyFusumaTheme(scenes[0].darkFusuma);
+  setSnow(false);
+  updateFusuma(0.0);
+  setSceneImage(scenes[0].key);
+});
+
+turnBtn.addEventListener("click", () => {
+  turnBtn.style.display = "none";
+  blackoutText.textContent = "";
+  playHorrorDrone();
+
+  setTimeout(() => {
+    gardenLayer.style.transition = "transform 0.25s ease-out, filter 0.3s ease";
+    blackout.classList.remove("show");
+    gardenLayer.classList.add("flicker", "lunge");
+    caption.textContent = "今年も、よろしくね。";
+
+    setTimeout(() => {
+      retryBtn.style.display = "inline-block";
+      blackout.style.background = "rgba(0,0,0,0.45)";
+      blackout.classList.add("show");
+    }, 2200);
+  }, 220);
+});
+
+retryBtn.addEventListener("click", () => {
+  location.reload();
+});
+
+// 初期描画
+applyFusumaTheme(false);
+setSceneImage("garden");
+</script>
+</body>
+</html>
