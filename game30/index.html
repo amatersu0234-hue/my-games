@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>除夜の鐘とぴょんぴょんマーモット 3D</title>
+<style>
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #070b1a;
+    font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", sans-serif;
+    color: #fff;
+  }
+  #scene-container {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+  }
+
+  /* 固定UIオーバーレイ */
+  .ui-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: env(safe-area-inset-top, 12px) 14px env(safe-area-inset-bottom, 10px);
+  }
+
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .top-left {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  /* 独立した鐘カウント表示 */
+  .bell-counter {
+    pointer-events: auto;
+    background: rgba(15, 22, 42, 0.78);
+    border: 2px solid rgba(255, 215, 130, 0.65);
+    border-radius: 16px;
+    padding: 8px 16px;
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(4px);
+  }
+  .bell-counter .label {
+    font-size: 13px;
+    color: #ffe2a8;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+  }
+  .bell-counter .count {
+    font-size: 26px;
+    font-weight: 900;
+    color: #fff6dc;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 0 10px rgba(255, 210, 120, 0.5);
+  }
+  .bell-counter .max {
+    font-size: 14px;
+    color: #d6c8ad;
+    font-weight: 700;
+  }
+
+  .top-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+  }
+
+  /* トップページに戻るボタン */
+  .home-btn {
+    pointer-events: auto;
+    text-decoration: none;
+    background: rgba(15, 22, 42, 0.78);
+    border: 1.5px solid rgba(255, 255, 255, 0.45);
+    color: #f7f4eb;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 8px 12px;
+    border-radius: 999px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(4px);
+    transition: transform 0.12s ease, background 0.15s ease;
+  }
+  .home-btn:active {
+    transform: scale(0.95);
+    background: rgba(40, 52, 85, 0.9);
+  }
+
+  .bottom-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding-bottom: 4px;
+  }
+
+  /* 下部の鐘を撞くボタン */
+  #ring-btn {
+    pointer-events: auto;
+    width: min(86vw, 320px);
+    padding: 15px 24px;
+    border-radius: 999px;
+    border: 2px solid #ffd57a;
+    background: linear-gradient(180deg, #b83b2c 0%, #7d1d18 100%);
+    color: #fff6e0;
+    font-size: 20px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5), inset 0 2px 0 rgba(255, 230, 175, 0.45);
+    cursor: pointer;
+    transition: transform 0.08s ease, filter 0.12s ease;
+  }
+  #ring-btn:active {
+    transform: translateY(2px) scale(0.97);
+    filter: brightness(1.08);
+  }
+
+  /* 108回後のおみくじを引くボタン */
+  #omikuji-btn {
+    pointer-events: auto;
+    display: none;
+    width: min(86vw, 310px);
+    padding: 14px 22px;
+    border-radius: 999px;
+    border: 2px solid #fff0b8;
+    background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+    color: #fffdf5;
+    font-size: 19px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    box-shadow: 0 8px 24px rgba(245, 158, 11, 0.55);
+    cursor: pointer;
+    animation: pulseGlow 1.5s ease-in-out infinite;
+  }
+  #omikuji-btn.show {
+    display: inline-block;
+  }
+  @keyframes pulseGlow {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.04); }
+  }
+
+  /* おみくじ飛び出しモーダル */
+  .omikuji-backdrop {
+    pointer-events: auto;
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 9, 22, 0.62);
+    z-index: 40;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    backdrop-filter: blur(3px);
+  }
+  .omikuji-backdrop.open {
+    display: flex;
+  }
+  .omikuji-card {
+    width: min(84vw, 320px);
+    background: linear-gradient(180deg, #fffaf0 0%, #f5e6c4 100%);
+    color: #2b1810;
+    border: 4px solid #c99738;
+    border-radius: 24px;
+    padding: 26px 20px 22px;
+    text-align: center;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7), 0 0 30px rgba(255, 214, 110, 0.55);
+    animation: omikujiPopSpin 0.65s cubic-bezier(0.22, 1.38, 0.36, 1) forwards;
+  }
+  @keyframes omikujiPopSpin {
+    0% {
+      opacity: 0;
+      transform: scale(0.15) rotate(-540deg) translateY(80px);
+    }
+    68% {
+      opacity: 1;
+      transform: scale(1.1) rotate(12deg) translateY(-14px);
+    }
+    85% {
+      transform: scale(0.96) rotate(-4deg) translateY(6px);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1) rotate(0deg) translateY(0);
+    }
+  }
+  .omikuji-sub {
+    font-size: 12px;
+    font-weight: 700;
+    color: #8a5a14;
+    letter-spacing: 0.14em;
+    margin-bottom: 6px;
+  }
+  .omikuji-rank {
+    font-size: 46px;
+    font-weight: 900;
+    line-height: 1.15;
+    margin: 4px 0 12px;
+    text-shadow: 0 2px 0 rgba(255, 255, 255, 0.8);
+  }
+  .omikuji-rank.daikichi { color: #c81e1e; }
+  .omikuji-rank.chukichi { color: #b45309; }
+  .omikuji-rank.shokichi { color: #1d4ed8; }
+  .omikuji-msg {
+    font-size: 14px;
+    line-height: 1.6;
+    color: #3f291c;
+    margin-bottom: 18px;
+    font-weight: 600;
+  }
+  .omikuji-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+  }
+  .omikuji-close {
+    background: #8c1d18;
+    color: #fff8e7;
+    border: 2px solid #e6b85c;
+    border-radius: 999px;
+    padding: 10px 22px;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .omikuji-retry {
+    background: #fff3d6;
+    color: #5c3712;
+    border: 2px solid #c99738;
+    border-radius: 999px;
+    padding: 10px 16px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* クレジット表記 */
+  .credit {
+    font-size: 11px;
+    color: rgba(255, 250, 238, 0.72);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+    letter-spacing: 0.02em;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<div id="scene-container"></div>
+
+<div class="ui-layer">
+  <div class="top-bar">
+    <div class="top-left">
+      <div class="bell-counter" aria-label="除夜の鐘カウント">
+        <span class="label">除夜の鐘</span>
+        <span class="count" id="bell-count">0</span>
+        <span class="max">/ 108</span>
+      </div>
+    </div>
+    <div class="top-right">
+      <a class="home-btn" href="https://amatersu0234-hue.github.io/my-games/">トップページに戻る</a>
+    </div>
+  </div>
+
+  <div class="bottom-area">
+    <button id="omikuji-btn" type="button">おみくじを引く</button>
+    <button id="ring-btn" type="button">鐘を撞く</button>
+    <div class="credit">© 2026 アメノウズメ All Rights Reserved.</div>
+  </div>
+</div>
+
+<!-- おみくじ飛び出しモーダル -->
+<div class="omikuji-backdrop" id="omikuji-backdrop" role="dialog" aria-modal="true" aria-label="おみくじ結果">
+  <div class="omikuji-card" id="omikuji-card">
+    <div class="omikuji-sub">令和新年 除夜の鐘おみくじ</div>
+    <div class="omikuji-rank" id="omikuji-rank">大吉</div>
+    <div class="omikuji-msg" id="omikuji-msg"></div>
+    <div class="omikuji-actions">
+      <button class="omikuji-retry" id="omikuji-retry" type="button">もう一度引く</button>
+      <button class="omikuji-close" id="omikuji-close" type="button">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<!-- Three.js (CDN) -->
+<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+<script>
+(() => {
+  // ===== 状態管理 =====
+  let bellCount = 0;
+  const MAX_BELL = 108;
+  let completed108 = false;
+
+  const countEl = document.getElementById('bell-count');
+  const ringBtn = document.getElementById('ring-btn');
+  const omikujiBtn = document.getElementById('omikuji-btn');
+  const omikujiBackdrop = document.getElementById('omikuji-backdrop');
+  const omikujiCard = document.getElementById('omikuji-card');
+  const omikujiRankEl = document.getElementById('omikuji-rank');
+  const omikujiMsgEl = document.getElementById('omikuji-msg');
+
+  // 10スロット定義（前列5体・後列4体・108回目でClown合流／GitHub画像パス）
+  const CHAR_SLOTS = [
+    { id: 'marmot',       src: './assets/marmot.png',       x: -2.8,  z: 4.5,  baseY: 0.78, scaleH: 1.48, isClown: false },
+    { id: 'white_marmot', src: './assets/white_marmot.png', x: -1.4,  z: 4.65, baseY: 0.78, scaleH: 1.48, isClown: false },
+    { id: 'rabbit',       src: './assets/rabbit.png',       x:  0.0,  z: 4.72, baseY: 0.80, scaleH: 1.52, isClown: false },
+    { id: 'tanuki',       src: './assets/tanuki.png',       x:  1.4,  z: 4.65, baseY: 0.78, scaleH: 1.48, isClown: false },
+    { id: 'fox',          src: './assets/fox.png',          x:  2.8,  z: 4.5,  baseY: 0.78, scaleH: 1.48, isClown: false },
+    { id: 'shiba',        src: './assets/shiba.png',        x: -2.15, z: 3.1,  baseY: 1.25, scaleH: 1.42, isClown: false },
+    { id: 'cat',          src: './assets/cat.png',          x: -0.72, z: 3.0,  baseY: 1.25, scaleH: 1.40, isClown: false },
+    { id: 'deer',         src: './assets/deer.png',         x:  0.72, z: 3.0,  baseY: 1.30, scaleH: 1.50, isClown: false },
+    { id: 'foal',         src: './assets/foal.png',         x:  2.15, z: 3.1,  baseY: 1.30, scaleH: 1.50, isClown: false },
+    { id: 'clown',        src: './assets/clown.png',        x:  0.0,  z: 5.55, baseY: 0.88, scaleH: 1.68, isClown: true  }
+  ];
+
+  // ===== 外周フラッドフィル透明化（白マーモット内側保護） =====
+  function floodFillTransparentCanvas(img) {
+    const w = img.naturalWidth || img.width;
+    const h = img.naturalHeight || img.height;
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0, w, h);
+
+    const imgData = ctx.getImageData(0, 0, w, h);
+    const data = imgData.data;
+
+    let hasTransparent = false;
+    for (let i = 3; i < data.length; i += 16) {
+      if (data[i] < 245) {
+        hasTransparent = true;
+        break;
+      }
+    }
+    if (hasTransparent) return canvas;
+
+    const isBgWhite = (idx) => {
+      const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+      const max = Math.max(r, g, b);
+      const min = Math.min(r, g, b);
+      return r >= 238 && g >= 238 && b >= 238 && (max - min) <= 18;
+    };
+
+    const visited = new Uint8Array(w * h);
+    const queue = [];
+
+    const pushIfWhite = (x, y) => {
+      if (x < 0 || x >= w || y < 0 || y >= h) return;
+      const p = y * w + x;
+      if (visited[p]) return;
+      const idx = p * 4;
+      if (isBgWhite(idx)) {
+        visited[p] = 1;
+        queue.push(p);
+      }
+    };
+
+    for (let x = 0; x < w; x++) {
+      pushIfWhite(x, 0);
+      pushIfWhite(x, h - 1);
+    }
+    for (let y = 0; y < h; y++) {
+      pushIfWhite(0, y);
+      pushIfWhite(w - 1, y);
+    }
+
+    let head = 0;
+    while (head < queue.length) {
+      const p = queue[head++];
+      data[p * 4 + 3] = 0;
+      const x = p % w;
+      const y = (p / w) | 0;
+      pushIfWhite(x - 1, y);
+      pushIfWhite(x + 1, y);
+      pushIfWhite(x, y - 1);
+      pushIfWhite(x, y + 1);
+    }
+
+    ctx.putImageData(imgData, 0, 0);
+    return canvas;
+  }
+
+  // ===== Web Audio（鐘の音＋さくらさくらチップチューンBGM＋おみくじ音） =====
+  let audioCtx = null;
+  let bgmTimer = null;
+  let bgmPlaying = false;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return null;
+      audioCtx = new AudioContextClass();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+    return audioCtx;
+  }
+
+  function playBellSound() {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const freqs = [110, 220.6, 277.2, 415.3];
+    const gains = [0.38, 0.18, 0.11, 0.06];
+    const durations = [4.5, 3.6, 2.8, 1.9];
+
+    freqs.forEach((f, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = i === 0 ? 'sine' : 'triangle';
+      osc.frequency.setValueAtTime(f, now);
+      osc.frequency.exponentialRampToValueAtTime(f * 0.992, now + durations[i]);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(gains[i], now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + durations[i]);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + durations[i] + 0.05);
+    });
+  }
+
+  function playOmikujiPopSound() {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'square';
+      const t = now + idx * 0.065;
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(0.07, t + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.2);
+    });
+  }
+
+  // さくらさくら（チップチューンループ）
+  const SAKURA_NOTES = [
+    [440.00, 0.45], [440.00, 0.45], [493.88, 0.9],
+    [440.00, 0.45], [440.00, 0.45], [493.88, 0.9],
+    [440.00, 0.45], [493.88, 0.45], [523.25, 0.45], [493.88, 0.45],
+    [440.00, 0.45], [392.00, 0.45], [329.63, 0.9],
+    [392.00, 0.45], [440.00, 0.45], [392.00, 0.9],
+    [329.63, 0.45], [392.00, 0.45], [329.63, 0.9]
+  ];
+
+  function startSakuraChiptuneBgm() {
+    if (bgmPlaying) return;
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    bgmPlaying = true;
+
+    let step = 0;
+    const scheduleNext = () => {
+      if (!bgmPlaying) return;
+      const [freq, dur] = SAKURA_NOTES[step % SAKURA_NOTES.length];
+      const now = ctx.currentTime;
+
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(freq, now);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.055, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur * 0.92);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur);
+
+      step++;
+      bgmTimer = setTimeout(scheduleNext, dur * 1000);
+    };
+    scheduleNext();
+  }
+
+  // ===== Three.js 基本セットアップ =====
+  const container = document.getElementById('scene-container');
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x091024);
+  scene.fog = new THREE.FogExp2(0x0d1530, 0.018);
+
+  const camera = new THREE.PerspectiveCamera(
+    52,
+    window.innerWidth / window.innerHeight,
+    0.1,
+    220
+  );
+
+  const baseCamPos = new THREE.Vector3(0, 4.7, 14.5);
+  const baseCamLook = new THREE.Vector3(0, 2.25, 0.9);
+  let camMode = 'normal';
+
+  function updateCameraForAspect() {
+    const aspect = window.innerWidth / window.innerHeight;
+    if (aspect < 0.72) {
+      baseCamPos.set(0, 4.9, 17.6);
+      baseCamLook.set(0, 2.1, 1.2);
+    } else if (aspect < 1.0) {
+      baseCamPos.set(0, 4.7, 15.6);
+      baseCamLook.set(0, 2.2, 1.0);
+    } else {
+      baseCamPos.set(0, 4.6, 13.8);
+      baseCamLook.set(0, 2.35, 0.6);
+    }
+    camera.aspect = aspect;
+    camera.updateProjectionMatrix();
+    if (camMode === 'normal') {
+      camera.position.copy(baseCamPos);
+      camera.lookAt(baseCamLook);
+    }
+  }
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  container.appendChild(renderer.domElement);
+
+  // ===== ライティング =====
+  const ambientLight = new THREE.AmbientLight(0x88a2d8, 0.65);
+  scene.add(ambientLight);
+
+  const moonLight = new THREE.DirectionalLight(0xcce0ff, 0.9);
+  moonLight.position.set(-10, 18, 12);
+  moonLight.castShadow = true;
+  moonLight.shadow.mapSize.set(1024, 1024);
+  scene.add(moonLight);
+
+  const warmLightL = new THREE.PointLight(0xffb55c, 2.4, 16);
+  warmLightL.position.set(-3.6, 3.2, 2.6);
+  scene.add(warmLightL);
+
+  const warmLightR = new THREE.PointLight(0xffb55c, 2.4, 16);
+  warmLightR.position.set(3.6, 3.2, 2.6);
+  scene.add(warmLightR);
+
+  // ===== 夜空の星 =====
+  const starGeo = new THREE.BufferGeometry();
+  const starCount = 500;
+  const starPositions = new Float32Array(starCount * 3);
+  for (let i = 0; i < starCount; i++) {
+    const r = 45 + Math.random() * 65;
+    const theta = Math.random() * Math.PI * 2;
+    const phi = Math.random() * Math.PI * 0.55;
+    starPositions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+    starPositions[i * 3 + 1] = r * Math.cos(phi) + 8;
+    starPositions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta) - 10;
+  }
+  starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+  const starMat = new THREE.PointsMaterial({ color: 0xfff6dc, size: 0.4, transparent: true, opacity: 0.9 });
+  scene.add(new THREE.Points(starGeo, starMat));
+
+  // ===== 月 =====
+  const moonMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(2.2, 24, 24),
+    new THREE.MeshBasicMaterial({ color: 0xfff2c6 })
+  );
+  moonMesh.position.set(-13, 18, -32);
+  scene.add(moonMesh);
+
+  // ===== 境内の地面と石畳 =====
+  const groundMat = new THREE.MeshStandardMaterial({ color: 0x262936, roughness: 0.95 });
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(42, 48), groundMat);
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  const stoneMat = new THREE.MeshStandardMaterial({ color: 0x4b4f5c, roughness: 0.85 });
+  for (let i = 0; i < 6; i++) {
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.08, 1.3), stoneMat);
+    slab.position.set(0, 0.04, 3.2 + i * 1.65);
+    slab.receiveShadow = true;
+    scene.add(slab);
+  }
+
+  // ===== 鐘楼（しょうろう） =====
+  const woodMat = new THREE.MeshStandardMaterial({ color: 0x4a2c1d, roughness: 0.85 });
+  const roofMat = new THREE.MeshStandardMaterial({ color: 0x1e2530, roughness: 0.7 });
+  const stoneBaseMat = new THREE.MeshStandardMaterial({ color: 0x5c5f66, roughness: 0.9 });
+
+  const base = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.65, 5.2), stoneBaseMat);
+  base.position.set(0, 0.325, -0.8);
+  base.receiveShadow = true;
+  base.castShadow = true;
+  scene.add(base);
+
+  const pillarGeo = new THREE.CylinderGeometry(0.18, 0.22, 4.6, 12);
+  [[-2.0, -2.5], [2.0, -2.5], [-2.0, 0.9], [2.0, 0.9]].forEach(([x, z]) => {
+    const p = new THREE.Mesh(pillarGeo, woodMat);
+    p.position.set(x, 2.9, z);
+    p.castShadow = true;
+    p.receiveShadow = true;
+    scene.add(p);
+  });
+
+  const beamGeo = new THREE.BoxGeometry(4.6, 0.28, 0.28);
+  [-2.5, 0.9].forEach(z => {
+    const beam = new THREE.Mesh(beamGeo, woodMat);
+    beam.position.set(0, 5.15, z);
+    beam.castShadow = true;
+    scene.add(beam);
+  });
+  const crossBeam = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, 4.0), woodMat);
+  crossBeam.position.set(0, 5.15, -0.8);
+  scene.add(crossBeam);
+
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(4.8, 2.1, 4), roofMat);
+  roof.position.set(0, 6.25, -0.8);
+  roof.rotation.y = Math.PI / 4;
+  roof.castShadow = true;
+  scene.add(roof);
+
+  const lanternMat = new THREE.MeshBasicMaterial({ color: 0xffd082 });
+  [-2.0, 2.0].forEach(x => {
+    const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 12), lanternMat);
+    lantern.scale.set(1, 1.35, 1);
+    lantern.position.set(x, 4.25, 1.15);
+    scene.add(lantern);
+  });
+
+  // ===== 釣鐘（つりがね） =====
+  const bellPivot = new THREE.Group();
+  bellPivot.position.set(0, 5.05, -0.8);
+  scene.add(bellPivot);
+
+  const bellMat = new THREE.MeshStandardMaterial({ color: 0x3b4844, metalness: 0.72, roughness: 0.32 });
+  const hanger = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.8, 10), bellMat);
+  hanger.position.set(0, -0.4, 0);
+  bellPivot.add(hanger);
+
+  const bellBody = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.98, 2.35, 24), bellMat);
+  bellBody.position.set(0, -1.9, 0);
+  bellBody.castShadow = true;
+  bellPivot.add(bellBody);
+
+  const bellRim = new THREE.Mesh(new THREE.TorusGeometry(0.97, 0.08, 12, 28), bellMat);
+  bellRim.rotation.x = Math.PI / 2;
+  bellRim.position.set(0, -3.05, 0);
+  bellPivot.add(bellRim);
+
+  const goldBandMat = new THREE.MeshStandardMaterial({ color: 0x8f7748, metalness: 0.75, roughness: 0.3 });
+  const bellBand = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.035, 8, 28), goldBandMat);
+  bellBand.rotation.x = Math.PI / 2;
+  bellBand.position.set(0, -2.55, 0);
+  bellPivot.add(bellBand);
+
+  // ===== 撞木（しゅもく） =====
+  const strikerPivot = new THREE.Group();
+  strikerPivot.position.set(2.35, 4.9, -0.8);
+  scene.add(strikerPivot);
+
+  const ropeMat = new THREE.MeshStandardMaterial({ color: 0xc2b280, roughness: 0.9 });
+  const ropeGeo = new THREE.CylinderGeometry(0.03, 0.03, 2.4, 6);
+  const ropeL = new THREE.Mesh(ropeGeo, ropeMat);
+  ropeL.position.set(-0.7, -1.2, 0);
+  strikerPivot.add(ropeL);
+
+  const ropeR = new THREE.Mesh(ropeGeo, ropeMat);
+  ropeR.position.set(0.7, -1.2, 0);
+  strikerPivot.add(ropeR);
+
+  const strikerLog = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.18, 0.2, 2.5, 14),
+    new THREE.MeshStandardMaterial({ color: 0x7c5234, roughness: 0.85 })
+  );
+  strikerLog.rotation.z = Math.PI / 2;
+  strikerLog.position.set(-0.15, -2.4, 0);
+  strikerLog.castShadow = true;
+  strikerPivot.add(strikerLog);
+
+  // ===== 2D手描き素材（板ポリ・GitHub自動読込＆外周フラッドフィル透明化） =====
+  const charStates = {};
+  CHAR_SLOTS.forEach((slot, idx) => {
+    const planeGeo = new THREE.PlaneGeometry(slot.scaleH, slot.scaleH);
+    const mat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      alphaTest: 0.05,
+      opacity: 0,
+      side: THREE.DoubleSide
+    });
+    const mesh = new THREE.Mesh(planeGeo, mat);
+    mesh.position.set(slot.x, slot.baseY, slot.z);
+    mesh.visible = !slot.isClown;
+    scene.add(mesh);
+
+    charStates[slot.id] = {
+      slot,
+      mesh,
+      mat,
+      loaded: false,
+      jumpY: 0,
+      jumpVel: 0,
+      phaseDelay: idx * 0.04
+    };
+
+    const img = new Image();
+    img.onload = () => {
+      const processedCanvas = floodFillTransparentCanvas(img);
+      const tex = new THREE.CanvasTexture(processedCanvas);
+      tex.needsUpdate = true;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const aspect = img.width && img.height ? img.width / img.height : 1;
+      const baseH = slot.scaleH;
+      mesh.geometry.dispose();
+      mesh.geometry = new THREE.PlaneGeometry(baseH * aspect, baseH);
+      mat.map = tex;
+      mat.opacity = 1;
+      mat.needsUpdate = true;
+      charStates[slot.id].loaded = true;
+    };
+    img.src = slot.src;
+  });
+
+  // ===== 3D花火システム =====
+  const fireworks = [];
+  const FIREWORK_COLORS = [0xff6b6b, 0xffd166, 0x72efdd, 0xc77dff, 0xff9f1c, 0xff85a1];
+
+  function spawnFireworkBurst() {
+    const origin = new THREE.Vector3(
+      (Math.random() - 0.5) * 18,
+      11 + Math.random() * 7,
+      -12 - Math.random() * 14
+    );
+    const color = FIREWORK_COLORS[(Math.random() * FIREWORK_COLORS.length) | 0];
+    const count = 64;
+    const positions = new Float32Array(count * 3);
+    const velocities = [];
+
+    for (let i = 0; i < count; i++) {
+      positions[i * 3] = origin.x;
+      positions[i * 3 + 1] = origin.y;
+      positions[i * 3 + 2] = origin.z;
+
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      const speed = 3.2 + Math.random() * 5.2;
+      velocities.push(new THREE.Vector3(
+        Math.sin(phi) * Math.cos(theta) * speed,
+        Math.cos(phi) * speed + 1.2,
+        Math.sin(phi) * Math.sin(theta) * speed
+      ));
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const mat = new THREE.PointsMaterial({
+      color,
+      size: 0.55,
+      transparent: true,
+      opacity: 1
+    });
+    const points = new THREE.Points(geo, mat);
+    scene.add(points);
+    fireworks.push({ points, geo, mat, velocities, age: 0, maxAge: 1.9 });
+  }
+
+  // ===== カメラ演出（normal | pullBack | lookUp | settle） =====
+  let finaleTimer = 0;
+  let fireworkSpawnTimer = 0;
+  const curCamPos = baseCamPos.clone();
+  const curCamLook = baseCamLook.clone();
+  updateCameraForAspect();
+  curCamPos.copy(baseCamPos);
+  curCamLook.copy(baseCamLook);
+
+  // ===== アニメーション状態 =====
+  let strikerPhase = 'idle';
+  let phaseTimer = 0;
+  let bellAngleVel = 0;
+  let bellAngle = 0;
+  let camShake = 0;
+  let jumpQueue = [];
+
+  function triggerJumpWave() {
+    const progressBoost = 1 + (bellCount / MAX_BELL) * 1.4;
+    Object.values(charStates).forEach(st => {
+      if (st.slot.isClown && bellCount < MAX_BELL) return;
+      jumpQueue.push({
+        st,
+        timer: st.phaseDelay,
+        power: (6.0 + Math.random() * 2.0) * progressBoost
+      });
+    });
+  }
+
+  function start108Finale() {
+    if (completed108) return;
+    completed108 = true;
+
+    const clown = charStates['clown'];
+    if (clown) {
+      clown.mesh.visible = true;
+      clown.jumpVel = 9.5;
+    }
+
+    camMode = 'pullBack';
+    finaleTimer = 0;
+    fireworkSpawnTimer = 0;
+    spawnFireworkBurst();
+
+    startSakuraChiptuneBgm();
+    omikujiBtn.classList.add('show');
+  }
+
+  function triggerRing() {
+    if (bellCount < MAX_BELL) {
+      bellCount++;
+      countEl.textContent = String(bellCount);
+      if (bellCount >= MAX_BELL) {
+        start108Finale();
+      }
+    }
+    strikerPhase = 'pull';
+    phaseTimer = 0;
+  }
+
+  ringBtn.addEventListener('click', triggerRing);
+
+  // ===== おみくじ演出（大吉・中吉・小吉） =====
+  const OMIKUJI_LIST = [
+    {
+      rank: '大吉',
+      cls: 'daikichi',
+      msg: '108の煩悩を払い、最高の追い風が吹く年！マーモットたちも大喝采🎉'
+    },
+    {
+      rank: '中吉',
+      cls: 'chukichi',
+      msg: 'コツコツ積み重ねた工夫が実を結ぶ年。嬉しいサプライズも待っていそう！'
+    },
+    {
+      rank: '小吉',
+      cls: 'shokichi',
+      msg: '小さな幸せとほっこり瞬間が続く年。焦らずマイペースで福を呼ぼう。'
+    }
+  ];
+
+  function openOmikujiModal() {
+    const pick = OMIKUJI_LIST[(Math.random() * OMIKUJI_LIST.length) | 0];
+    omikujiRankEl.textContent = pick.rank;
+    omikujiRankEl.className = `omikuji-rank ${pick.cls}`;
+    omikujiMsgEl.textContent = pick.msg;
+
+    omikujiCard.style.animation = 'none';
+    void omikujiCard.offsetWidth;
+    omikujiCard.style.animation = '';
+
+    omikujiBackdrop.classList.add('open');
+    playOmikujiPopSound();
+  }
+
+  omikujiBtn.addEventListener('click', openOmikujiModal);
+  document.getElementById('omikuji-retry').addEventListener('click', openOmikujiModal);
+  document.getElementById('omikuji-close').addEventListener('click', () => {
+    omikujiBackdrop.classList.remove('open');
+  });
+
+  // ===== リサイズ対応 =====
+  window.addEventListener('resize', () => {
+    updateCameraForAspect();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  // ===== メインループ =====
+  const clock = new THREE.Clock();
+  function animate() {
+    requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.05);
+
+    if (strikerPhase === 'pull') {
+      phaseTimer += dt;
+      const t = Math.min(phaseTimer / 0.16, 1);
+      strikerPivot.position.x = 2.35 + t * 0.9;
+      if (t >= 1) {
+        strikerPhase = 'strike';
+        phaseTimer = 0;
+      }
+    } else if (strikerPhase === 'strike') {
+      phaseTimer += dt;
+      const t = Math.min(phaseTimer / 0.09, 1);
+      strikerPivot.position.x = 3.25 - t * 1.35;
+      if (t >= 1) {
+        strikerPhase = 'return';
+        phaseTimer = 0;
+        bellAngleVel = 0.9;
+        camShake = 0.18;
+        playBellSound();
+        triggerJumpWave();
+      }
+    } else if (strikerPhase === 'return') {
+      phaseTimer += dt;
+      const t = Math.min(phaseTimer / 0.35, 1);
+      strikerPivot.position.x = 1.9 + t * 0.45;
+      if (t >= 1) {
+        strikerPivot.position.x = 2.35;
+        strikerPhase = 'idle';
+      }
+    }
+
+    const springK = 14.0;
+    const damping = 0.92;
+    bellAngleVel += -springK * bellAngle * dt;
+    bellAngleVel *= Math.pow(damping, dt * 60);
+    bellAngle += bellAngleVel * dt;
+    bellPivot.rotation.z = bellAngle;
+
+    for (let i = jumpQueue.length - 1; i >= 0; i--) {
+      const item = jumpQueue[i];
+      item.timer -= dt;
+      if (item.timer <= 0) {
+        item.st.jumpVel = item.power;
+        jumpQueue.splice(i, 1);
+      }
+    }
+
+    const gravity = 20.0;
+    Object.values(charStates).forEach(st => {
+      if (st.jumpY > 0 || st.jumpVel > 0) {
+        st.jumpY += st.jumpVel * dt;
+        st.jumpVel -= gravity * dt;
+        if (st.jumpY <= 0) {
+          st.jumpY = 0;
+          st.jumpVel = 0;
+        }
+      }
+      st.mesh.position.y = st.slot.baseY + st.jumpY;
+      st.mesh.lookAt(camera.position.x, st.mesh.position.y, camera.position.z);
+    });
+
+    if (completed108) {
+      fireworkSpawnTimer += dt;
+      if (fireworkSpawnTimer >= 0.85) {
+        fireworkSpawnTimer = 0;
+        spawnFireworkBurst();
+      }
+    }
+    for (let i = fireworks.length - 1; i >= 0; i--) {
+      const fw = fireworks[i];
+      fw.age += dt;
+      const posAttr = fw.geo.getAttribute('position');
+      for (let j = 0; j < fw.velocities.length; j++) {
+        const v = fw.velocities[j];
+        v.y -= 2.8 * dt;
+        posAttr.array[j * 3] += v.x * dt;
+        posAttr.array[j * 3 + 1] += v.y * dt;
+        posAttr.array[j * 3 + 2] += v.z * dt;
+      }
+      posAttr.needsUpdate = true;
+      fw.mat.opacity = Math.max(0, 1 - fw.age / fw.maxAge);
+      if (fw.age >= fw.maxAge) {
+        scene.remove(fw.points);
+        fw.geo.dispose();
+        fw.mat.dispose();
+        fireworks.splice(i, 1);
+      }
+    }
+
+    let targetPos = baseCamPos;
+    let targetLook = baseCamLook;
+
+    if (camMode === 'pullBack') {
+      finaleTimer += dt;
+      targetPos = new THREE.Vector3(0, 6.2, baseCamPos.z + 6.5);
+      targetLook = new THREE.Vector3(0, 5.2, -4.0);
+      if (finaleTimer >= 2.2) {
+        camMode = 'lookUp';
+        finaleTimer = 0;
+      }
+    } else if (camMode === 'lookUp') {
+      finaleTimer += dt;
+      targetPos = new THREE.Vector3(0, 3.6, baseCamPos.z + 2.0);
+      targetLook = new THREE.Vector3(0, 14.5, -14.0);
+      if (finaleTimer >= 3.8) {
+        camMode = 'settle';
+        finaleTimer = 0;
+      }
+    } else if (camMode === 'settle') {
+      targetPos = baseCamPos;
+      targetLook = baseCamLook;
+    }
+
+    curCamPos.lerp(targetPos, Math.min(1, dt * 2.4));
+    curCamLook.lerp(targetLook, Math.min(1, dt * 2.4));
+
+    if (camShake > 0.001) {
+      camera.position.set(
+        curCamPos.x + (Math.random() - 0.5) * camShake,
+        curCamPos.y + (Math.random() - 0.5) * camShake,
+        curCamPos.z
+      );
+      camShake *= Math.pow(0.84, dt * 60);
+    } else {
+      camera.position.copy(curCamPos);
+      camShake = 0;
+    }
+    camera.lookAt(curCamLook);
+
+    renderer.render(scene, camera);
+  }
+  animate();
+})();
+</script>
+</body>
+</html>
