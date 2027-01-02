@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>10円、ください。</title>
+<link rel="preload" as="image" href="1798801313080.jpg">
+<link rel="preload" as="image" href="1798775139796.jpg">
+<link rel="preload" as="image" href="1798800370308.gif">
+<link rel="preload" as="image" href="1798799689395.gif">
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
   body {
@@ -51,7 +55,9 @@
   #title-screen {
     position: fixed; inset: 0; z-index: 30;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    background: radial-gradient(circle at center, rgba(18,14,11,0.94) 0%, rgba(4,3,3,1) 100%);
+    background:
+      radial-gradient(circle at center, rgba(18,14,11,0.58) 0%, rgba(4,3,3,0.92) 100%),
+      url('1798801313080.jpg') center center / cover no-repeat;
     text-align: center; padding: 20px;
   }
   #title-screen h1 {
@@ -59,7 +65,8 @@
     color: #dfceb2; text-shadow: 0 0 16px rgba(160,40,30,0.5), 2px 2px 0 #150f0b;
   }
   #title-screen .sub {
-    font-size: 0.82rem; color: #8e7f70; margin-bottom: 22px; letter-spacing: 0.08em;
+    font-size: 0.82rem; color: #c4b5a5; margin-bottom: 22px; letter-spacing: 0.08em;
+    text-shadow: 0 1px 6px rgba(0,0,0,0.9);
   }
   .btn-start {
     background: #36241a; color: #f2e6d5; border: 1px solid #6b4f3a;
@@ -70,13 +77,14 @@
   .btn-start:active { transform: translateY(2px); background: #453022; }
   .btn-top-back {
     margin-top: 14px;
-    background: transparent; color: #a79683; border: 1px solid #4a3a2d;
+    background: rgba(12,9,7,0.65); color: #c7b6a3; border: 1px solid #5e4b3b;
     padding: 8px 22px; font-size: 0.82rem; border-radius: 6px;
     letter-spacing: 0.08em; text-decoration: none; cursor: pointer;
   }
-  .btn-top-back:active { background: rgba(255,255,255,0.06); }
+  .btn-top-back:active { background: rgba(255,255,255,0.08); }
   .copyright {
-    position: absolute; bottom: 18px; font-size: 0.72rem; color: #6a6054; letter-spacing: 0.08em;
+    position: absolute; bottom: 18px; font-size: 0.72rem; color: #9a8d7e; letter-spacing: 0.08em;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.9);
   }
 
   /* HUD */
@@ -351,13 +359,13 @@
     <div id="prize-slot-grid" class="slot-card-grid"></div>
 
     <div class="slot-row" style="margin-top:12px;">
-      <div class="label">盤面イラスト（固定: board.png）</div>
+      <div class="label">盤面イラスト（固定: 1798775139796.jpg）</div>
       <button class="btn-small" id="modal-pick-board" style="padding:8px 12px;">スマホから選ぶ</button>
       <div class="slot-file-name" id="modal-board-name">未選択</div>
     </div>
 
     <div class="slot-row">
-      <div class="label">演出GIF：猫の視線（固定: cat_gaze.gif）</div>
+      <div class="label">演出GIF：猫の視線（固定: 1798800370308.gif）</div>
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
         <button class="btn-small" id="modal-pick-gaze" style="padding:8px 12px;">スマホから選ぶ</button>
         <button class="btn-small" id="btn-test-gaze" style="padding:8px 12px;">テスト表示</button>
@@ -366,7 +374,7 @@
     </div>
 
     <div class="slot-row">
-      <div class="label">演出GIF：暴走揺れ（固定: board_shake.gif）</div>
+      <div class="label">演出GIF：暴走揺れ（固定: 1798799689395.gif）</div>
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
         <button class="btn-small" id="modal-pick-shake" style="padding:8px 12px;">スマホから選ぶ</button>
         <button class="btn-small" id="btn-test-shake" style="padding:8px 12px;">テスト表示</button>
@@ -381,13 +389,46 @@
     </div>
 
     <div class="slot-hint">
-      GitHub Pages公開時はルート直置きで <code>board.png</code> / <code>cat_gaze.gif</code> / <code>board_shake.gif</code> / <code>prize_01.png</code>〜<code>prize_20.png</code> を自動プリロードします。手動選択＞プリロードの順で反映されます。
+      GitHub Pages公開時はルート直置きで <code>1798775139796.jpg</code> / <code>1798800370308.gif</code> / <code>1798799689395.gif</code> / 各景品画像を強力プリロードします。手動選択＞プリロードの順で反映されます。
     </div>
   </div>
 </div>
 
 <script>
 (() => {
+  const ASSET_FILES = {
+    titleBg: '1798801313080.jpg',
+    board: '1798775139796.jpg',
+    gazeGif: '1798800370308.gif',
+    shakeGif: '1798799689395.gif',
+    sheet: 'prizes_sheet.png',
+    prizes: {
+      1: '1798775153463~2.jpg',
+      2: '1798775153463~3.jpg',
+      3: '1798775153463~4.jpg',
+      4: '1798775153463~5.jpg',
+      5: '1798775153463~6.jpg',
+      6: '1798775153463~7.jpg',
+      7: '1798775153463~8.jpg',
+      8: '1798775153463~9.jpg',
+      9: '1798775153463~10.jpg',
+      10: '1798775153463~11.jpg',
+      11: '1798775153463~12.jpg',
+      12: '1798775153463~13.jpg',
+      13: '1798775153463~14.jpg',
+      14: '1798775153463~15.jpg',
+      15: '1798775153463~16.jpg',
+      16: '1798775153463~17.jpg',
+      17: '1798888477773.jpg',
+      18: '1798775153463~19.jpg',
+      19: '1798775153463~20.jpg',
+      20: '1798775153463~21.jpg'
+    }
+  };
+
+  // ガベージコレクション防止用の強参照キャッシュ
+  const preloadedAssets = (window.__preloadedAssets = window.__preloadedAssets || {});
+
   const PRIZES = [
     { id: 1, rarity: "normal", label: "懐かしい景品", sx: 0, sy: 0, name: "あたり券", desc: "色褪せた紙のあたり券。もう1枚おまけで10円玉が戻ってきた。", bonus: 1 },
     { id: 2, rarity: "normal", label: "懐かしい景品", sx: 1, sy: 0, name: "色あせた10円ガム", desc: "包み紙の端が白く乾いている。まだ少しだけ甘い匂いがする。", bonus: 0 },
@@ -591,15 +632,20 @@
 
   function applyBoardTextureFromSrc(src) {
     if (!src) return;
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
+    const img = preloadedAssets[src] || new Image();
+    const apply = () => {
       const tex = new THREE.Texture(img);
       tex.needsUpdate = true;
       boardMat.map = tex;
       boardMat.needsUpdate = true;
     };
-    img.src = src;
+    if (img.complete && img.naturalWidth > 0) {
+      apply();
+    } else {
+      img.crossOrigin = 'anonymous';
+      img.onload = apply;
+      img.src = src;
+    }
   }
 
   const backBoard = new THREE.Mesh(new THREE.BoxGeometry(BOARD_W, BOARD_H, 0.28), boardMat);
@@ -649,8 +695,9 @@
 
   function getPrizeImageSrc(id) { return individualPrizeSrc[id] || sheetSlicedCache[id] || ""; }
   function sliceSheetToCache(src) {
-    const img = new Image(); img.crossOrigin = 'anonymous';
-    img.onload = () => {
+    const img = preloadedAssets[src] || new Image();
+    img.crossOrigin = 'anonymous';
+    const doSlice = () => {
       const cellW = img.width / 4, cellH = img.height / 5;
       PRIZES.forEach(p => {
         const c = document.createElement('canvas'); c.width = 256; c.height = 256;
@@ -659,20 +706,73 @@
       });
       renderSlotGrid(); renderCatalog();
     };
-    img.src = src;
+    if (img.complete && img.naturalWidth > 0) doSlice();
+    else { img.onload = doSlice; img.src = src; }
   }
-  function probeFixedImage(path, onFound) {
-    const img = new Image(); img.onload = () => onFound(path); img.src = path + '?v=1';
+
+  // 強力な先読み（Image + decode + 強参照キャッシュ）
+  function strongPreload(path, onFound) {
+    const img = new Image();
+    img.decoding = 'async';
+    img.loading = 'eager';
+    img.onload = () => {
+      preloadedAssets[path] = img;
+      if (typeof img.decode === 'function') {
+        img.decode().catch(() => {}).finally(() => onFound(path, img));
+      } else {
+        onFound(path, img);
+      }
+    };
+    img.src = path;
   }
+
   function preloadFixedAssets() {
-    probeFixedImage('board.png', p => { if (!boardSrc) { boardSrc = p; boardLabel = 'board.png (プリロード)'; applyBoardTextureFromSrc(p); updateLabels(); } });
-    probeFixedImage('cat_gaze.gif', p => { if (!gazeGifSrc) { gazeGifSrc = p; gazeGifLabel = 'cat_gaze.gif (プリロード)'; updateLabels(); } });
-    probeFixedImage('board_shake.gif', p => { if (!shakeGifSrc) { shakeGifSrc = p; shakeGifLabel = 'board_shake.gif (プリロード)'; updateLabels(); } });
-    PRIZES.forEach(pr => {
-      const fn = `prize_${String(pr.id).padStart(2, '0')}.png`;
-      probeFixedImage(fn, p => { if (!individualPrizeSrc[pr.id]) { individualPrizeSrc[pr.id] = p; individualPrizeLabel[pr.id] = `${fn} (プリロード)`; renderSlotGrid(); renderCatalog(); updateLabels(); } });
+    strongPreload(ASSET_FILES.titleBg, () => {});
+    strongPreload(ASSET_FILES.board, p => {
+      if (!boardSrc) {
+        boardSrc = p;
+        boardLabel = `${ASSET_FILES.board} (プリロード)`;
+        applyBoardTextureFromSrc(p);
+        updateLabels();
+      }
     });
-    probeFixedImage('prizes_sheet.png', p => { if (!sheetSrc) { sheetSrc = p; sheetLabel = 'prizes_sheet.png (プリロード)'; sliceSheetToCache(p); updateLabels(); } });
+    strongPreload(ASSET_FILES.gazeGif, p => {
+      if (!gazeGifSrc) {
+        gazeGifSrc = p;
+        gazeGifLabel = `${ASSET_FILES.gazeGif} (プリロード)`;
+        fxGaze.src = p;
+        updateLabels();
+      }
+    });
+    strongPreload(ASSET_FILES.shakeGif, p => {
+      if (!shakeGifSrc) {
+        shakeGifSrc = p;
+        shakeGifLabel = `${ASSET_FILES.shakeGif} (プリロード)`;
+        fxShake.src = p;
+        updateLabels();
+      }
+    });
+    PRIZES.forEach(pr => {
+      const fn = ASSET_FILES.prizes[pr.id];
+      if (!fn) return;
+      strongPreload(fn, p => {
+        if (!individualPrizeSrc[pr.id]) {
+          individualPrizeSrc[pr.id] = p;
+          individualPrizeLabel[pr.id] = `${fn} (プリロード)`;
+          renderSlotGrid();
+          renderCatalog();
+          updateLabels();
+        }
+      });
+    });
+    strongPreload(ASSET_FILES.sheet, p => {
+      if (!sheetSrc) {
+        sheetSrc = p;
+        sheetLabel = `${ASSET_FILES.sheet} (プリロード)`;
+        sliceSheetToCache(p);
+        updateLabels();
+      }
+    });
   }
 
   let coinState = { x: 2.3, y: -3.6, vx: 0, vy: 0, active: false, elapsed: 0, pulled: false };
@@ -720,13 +820,13 @@
   fileShakeGif.addEventListener('change', e => { const f = e.target.files?.[0]; if (!f) return; shakeGifSrc = URL.createObjectURL(f); shakeGifLabel = f.name; updateLabels(); });
 
   document.getElementById('btn-test-gaze').addEventListener('click', () => {
-    if (!gazeGifSrc) return showToast("先に cat_gaze.gif を選んでね。");
+    if (!gazeGifSrc) return showToast(`先に ${ASSET_FILES.gazeGif} を選んでね。`);
     slotModal.style.display = 'none';
     triggerGazeFlash(1.8);
     showToast("猫がこっちを向いた…（短時間フラッシュ）", 'bonus');
   });
   document.getElementById('btn-test-shake').addEventListener('click', () => {
-    if (!shakeGifSrc) return showToast("先に board_shake.gif を選んでね。");
+    if (!shakeGifSrc) return showToast(`先に ${ASSET_FILES.shakeGif} を選んでね。`);
     initAudio(); slotModal.style.display = 'none'; setFxShake(true); playCreepyLaugh();
     showToast("台が揺れている…（テスト表示）", 'horror');
     setTimeout(() => setFxShake(false), 2400);
