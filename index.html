@@ -11,13 +11,10 @@
 
   <style>
     :root {
-      --toy-bg: #fff6df;
-      --toy-bg-2: #ffebd2;
-      --toy-ink: #3b261d;
-      --toy-border: #3b261d;
-      --toy-accent: #ff6b6b;
-      --toy-accent-2: #38bdf8;
-      --toy-gold: #ffd166;
+      --toy-bg: #fbf2de;
+      --toy-frame: #fffaf0;
+      --toy-ink: #4a2e1f;
+      --toy-border: #4a2e1f;
     }
 
     * { box-sizing: border-box; }
@@ -32,7 +29,7 @@
       overflow-x: hidden;
     }
 
-    .font-pixel { font-family: 'DotGothic16', monospace; letter-spacing: 0.05em; }
+    .font-pixel { font-family: 'DotGothic16', monospace; letter-spacing: 0.04em; }
 
     #toyCanvas {
       position: fixed;
@@ -43,124 +40,129 @@
       pointer-events: none;
     }
 
-    .toy-dot-bg {
+    .toy-confetti-bg {
       position: fixed;
       inset: 0;
       z-index: 0;
       pointer-events: none;
       background-image:
-        radial-gradient(rgba(59, 38, 29, 0.11) 1.6px, transparent 1.6px),
-        radial-gradient(rgba(255, 107, 107, 0.10) 1.4px, transparent 1.4px);
-      background-size: 28px 28px;
-      background-position: 0 0, 14px 14px;
+        radial-gradient(rgba(251, 113, 133, 0.22) 2px, transparent 2px),
+        radial-gradient(rgba(56, 189, 248, 0.22) 2px, transparent 2px),
+        radial-gradient(rgba(250, 204, 21, 0.28) 2.2px, transparent 2.2px);
+      background-size: 68px 68px, 92px 92px, 54px 54px;
+      background-position: 8px 14px, 42px 26px, 24px 48px;
     }
 
-    .toy-sign {
-      background: #ffffff;
+    .phone-frame {
+      background: var(--toy-frame);
       border: 3px solid var(--toy-border);
-      box-shadow: 0 6px 0 var(--toy-border);
-      border-radius: 2rem;
+      border-radius: 2.25rem;
+      box-shadow: 0 8px 0 rgba(74, 46, 31, 0.14);
+    }
+
+    .title-pop {
+      color: #ffcf48;
+      -webkit-text-stroke: 2.5px var(--toy-border);
+      paint-order: stroke fill;
+      text-shadow: 0 4px 0 var(--toy-border);
     }
 
     .toy-pill {
-      border: 2.5px solid var(--toy-border);
-      box-shadow: 0 4px 0 var(--toy-border);
-      transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+      border: 2.2px solid var(--toy-border);
+      box-shadow: 0 3px 0 var(--toy-border);
+      transition: transform 0.13s ease, box-shadow 0.13s ease, filter 0.13s ease;
     }
-    .toy-pill:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 6px 0 var(--toy-border);
+    .toy-pill:hover { transform: translateY(-1px); }
+    .toy-pill:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--toy-border); }
+
+    .tab-btn {
+      background: #fffdf8;
+      border: 2.2px solid var(--toy-border);
+      box-shadow: 0 3px 0 var(--toy-border);
+      color: var(--toy-ink);
+      transition: transform 0.13s ease, box-shadow 0.13s ease, background-color 0.13s ease;
     }
-    .toy-pill:active {
-      transform: translateY(3px);
+    .tab-btn:hover { background: #fff3c7; transform: translateY(-1px); }
+    .tab-btn.is-active {
+      background: #ffd452;
+      transform: translateY(2px);
       box-shadow: 0 1px 0 var(--toy-border);
     }
 
-    .tab-btn {
-      background: #fffdf7;
-      border: 2.5px solid var(--toy-border);
-      box-shadow: 0 4px 0 var(--toy-border);
-      color: var(--toy-ink);
-      transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
-    }
-    .tab-btn:hover {
-      transform: translateY(-2px);
-      background: #fff3c4;
-    }
-    .tab-btn.is-active {
-      background: #ffd166;
-      transform: translateY(2px);
-      box-shadow: 0 2px 0 var(--toy-border);
-    }
-
-    .game-card {
+    .toy-card {
+      position: relative;
       background: #fffdf8;
-      border: 3px solid var(--toy-border);
-      box-shadow: 0 7px 0 var(--toy-border);
-      border-radius: 1.75rem;
-      transition: transform 0.18s ease, box-shadow 0.18s ease;
+      border: 2.8px solid var(--toy-border);
+      border-radius: 1.35rem;
+      box-shadow: 0 5px 0 rgba(74, 46, 31, 0.18);
+      padding: 0.7rem 0.7rem 0.85rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.55rem;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
     }
-    .game-card:hover {
-      transform: translateY(-4px);
-      box-shadow: 0 11px 0 var(--toy-border);
-    }
-
-    .game-card[data-genre="horror"] {
-      background: linear-gradient(180deg, #fff9fa 0%, #fff0f3 100%);
-    }
-    .game-card[data-genre="puzzle"] {
-      background: linear-gradient(180deg, #f7fdff 0%, #eef9ff 100%);
-    }
-    .game-card[data-genre="action"] {
-      background: linear-gradient(180deg, #fffdf4 0%, #fff4d6 100%);
+    .toy-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 0 rgba(74, 46, 31, 0.22);
     }
 
-    .genre-badge {
+    .ribbon-tag {
+      position: absolute;
+      top: -8px;
+      left: -6px;
+      z-index: 12;
+      padding: 0.18rem 0.65rem;
+      font-size: 0.66rem;
+      font-weight: 900;
+      color: #ffffff;
       border: 2px solid var(--toy-border);
+      border-radius: 0.55rem;
+      transform: rotate(-7deg);
       box-shadow: 0 2px 0 var(--toy-border);
-      color: var(--toy-ink);
+      white-space: nowrap;
     }
 
-    .thumb-wrap {
+    .thumb-box {
       position: relative;
       width: 100%;
-      aspect-ratio: 16 / 9;
-      border-radius: 1.1rem;
+      aspect-ratio: 4 / 3;
+      border-radius: 0.9rem;
       overflow: hidden;
-      background: #23191e;
-      border: 2.5px solid var(--toy-border);
+      border: 2.2px solid var(--toy-border);
+      background: #24191b;
     }
-    .thumb-wrap img {
+    .thumb-box img {
       width: 100%;
       height: 100%;
       object-fit: cover;
-      transition: transform 0.3s ease;
+      transition: transform 0.28s ease;
     }
-    .game-card:hover .thumb-wrap img { transform: scale(1.04); }
+    .toy-card:hover .thumb-box img { transform: scale(1.04); }
 
-    .play-btn {
-      display: block;
-      width: 100%;
-      padding: 0.78rem 1rem;
-      border-radius: 1.1rem;
-      text-align: center;
-      font-size: 0.92rem;
+    .play-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.25rem;
+      margin: 0 auto;
+      padding: 0.34rem 1.05rem;
+      border-radius: 9999px;
+      font-size: 0.78rem;
       font-weight: 900;
       color: #ffffff;
-      text-shadow: 0 2px 0 rgba(59, 38, 29, 0.55);
-      border: 2.5px solid var(--toy-border);
-      box-shadow: 0 5px 0 var(--toy-border);
-      background: linear-gradient(180deg, #ff8585 0%, #ff5252 100%);
-      transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+      border: 2.2px solid var(--toy-border);
+      box-shadow: 0 3px 0 var(--toy-border);
+      background: linear-gradient(180deg, #ff7b6b 0%, #e6513f 100%);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
     }
-    .game-card[data-genre="puzzle"] .play-btn {
-      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+    .toy-card[data-genre="puzzle"] .play-pill {
+      background: linear-gradient(180deg, #4cc9f0 0%, #2b8cbe 100%);
     }
-    .game-card[data-genre="action"] .play-btn {
-      background: linear-gradient(180deg, #fbbf24 0%, #f97316 100%);
+    .toy-card[data-genre="action"] .play-pill {
+      background: linear-gradient(180deg, #ffb703 0%, #fb8500 100%);
     }
-    .play-btn:hover { filter: brightness(1.05); transform: translateY(-2px); box-shadow: 0 7px 0 var(--toy-border); }
-    .play-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--toy-border); }
+    .play-pill:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--toy-border); }
 
     .profile-modal-backdrop {
       position: fixed;
@@ -170,600 +172,542 @@
       align-items: center;
       justify-content: center;
       padding: 16px;
-      background: rgba(59, 38, 29, 0.55);
-      backdrop-filter: blur(6px);
+      background: rgba(74, 46, 31, 0.52);
+      backdrop-filter: blur(5px);
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.22s ease;
+      transition: opacity 0.2s ease;
     }
     .profile-modal-backdrop.is-open { opacity: 1; pointer-events: auto; }
     .profile-modal-card {
       width: 100%;
-      max-width: 430px;
-      border-radius: 1.85rem;
+      max-width: 410px;
+      border-radius: 1.75rem;
       background: #fffdf8;
       border: 3px solid var(--toy-border);
-      box-shadow: 0 10px 0 var(--toy-border);
-      transform: translateY(14px) scale(0.96);
-      transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 8px 0 var(--toy-border);
+      transform: translateY(12px) scale(0.96);
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
     .profile-modal-backdrop.is-open .profile-modal-card { transform: translateY(0) scale(1); }
 
-    @keyframes pulseBeacon {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.45; transform: scale(0.82); }
-    }
-    .beacon-dot { animation: pulseBeacon 1.6s ease-in-out infinite; }
-
     @keyframes animalIdlePyoko {
-      0%, 100% { transform: translateY(0px) scale(1.05, 0.94); }
-      25% { transform: translateY(-14px) scale(0.95, 1.07) rotate(-4deg); }
-      50% { transform: translateY(0px) scale(1.06, 0.92); }
-      75% { transform: translateY(-8px) scale(0.98, 1.04) rotate(4deg); }
+      0%, 100% { transform: translateY(0px) scale(1.04, 0.95); }
+      25% { transform: translateY(-12px) scale(0.96, 1.06) rotate(-4deg); }
+      50% { transform: translateY(0px) scale(1.05, 0.93); }
+      75% { transform: translateY(-6px) scale(0.99, 1.03) rotate(4deg); }
     }
     @keyframes animalTapJump {
       0% { transform: translateY(0) scale(1, 1) rotate(0deg); }
-      25% { transform: translateY(-26px) scale(0.9, 1.14) rotate(-12deg); }
-      50% { transform: translateY(-4px) scale(1.12, 0.88) rotate(12deg); }
-      75% { transform: translateY(-18px) scale(0.95, 1.08) rotate(-6deg); }
+      25% { transform: translateY(-24px) scale(0.9, 1.13) rotate(-12deg); }
+      50% { transform: translateY(-3px) scale(1.1, 0.9) rotate(12deg); }
+      75% { transform: translateY(-16px) scale(0.96, 1.07) rotate(-6deg); }
       100% { transform: translateY(0) scale(1, 1) rotate(0deg); }
     }
     .animal-mover {
       position: fixed;
-      bottom: 16px;
-      left: 20px;
+      bottom: 14px;
+      left: 16px;
       z-index: 45;
       cursor: pointer;
       user-select: none;
       -webkit-tap-highlight-color: transparent;
       touch-action: manipulation;
-      transition: left 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
-      filter: drop-shadow(0 6px 0 rgba(59, 38, 29, 0.25));
+      transition: left 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+      filter: drop-shadow(0 5px 0 rgba(74, 46, 31, 0.22));
     }
     .animal-body { display: block; animation: animalIdlePyoko 1.5s ease-in-out infinite; }
-    .animal-mover.is-jumping .animal-body { animation: animalTapJump 0.62s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .animal-mover.is-jumping .animal-body { animation: animalTapJump 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
 
     @keyframes tapPopBurst {
       0% { opacity: 1; transform: translate(-50%, -50%) scale(0.45) rotate(0deg); }
       75% { opacity: 1; }
-      100% { opacity: 0; transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1.25) rotate(var(--rot)); }
+      100% { opacity: 0; transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1.2) rotate(var(--rot)); }
     }
     .tap-pop-item {
       position: fixed;
       pointer-events: none;
       z-index: 50;
       font-weight: 900;
-      animation: tapPopBurst 0.68s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-      text-shadow: 0 2px 0 rgba(59, 38, 29, 0.35);
+      animation: tapPopBurst 0.66s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
   </style>
 </head>
-<body class="relative flex flex-col min-h-dvh selection:bg-amber-300 selection:text-stone-900">
+<body class="relative min-h-dvh py-5 px-3 sm:px-6 selection:bg-amber-300">
 
-  <div class="toy-dot-bg" aria-hidden="true"></div>
+  <div class="toy-confetti-bg" aria-hidden="true"></div>
   <canvas id="toyCanvas" aria-hidden="true"></canvas>
 
-  <div class="relative z-10 flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 flex flex-col justify-between gap-9">
+  <div class="relative z-10 max-w-2xl mx-auto phone-frame p-4 sm:p-7 space-y-6">
 
-    <header class="toy-sign p-6 sm:p-8 text-center space-y-4">
-      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-200 border-2 border-[#3b261d] shadow-[0_3px_0_#3b261d]">
-        <span class="w-2.5 h-2.5 rounded-full bg-rose-500 border border-[#3b261d] beacon-dot inline-block"></span>
-        <span class="font-pixel text-xs sm:text-sm font-bold text-[#3b261d]">🎈 AMENOUZUME TOYBOX ARCADE ✨</span>
+    <!-- ヘッダー（風船・キツネ・おもちゃ箱イラスト風） -->
+    <header class="relative text-center pt-2 pb-1 space-y-2">
+      <!-- 左：風船＆キャンディ -->
+      <svg class="hidden sm:block absolute -left-2 top-0 w-24 h-28 pointer-events-none" viewBox="0 0 110 130" fill="none" aria-hidden="true">
+        <path d="M26 58 Q22 92 34 122" stroke="#4a2e1f" stroke-width="2.2" fill="none"/>
+        <path d="M56 66 Q58 98 46 124" stroke="#4a2e1f" stroke-width="2.2" fill="none"/>
+        <ellipse cx="26" cy="36" rx="18" ry="23" fill="#ff6b8b" stroke="#4a2e1f" stroke-width="3"/>
+        <ellipse cx="56" cy="45" rx="17" ry="22" fill="#ffc83d" stroke="#4a2e1f" stroke-width="3"/>
+        <circle cx="20" cy="27" r="4" fill="#fff" fill-opacity="0.7"/>
+        <circle cx="50" cy="36" r="4" fill="#fff" fill-opacity="0.7"/>
+      </svg>
+
+      <!-- 右：キツネマスコット＆おもちゃ箱 -->
+      <svg class="hidden sm:block absolute -right-2 top-0 w-24 h-28 pointer-events-none" viewBox="0 0 110 130" fill="none" aria-hidden="true">
+        <polygon points="34,36 24,10 48,26" fill="#ff8c42" stroke="#4a2e1f" stroke-width="3" stroke-linejoin="round"/>
+        <polygon points="68,36 80,10 56,26" fill="#ff8c42" stroke="#4a2e1f" stroke-width="3" stroke-linejoin="round"/>
+        <ellipse cx="51" cy="44" rx="24" ry="19" fill="#ff9f45" stroke="#4a2e1f" stroke-width="3"/>
+        <path d="M31 49 Q51 64 71 49 Q63 63 51 63 Q39 63 31 49 Z" fill="#fffdf8"/>
+        <circle cx="42" cy="42" r="3" fill="#4a2e1f"/>
+        <circle cx="60" cy="42" r="3" fill="#4a2e1f"/>
+        <rect x="44" y="76" width="46" height="32" rx="6" fill="#ffd166" stroke="#4a2e1f" stroke-width="3"/>
+        <path d="M44 88 L90 88" stroke="#4a2e1f" stroke-width="3"/>
+      </svg>
+
+      <div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-100 border-2 border-[#4a2e1f] text-[11px] font-black text-[#4a2e1f]">
+        <span>✦</span>
+        <span class="font-pixel">AMENOUZUME TOYBOX ARCADE</span>
+        <span>✦</span>
       </div>
 
-      <h1 class="text-3xl sm:text-5xl font-black text-[#3b261d] tracking-tight leading-tight">
-        🧸 アメノウズメのゲームおもちゃ箱
+      <h1 class="title-pop text-3xl sm:text-5xl font-black tracking-wide leading-tight">
+        アメノウズメ
       </h1>
 
-      <p class="text-xs sm:text-base text-[#5c3d2e] font-bold">
-        ポップな箱に、ちょっぴり不気味な作品もぎゅっと詰め込み中！（新着順で並び替え中✨）
+      <p class="text-xs sm:text-sm font-black text-[#4a2e1f]">
+        ヘンテコ＆おもしろブラウザゲームのおもちゃ箱！
       </p>
 
-      <div class="flex flex-wrap items-center justify-center gap-2.5 pt-2">
-        <button id="btnOpenProfile" type="button" class="toy-pill px-4 py-2 rounded-2xl bg-rose-400 text-xs font-black text-white">👤 プロフィール</button>
-        <button id="btnBoostPulse" type="button" class="toy-pill px-4 py-2 rounded-2xl bg-sky-300 text-xs font-black text-[#3b261d]">🎉 紙吹雪ポン！</button>
-        <button id="btnPaletteShift" type="button" class="toy-pill px-4 py-2 rounded-2xl bg-amber-300 text-xs font-black text-[#3b261d]">🎨 カラー切替</button>
+      <div class="flex flex-wrap items-center justify-center gap-2 pt-2">
+        <button id="btnOpenProfile" type="button" class="toy-pill px-3.5 py-1.5 rounded-full bg-[#ff6b6b] text-xs font-black text-white">👤 プロフィール</button>
+        <button id="btnBoostPulse" type="button" class="toy-pill px-3.5 py-1.5 rounded-full bg-[#4cc9f0] text-xs font-black text-[#4a2e1f]">🎉 紙吹雪ポン！</button>
+        <button id="btnPaletteShift" type="button" class="toy-pill px-3.5 py-1.5 rounded-full bg-[#ffd166] text-xs font-black text-[#4a2e1f]">🎨 カラー切替</button>
       </div>
     </header>
 
-    <main class="space-y-5">
-      <div class="flex flex-wrap items-center justify-between gap-2 border-b-[3px] border-dashed border-[#3b261d]/35 pb-3">
-        <span class="font-pixel text-sm sm:text-base font-bold text-[#3b261d]">SELECT STAGE / NEW FIRST</span>
-        <span id="visibleCountLabel" class="px-3 py-1 rounded-full bg-white border-2 border-[#3b261d] font-pixel text-xs font-bold text-[#3b261d]">26 GAMES READY</span>
+    <div class="border-t-[2.5px] border-dashed border-[#4a2e1f]/35"></div>
+
+    <!-- ジャンルタブ＆件数 -->
+    <section class="space-y-3">
+      <div class="flex items-center justify-between text-xs font-black text-[#4a2e1f]">
+        <span class="font-pixel">SELECT STAGE / NEW FIRST</span>
+        <span id="visibleCountLabel" class="px-2.5 py-0.5 rounded-full bg-white border-2 border-[#4a2e1f] font-pixel text-[11px]">26 GAMES</span>
       </div>
 
-      <div id="genreTabs" class="flex flex-wrap items-center gap-2.5" role="tablist" aria-label="ジャンル切り替え">
-        <button type="button" data-genre="all" class="tab-btn is-active px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="true">✨ ぜんぶ (26)</button>
-        <button type="button" data-genre="horror" class="tab-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="false">👻 ホラー・ノベル (11)</button>
-        <button type="button" data-genre="puzzle" class="tab-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="false">🧩 パズル・3D (6)</button>
-        <button type="button" data-genre="action" class="tab-btn px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-black" role="tab" aria-selected="false">💥 アクション・発掘・RPG (9)</button>
+      <div id="genreTabs" class="flex flex-wrap items-center justify-center gap-2" role="tablist" aria-label="ジャンル切り替え">
+        <button type="button" data-genre="all" class="tab-btn is-active px-3.5 py-1.5 rounded-full text-xs font-black" role="tab" aria-selected="true">✨ ぜんぶ (26)</button>
+        <button type="button" data-genre="horror" class="tab-btn px-3.5 py-1.5 rounded-full text-xs font-black" role="tab" aria-selected="false">👻 ホラー・ノベル (11)</button>
+        <button type="button" data-genre="puzzle" class="tab-btn px-3.5 py-1.5 rounded-full text-xs font-black" role="tab" aria-selected="false">🧩 パズル・3D (6)</button>
+        <button type="button" data-genre="action" class="tab-btn px-3.5 py-1.5 rounded-full text-xs font-black" role="tab" aria-selected="false">💥 アクション・発掘・RPG (9)</button>
       </div>
+    </section>
 
-      <div id="gamesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+    <!-- 2列タイル一覧 -->
+    <main>
+      <div id="gamesGrid" class="grid grid-cols-2 gap-3.5 sm:gap-5">
 
-        <!-- ゲーム32（綺麗にするだけ） -->
-        <article data-genre="horror" class="game-card p-5 sm:p-6 flex flex-col justify-between gap-5">
-          <div class="space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="genre-badge px-3 py-1 rounded-full text-[11px] font-black bg-rose-200">★ NEW / 清掃ホラー</span>
-              <span class="text-2xl" aria-hidden="true">🧹👁️</span>
+        <!-- ゲーム32 -->
+        <article data-genre="horror" class="toy-card">
+          <span class="ribbon-tag bg-[#ff5a5f]">★ NEW / 清掃ホラー</span>
+          <div class="space-y-2 pt-1">
+            <div class="thumb-box">
+              <img src="./game32/1798790982178.jpg" alt="綺麗にするだけ" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+              <div style="display:none;" class="w-full h-full items-center justify-center text-center px-2 text-amber-100 text-[11px] font-bold">綺麗にするだけ</div>
             </div>
-            <div class="thumb-wrap">
-              <img src="./game32/1798790982178.jpg" alt="綺麗にするだけ" style="object-position: center center;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
-              <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-amber-100 text-xs">
-                <span class="font-pixel text-sm mb-1">CLEANING ONLY</span>
-                <span class="text-[11px] text-amber-200/80">1798790982178.jpg を配置すると表示されます</span>
-              </div>
-            </div>
-            <h2 class="text-lg sm:text-xl font-black text-[#3b261d] leading-snug">綺麗にするだけ</h2>
-            <p class="text-xs sm:text-sm text-[#5c3d2e] leading-relaxed">
-              コンビニ（全5区画）とマンション（全9区画）をゴシゴシこすって原状回復する清掃ホラー。残り汚れが減るほど暗転・無音・余韻の罠が迫る（音あり推奨）。
-            </p>
+            <h2 class="text-center text-sm sm:text-base font-black text-[#4a2e1f] leading-snug line-clamp-1">綺麗にするだけ</h2>
           </div>
-          <a href="./game32/" class="play-btn">▶ あそぶ</a>
+          <a href="./game32/" class="play-pill">あそぶ ▶</a>
         </article>
 
-        <!-- ゲーム29（次へ） -->
-        <article data-genre="horror" class="game-card p-5 sm:p-6 flex flex-col justify-between gap-5">
-          <div class="space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="genre-badge px-3 py-1 rounded-full text-[11px] font-black bg-rose-200">押戸ホラー</span>
-              <span class="text-2xl" aria-hidden="true">🚪👁️</span>
+        <!-- ゲーム29 -->
+        <article data-genre="horror" class="toy-card">
+          <span class="ribbon-tag bg-[#ff7b54]">押戸ホラー</span>
+          <div class="space-y-2 pt-1">
+            <div class="thumb-box">
+              <img src="./game29/1798527885543~3.jpg" alt="次へ" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+              <div style="display:none;" class="w-full h-full items-center justify-center text-center px-2 text-amber-100 text-[11px] font-bold">次へ</div>
             </div>
-            <div class="thumb-wrap">
-              <img src="./game29/1798527885543~3.jpg" alt="次へ" style="object-position: center center;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
-              <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-amber-100 text-xs">
-                <span class="font-pixel text-sm mb-1">NEXT DOOR</span>
-              </div>
-            </div>
-            <h2 class="text-lg sm:text-xl font-black text-[#3b261d] leading-snug">次へ</h2>
-            <p class="text-xs sm:text-sm text-[#5c3d2e] leading-relaxed">
-              戸を押し開けて、進むだけ。全40枚の押戸ホラー。廊下の違和感、鍵の引っかかり、掴む手、そして40枚目の先へ。スマホのブラウザでそのまま遊べます。
-            </p>
+            <h2 class="text-center text-sm sm:text-base font-black text-[#4a2e1f] leading-snug line-clamp-1">次へ</h2>
           </div>
-          <a href="./game29/" class="play-btn">▶ あそぶ</a>
+          <a href="./game29/" class="play-pill">あそぶ ▶</a>
         </article>
 
-        <!-- ゲーム28（ワンモア チケット） -->
-        <article data-genre="horror" class="game-card p-5 sm:p-6 flex flex-col justify-between gap-5">
-          <div class="space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="genre-badge px-3 py-1 rounded-full text-[11px] font-black bg-pink-200">ホラーアクション</span>
-              <span class="text-2xl" aria-hidden="true">🎟️🤡</span>
+        <!-- ゲーム28 -->
+        <article data-genre="horror" class="toy-card">
+          <span class="ribbon-tag bg-[#ec4899]">ホラーアクション</span>
+          <div class="space-y-2 pt-1">
+            <div class="thumb-box">
+              <img src="1798435008370.jpg" alt="ワンモア チケット" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+              <div style="display:none;" class="w-full h-full items-center justify-center text-center px-2 text-amber-100 text-[11px] font-bold">ワンモア チケット</div>
             </div>
-            <div class="thumb-wrap">
-              <img src="1798435008370.jpg" alt="ワンモア チケット" style="object-position: center center;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
-              <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-amber-100 text-xs">
-                <span class="font-pixel text-sm mb-1">ONE MORE TICKET</span>
-              </div>
-            </div>
-            <h2 class="text-lg sm:text-xl font-black text-[#3b261d] leading-snug">ワンモア チケット</h2>
-            <p class="text-xs sm:text-sm text-[#5c3d2e] leading-relaxed">
-              夜の遊園地から1500m逃げ切れ！2段ジャンプ＆不意打ち演出のホラーアクション。
-            </p>
+            <h2 class="text-center text-sm sm:text-base font-black text-[#4a2e1f] leading-snug line-clamp-1">ワンモア チケット</h2>
           </div>
-          <a href="./game28/" class="play-btn">▶ あそぶ</a>
+          <a href="./game28/" class="play-pill">あそぶ ▶</a>
         </article>
 
-        <!-- ゲーム27（いいご近所さん） -->
-        <article data-genre="horror" class="game-card p-5 sm:p-6 flex flex-col justify-between gap-5">
-          <div class="space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="genre-badge px-3 py-1 rounded-full text-[11px] font-black bg-lime-200">探索ホラーノベル</span>
-              <span class="text-2xl" aria-hidden="true">🚪👁️</span>
+        <!-- ゲーム27 -->
+        <article data-genre="horror" class="toy-card">
+          <span class="ribbon-tag bg-[#65a30d]">探索ホラー</span>
+          <div class="space-y-2 pt-1">
+            <div class="thumb-box">
+              <img src="poster_1798437441520.jpg" alt="いいご近所さん" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+              <div style="display:none;" class="w-full h-full items-center justify-center text-center px-2 text-amber-100 text-[11px] font-bold">いいご近所さん</div>
             </div>
-            <div class="thumb-wrap">
-              <img src="poster_1798437441520.jpg" alt="いいご近所さん" style="object-position: center center;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
-              <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-amber-100 text-xs">
-                <span class="font-pixel text-sm mb-1">GOOD NEIGHBORS</span>
-              </div>
-            </div>
-            <h2 class="text-lg sm:text-xl font-black text-[#3b261d] leading-snug">いいご近所さん</h2>
-            <p class="text-xs sm:text-sm text-[#5c3d2e] leading-relaxed whitespace-pre-line">引っ越してきてから7日が経った静かな住宅街。
-お裾分けをくれるおばさん、回覧板を届ける町内会長、そして深夜に鳴るインターホン。
-魚眼レンズの向こう側にいるのは、果たして本当に「いい人」なのだろうか。
-全10日間の会話・探索と、持ち物・記録ログ（全12件）から真相を紐解くホラーノベル。
-※環境音・効果音あり（スマホ縦画面対応）</p>
+            <h2 class="text-center text-sm sm:text-base font-black text-[#4a2e1f] leading-snug line-clamp-1">いいご近所さん</h2>
           </div>
-          <a href="./game27/" class="play-btn">▶ あそぶ</a>
+          <a href="./game27/" class="play-pill">あそぶ ▶</a>
         </article>
 
-        <!-- ゲーム26（押してみて） -->
-        <article data-genre="horror" class="game-card p-5 sm:p-6 flex flex-col justify-between gap-5">
-          <div class="space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="genre-badge px-3 py-1 rounded-full text-[11px] font-black bg-red-200">短編ボタンホラー</span>
-              <span class="text-2xl" aria-hidden="true">🔴👁️</span>
+        <!-- ゲーム26 -->
+        <article data-genre="horror" class="toy-card">
+          <span class="ribbon-tag bg-[#dc2626]">ボタンホラー</span>
+          <div class="space-y-2 pt-1">
+            <div class="thumb-box">
+              <img src="1798358353916.jpg" alt="押してみて" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+              <div style="display:none;" class="w-full h-full items-center justify-center text-center px-2 text-amber-100 text-[11px] font-bold">押してみて</div>
             </div>
-            <div class="thumb-wrap">
-              <img src="1798358353916.jpg" alt="押してみて" style="object-position: center center;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
-              <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-amber-100 text-xs">
-                <span class="font-pixel text-sm mb-1">PUSH IT HORROR</span>
-              </div>
-            </div>
-            <h2 class="text-lg sm:text-xl font-black text-[#3b261d] leading-snug">押してみて</h2>
-            <p class="text-xs sm:text-sm text-[#5c3d2e] leading-relaxed">
-              廃墟の非常停止ボタンを押して異変を記録する短編ホラー。全15種・マルチエンド（音あり推奨）。
-            </p>
+            <h2 class="text-center text-sm sm:text-base font-black text-[#4a2e1f] leading-snug line-clamp-1">押してみて</h2>
           </div>
-          <a href="./game26/" class="play-btn">▶ あそぶ</a>
+          <a href="./game26/" class="play-pill">あそぶ ▶</a>
         </article>
 
         <!-- ゲーム25 -->
-        <article data-genre="puzzle" class="game-card p-5 sm:p-6 flex flex-col justify-between gap-5">
-          <div class="space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="genre-badge px-3 py-1 rounded-full text-[11px] font-black bg-sky-200">ほのぼの合体パズル</span>
-              <span class="text-2xl" aria-hidden="true">🌙🫙</span>
+        <article data-genre="puzzle" class="toy-card">
+          <span class="ribbon-tag bg-[#0ea5e9]">合体パズル</span>
+          <div class="space-y-2 pt-1">
+            <div class="thumb-box">
+              <img src="1798275378765.jpg" alt="星空ボトル詰め" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+              <div style="display:none;" class="w-full h-full items-center justify-center text-center px-2 text-amber-100 text-[11px] font-bold">星空ボトル詰め</div>
             </div>
-            <div class="thumb-wrap">
-              <img src="1798275378765.jpg" alt="おやすみ前の星空ボトル詰め" style="object-position: center center;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
-              <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-amber-100 text-xs"><span class="font-pixel text-sm mb-1">STARLIGHT BOTTLE PUZZLE</span></div>
-            </div>
-            <h2 class="text-lg sm:text-xl font-black text-[#3b261d] leading-snug">星空ボトル詰め</h2>
-            <p class="text-xs sm:text-sm text-[#5c3d2e] leading-relaxed">夜空から星くずのしずくや眠る雲をそっと落とし、同じかけら同士をくっつけて「満月のランプ」を目指すほのぼの合体パズル。オルゴール風BGMや棚コレクション付き。</p>
+            <h2 class="text-center text-sm sm:text-base font-black text-[#4a2e1f] leading-snug line-clamp-1">星空ボトル詰め</h2>
           </div>
-          <a href="./game25/" class="play-btn">▶ あそぶ</a>
+          <a href="./game25/" class="play-pill">あそぶ ▶</a>
         </article>
 
         <!-- ゲーム24 -->
-        <article data-genre="horror" class="game-card p-5 sm:p-6 flex flex-col justify-between gap-5">
-          <div class="space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="genre-badge px-3 py-1 rounded-full text-[11px] font-black bg-rose-200">VHS解析ホラー</span>
-              <span class="text-2xl" aria-hidden="true">📼👁️</span>
+        <article data-genre="horror" class="toy-card">
+          <span class="ribbon-tag bg-[#e11d48]">VHSホラー</span>
+          <div class="space-y-2 pt-1">
+            <div class="thumb-box">
+              <img src="1798169930873.jpg" alt="奥の澱〜vhs解析記憶〜" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+              <div style="display:none;" class="w-full h-full items-center justify-center text-center px-2 text-amber-100 text-[11px] font-bold">奥の澱</div>
             </div>
-            <div class="thumb-wrap">
-              <img src="1798169930873.jpg" alt="奥の澱〜vhs解析記憶〜" style="object-position: center center;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
-              <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-amber-100 text-xs"><span class="font-pixel text-sm mb-1">VHS ARCHIVE VIEWER</span></div>
-            </div>
-            <h2 class="text-lg sm:text-xl font-black text-[#3b261d] leading-snug">新作「奥の澱〜vhs解析記憶〜」</h2>
-            <p class="text-xs sm:text-sm text-[#5c3d2e] leading-relaxed">雑居ビルのVHSテープを解析するホラーです。（音あり推奨）<br>誤認3回でアウト。基準比較も使いながらどうぞ。</p>
+            <h2 class="text-center text-sm sm:text-base font-black text-[#4a2e1f] leading-snug line-clamp-1">奥の澱〜vhs解析記憶〜</h2>
           </div>
-          <a href="./game24/" class="play-btn">▶ あそぶ</a>
+          <a href="./game24/" class="play-pill">あそぶ ▶</a>
         </article>
 
         <!-- ゲーム22 -->
-        <article data-genre="horror" class="game-card p-5 sm:p-6 flex flex-col justify-between gap-5">
-          <div class="space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="genre-badge px-3 py-1 rounded-full text-[11px] font-black bg-pink-200">Xmas特別・短編2本立て</span>
-              <span class="text-2xl" aria-hidden="true">🎄🕯️</span>
-            </div>
-            <div class="thumb-wrap" style="background: linear-gradient(135deg, #4c0519 0%, #064e3b 100%);">
-              <div class="w-full h-full flex flex-col items-center justify-center text-center px-4">
-                <span class="px-2.5 py-0.5 rounded-full bg-emerald-700 border border-amber-200 text-[10px] font-black text-amber-100 mb-1.5">CHRISTMAS SPECIAL SHORT NOVEL</span>
-                <span class="font-pixel text-base sm:text-lg text-amber-100">どちらを過ごしますか？</span>
-                <span class="text-[11px] text-rose-200 mt-1">クリスマス特別・短編2本立て</span>
+        <article data-genre="horror" class="toy-card">
+          <span class="ribbon-tag bg-[#be123c]">Xmas短編</span>
+          <div class="space-y-2 pt-1">
+            <div class="thumb-box" style="background: linear-gradient(135deg, #4c0519 0%, #064e3b 100%);">
+              <div class="w-full h-full flex flex-col items-center justify-center text-center px-2 text-amber-100">
+                <span class="text-[10px] font-black text-emerald-200">XMAS SPECIAL</span>
+                <span class="font-pixel text-xs leading-tight">どちらを過ごしますか？</span>
               </div>
             </div>
-            <h2 class="text-lg sm:text-xl font-black text-[#3b261d] leading-snug">どちらを過ごしますか？｜クリスマス特別・短編2本立て</h2>
-            <p class="text-xs sm:text-sm text-[#5c3d2e] leading-relaxed whitespace-pre-line">Xmas特別版
-　　　　　　　貴方は残り少ない時間を彼と過ごしますか…？
-　　　　　　　それとも…朝まで約束を守り通しますか？</p>
+            <h2 class="text-center text-sm sm:text-base font-black text-[#4a2e1f] leading-snug line-clamp-1">どちらを過ごしますか？</h2>
           </div>
-          <a href="./game22/" class="play-btn">▶ あそぶ</a>
+          <a href="./game22/" class="play-pill">あそぶ ▶</a>
         </article>
 
         <!-- ゲーム23 -->
-        <article data-genre="action" class="game-card p-5 sm:p-6 flex flex-col justify-between gap-5">
-          <div class="space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="genre-badge px-3 py-1 rounded-full text-[11px] font-black bg-amber-200">お笑いホラーアクション</span>
-              <span class="text-2xl" aria-hidden="true">🏺💥</span>
+        <article data-genre="action" class="toy-card">
+          <span class="ribbon-tag bg-[#f59e0b]">お笑いホラー</span>
+          <div class="space-y-2 pt-1">
+            <div class="thumb-box">
+              <img src="1798020238571.jpg" alt="深夜の壺割り 〜444号室の怪異〜" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+              <div style="display:none;" class="w-full h-full items-center justify-center text-center px-2 text-amber-100 text-[11px] font-bold">深夜の壺割り</div>
             </div>
-            <div class="thumb-wrap">
-              <img src="1798020238571.jpg" alt="深夜の壺割り 〜444号室の怪異〜" style="object-position: center center;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
-              <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-amber-100 text-xs"><span class="font-pixel text-sm mb-1">MIDNIGHT POT SMASH</span></div>
-            </div>
-            <h2 class="text-lg sm:text-xl font-black text-[#3b261d] leading-snug">深夜の壺割り 〜444号室の怪異〜</h2>
-            <p class="text-xs sm:text-sm text-[#5c3d2e] leading-relaxed">深夜の444号室で壺を割りまくるお笑いホラーアクション！わら人形や落ち武者、家賃督促状（コンボリセット😭）が飛び出す！「禁」の壺を割ると壁ドン苦情やBOO!、稀に赤い「アケテ」も…？</p>
+            <h2 class="text-center text-sm sm:text-base font-black text-[#4a2e1f] leading-snug line-clamp-1">深夜の壺割り 〜444号室〜</h2>
           </div>
-          <a href="./game23/" class="play-btn">▶ あそぶ</a>
+          <a href="./game23/" class="play-pill">あそぶ ▶</a>
         </article>
 
         <!-- ゲーム21 -->
-        <article data-genre="action" class="game-card p-5 sm:p-6 flex flex-col justify-between gap-5">
-          <div class="space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="genre-badge px-3 py-1 rounded-full text-[11px] font-black bg-orange-200">ホラーＲＰＧ　探索　謎解き</span>
-              <span class="text-2xl" aria-hidden="true">🏥🩸</span>
+        <article data-genre="action" class="toy-card">
+          <span class="ribbon-tag bg-[#e11d48]">ホラーRPG</span>
+          <div class="space-y-2 pt-1">
+            <div class="thumb-box">
+              <img src="./game21/1797853280897.jpg" alt="喰人病棟" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+              <div style="display:none;" class="w-full h-full items-center justify-center text-center px-2 text-amber-100 text-[11px] font-bold">喰人病棟</div>
             </div>
-            <div class="thumb-wrap">
-              <img src="./game21/1797853280897.jpg" alt="喰人病棟" style="object-position: center center;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
-              <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-amber-100 text-xs"><span class="font-pixel text-sm mb-1">CANNIBAL WARD RPG</span></div>
-            </div>
-            <h2 class="text-lg sm:text-xl font-black text-[#3b261d] leading-snug">喰人病棟</h2>
-            <p class="text-xs sm:text-sm text-[#5c3d2e] leading-relaxed">怪奇現象が起きる廃病院から脱出する探索ホラーRPG。謎解きと怪異とのバトルを突破して生還を目指せ！（セーブ／ロード対応）スマホからそのまま遊べます。</p>
+            <h2 class="text-center text-sm sm:text-base font-black text-[#4a2e1f] leading-snug line-clamp-1">喰人病棟</h2>
           </div>
-          <a href="./game21/" class="play-btn">▶ あそぶ</a>
+          <a href="./game21/" class="play-pill">あそぶ ▶</a>
         </article>
 
         <!-- ゲーム19 -->
-        <article data-genre="horror" class="game-card p-5 sm:p-6 flex flex-col justify-between gap-5">
-          <div class="space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="genre-badge px-3 py-1 rounded-full text-[11px] font-black bg-rose-200">RAIN HORROR</span>
-              <span class="text-2xl" aria-hidden="true">🌧️👁️</span>
+        <article data-genre="horror" class="toy-card">
+          <span class="ribbon-tag bg-[#475569]">観察ホラー</span>
+          <div class="space-y-2 pt-1">
+            <div class="thumb-box">
+              <img src="./game19/1797484390006.jpg" alt="ただ、雨の窓を見つめるだけ" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+              <div style="display:none;" class="w-full h-full items-center justify-center text-center px-2 text-amber-100 text-[11px] font-bold">ただ、雨の窓を見つめるだけ</div>
             </div>
-            <div class="thumb-wrap">
-              <img src="./game19/1797484390006.jpg" alt="ただ、雨の窓を見つめるだけ" style="object-position: center center;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
-              <div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-amber-100 text-xs"><span class="font-pixel text-sm mb-1">RAIN WINDOW WATCH</span></div>
-            </div>
-            <h2 class="text-lg sm:text-xl font-black text-[#3b261d] leading-snug">ただ、雨の窓を見つめるだけ</h2>
-            <p class="text-xs sm:text-sm text-[#5c3d2e] leading-relaxed">雨夜の窓の外に潜む全30種の異変を記録する観察ホラー。タップで記録、長押しで目を閉じてやり過ごし、ズームや音響とともに変質していく観察メモを辿ろう。</p>
+            <h2 class="text-center text-sm sm:text-base font-black text-[#4a2e1f] leading-snug line-clamp-1">ただ、雨の窓を見つめるだけ</h2>
           </div>
-          <a href="./game19/" class="play-btn">▶ あそぶ</a>
+          <a href="./game19/" class="play-pill">あそぶ ▶</a>
         </article>
 
         <!-- ゲーム18 -->
-        <article data-genre="action" class="game-card p-5 sm:p-6 flex flex-col justify-between gap-5">
-          <div class="space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="genre-badge px-3 py-1 rounded-full text-[11px] font-black bg-yellow-200">STAGE 18 / 3D ACTION</span>
-              <span class="text-2xl" aria-hidden="true">📺💥</span>
-            </div>
-            <div class="thumb-wrap" style="background: linear-gradient(135deg, #78350f 0%, #1c1917 100%);">
-              <div class="w-full h-full flex flex-col items-center justify-center text-center px-4">
-                <span class="px-2.5 py-0.5 rounded-full bg-red-600 border border-amber-200 text-[10px] font-black text-amber-100 mb-1.5">3D CRT SMACK &amp; ZUKAN</span>
-                <span class="font-pixel text-base sm:text-lg text-amber-200">バンッ！昭和テレビ叩き直し3D</span>
+        <article data-genre="action" class="toy-card">
+          <span class="ribbon-tag bg-[#ea580c]">3Dアクション</span>
+          <div class="space-y-2 pt-1">
+            <div class="thumb-box" style="background: linear-gradient(135deg, #78350f 0%, #1c1917 100%);">
+              <div class="w-full h-full flex flex-col items-center justify-center text-center px-2 text-amber-200">
+                <span class="text-xl">📺💥</span>
+                <span class="font-pixel text-[11px]">昭和テレビ叩き直し3D</span>
               </div>
             </div>
-            <h2 class="text-lg sm:text-xl font-black text-[#3b261d] leading-snug">バンッ！昭和テレビ叩き直し3D</h2>
-            <p class="text-xs sm:text-sm text-[#5c3d2e] leading-relaxed">昭和の茶の間で砂嵐もホラーCMも気合の一撃で叩き直す3D痛快アクション！チャンネル連打やFEVER、爆散演出、全13種の画面プレビュー付き図鑑を楽しもう。</p>
+            <h2 class="text-center text-sm sm:text-base font-black text-[#4a2e1f] leading-snug line-clamp-1">バンッ！昭和テレビ叩き直し3D</h2>
           </div>
-          <a href="./game18/" class="play-btn">▶ あそぶ</a>
+          <a href="./game18/" class="play-pill">あそぶ ▶</a>
         </article>
 
         <!-- ゲーム17 -->
-        <article data-genre="horror" class="game-card p-5 sm:p-6 flex flex-col justify-between gap-5">
-          <div class="space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="genre-badge px-3 py-1 rounded-full text-[11px] font-black bg-rose-200">STAGE 17 / HORROR NOVEL</span>
-              <span class="text-2xl" aria-hidden="true">🕯️🔨</span>
-            </div>
-            <div class="thumb-wrap"><img src="./game17/1797306850073.jpg" alt="丑の刻参り〜怨嗟の参道〜" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" /><div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-amber-100 text-xs">USHI NO KOKU MAIRI</div></div>
-            <h2 class="text-lg sm:text-xl font-black text-[#3b261d] leading-snug">丑の刻参り〜怨嗟の参道〜</h2>
-            <p class="text-xs sm:text-sm text-[#5c3d2e] leading-relaxed">義母の嫌味と夫の裏切りに限界を迎えた穂乃果は、7日間の丑の刻に御神木へ通い五寸釘を打ち込む。怪異の気配を左右スワイプで避けながら満願を目指す和風ホラーノベル。</p>
+        <article data-genre="horror" class="toy-card">
+          <span class="ribbon-tag bg-[#9f1239]">和風ホラー</span>
+          <div class="space-y-2 pt-1">
+            <div class="thumb-box"><img src="./game17/1797306850073.jpg" alt="丑の刻参り〜怨嗟の参道〜" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" /><div style="display:none;" class="w-full h-full items-center justify-center text-amber-100 text-[11px] font-bold">丑の刻参り</div></div>
+            <h2 class="text-center text-sm sm:text-base font-black text-[#4a2e1f] leading-snug line-clamp-1">丑の刻参り〜怨嗟の参道〜</h2>
           </div>
-          <a href="./game17/" class="play-btn">▶ あそぶ</a>
+          <a href="./game17/" class="play-pill">あそぶ ▶</a>
         </article>
 
         <!-- ゲーム16 -->
-        <article data-genre="horror" class="game-card p-5 sm:p-6 flex flex-col justify-between gap-5">
-          <div class="space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="genre-badge px-3 py-1 rounded-full text-[11px] font-black bg-red-200">STAGE 16 / SNS HORROR NOVEL</span>
-              <span class="text-2xl" aria-hidden="true">📱👁️</span>
-            </div>
-            <div class="thumb-wrap"><img src="./game16/poster_1797225935699~2.jpg" alt="承認欲求" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" /><div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-amber-100 text-xs">APPROVAL CRAVING</div></div>
-            <h2 class="text-lg sm:text-xl font-black text-[#3b261d] leading-snug">承認欲求</h2>
-            <p class="text-xs sm:text-sm text-[#5c3d2e] leading-relaxed">その「いいね」が、居場所を奪う――。バズを求めた主婦が覗いてしまった禁忌の現場と、忍び寄る視線を描くSNS探索ホラーノベル。</p>
+        <article data-genre="horror" class="toy-card">
+          <span class="ribbon-tag bg-[#b91c1c]">SNSホラー</span>
+          <div class="space-y-2 pt-1">
+            <div class="thumb-box"><img src="./game16/poster_1797225935699~2.jpg" alt="承認欲求" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" /><div style="display:none;" class="w-full h-full items-center justify-center text-amber-100 text-[11px] font-bold">承認欲求</div></div>
+            <h2 class="text-center text-sm sm:text-base font-black text-[#4a2e1f] leading-snug line-clamp-1">承認欲求</h2>
           </div>
-          <a href="./game16/index.html" class="play-btn">▶ あそぶ</a>
+          <a href="./game16/index.html" class="play-pill">あそぶ ▶</a>
         </article>
 
         <!-- ゲーム15 -->
-        <article data-genre="puzzle" class="game-card p-5 sm:p-6 flex flex-col justify-between gap-5">
-          <div class="space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="genre-badge px-3 py-1 rounded-full text-[11px] font-black bg-cyan-200">STAGE 15 / 3D SNOW GLOBE</span>
-              <span class="text-2xl" aria-hidden="true">🔮✨</span>
-            </div>
-            <div class="thumb-wrap"><img src="./game15/Screenshot_20261212-090932~2.jpg" alt="キラキラ✨3Dスノードーム✨" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" /><div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-amber-100 text-xs">3D SNOW GLOBE</div></div>
-            <h2 class="text-lg sm:text-xl font-black text-[#3b261d] leading-snug">キラキラ✨3Dスノードーム✨</h2>
-            <p class="text-xs sm:text-sm text-[#5c3d2e] leading-relaxed">3Dのスノードームを自由に飾り付けて楽しめる作品！きらきら舞う雪と光の演出をたっぷり味わえます。</p>
+        <article data-genre="puzzle" class="toy-card">
+          <span class="ribbon-tag bg-[#0284c7]">3Dスノードーム</span>
+          <div class="space-y-2 pt-1">
+            <div class="thumb-box"><img src="./game15/Screenshot_20261212-090932~2.jpg" alt="キラキラ✨3Dスノードーム✨" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" /><div style="display:none;" class="w-full h-full items-center justify-center text-amber-100 text-[11px] font-bold">3Dスノードーム</div></div>
+            <h2 class="text-center text-sm sm:text-base font-black text-[#4a2e1f] leading-snug line-clamp-1">キラキラ✨3Dスノードーム✨</h2>
           </div>
-          <a href="./game15/" class="play-btn">▶ あそぶ</a>
+          <a href="./game15/" class="play-pill">あそぶ ▶</a>
         </article>
 
         <!-- ゲーム14 -->
-        <article data-genre="action" class="game-card p-5 sm:p-6 flex flex-col justify-between gap-5">
-          <div class="space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="genre-badge px-3 py-1 rounded-full text-[11px] font-black bg-purple-200">STAGE 14 / 3D DUNGEON RPG</span>
-              <span class="text-2xl" aria-hidden="true">🏰❄️</span>
-            </div>
-            <div class="thumb-wrap"><img src="./game14/1796603440196.jpg" alt="忘却の魔塔 ― 封印の末裔 ―" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" /><div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-amber-100 text-xs">TOWER OF FORGETFULNESS</div></div>
-            <h2 class="text-lg sm:text-xl font-black text-[#3b261d] leading-snug">忘却の魔塔 ― 封印の末裔 ―</h2>
-            <p class="text-xs sm:text-sm text-[#5c3d2e] leading-relaxed">かつて魔塔を封じた魔道師の末裔であるプレイヤーは再び氷の女王ブリキアにより、封印の解かれてしまった魔塔を封印すべく魔塔に向かうことになった-------- 疑似3DダンジョンRPG！全16種の魔物図鑑＆全16種の魔導遺物、エンディング付き。</p>
+        <article data-genre="action" class="toy-card">
+          <span class="ribbon-tag bg-[#7c3aed]">3D RPG</span>
+          <div class="space-y-2 pt-1">
+            <div class="thumb-box"><img src="./game14/1796603440196.jpg" alt="忘却の魔塔 ― 封印の末裔 ―" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" /><div style="display:none;" class="w-full h-full items-center justify-center text-amber-100 text-[11px] font-bold">忘却の魔塔</div></div>
+            <h2 class="text-center text-sm sm:text-base font-black text-[#4a2e1f] leading-snug line-clamp-1">忘却の魔塔 ― 封印の末裔 ―</h2>
           </div>
-          <a href="./game14/" class="play-btn">▶ あそぶ</a>
+          <a href="./game14/" class="play-pill">あそぶ ▶</a>
         </article>
 
         <!-- ゲーム13 -->
-        <article data-genre="action" class="game-card p-5 sm:p-6 flex flex-col justify-between gap-5">
-          <div class="space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="genre-badge px-3 py-1 rounded-full text-[11px] font-black bg-amber-200">STAGE 13 / 3D JUMP ACTION</span>
-              <span class="text-2xl" aria-hidden="true">🧸☁️</span>
-            </div>
-            <div class="thumb-wrap"><img src="1796649668948.jpg" alt="ぷっくりマーモットのあーーっ！大ジャンプ" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" /><div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-amber-100 text-xs">MARMOT BIG JUMP 3D</div></div>
-            <h2 class="text-lg sm:text-xl font-black text-[#3b261d] leading-snug">マーモットのあーーっ！大ジャンプ</h2>
-            <p class="text-xs sm:text-sm text-[#5c3d2e] leading-relaxed">長押しでパワーを溜めて「あーーっ！」と大ジャンプ！全5ステージ制覇＆1回だけ直前の島へ戻してくれる雲クッションお助け付き。</p>
+        <article data-genre="action" class="toy-card">
+          <span class="ribbon-tag bg-[#0ea5e9]">ジャンプ3D</span>
+          <div class="space-y-2 pt-1">
+            <div class="thumb-box"><img src="1796649668948.jpg" alt="マーモットのあーーっ！大ジャンプ" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" /><div style="display:none;" class="w-full h-full items-center justify-center text-amber-100 text-[11px] font-bold">マーモット大ジャンプ</div></div>
+            <h2 class="text-center text-sm sm:text-base font-black text-[#4a2e1f] leading-snug line-clamp-1">マーモットのあーーっ！大ジャンプ</h2>
           </div>
-          <a href="./game13/" class="play-btn">▶ あそぶ</a>
+          <a href="./game13/" class="play-pill">あそぶ ▶</a>
         </article>
 
         <!-- ゲーム12 -->
-        <article data-genre="puzzle" class="game-card p-5 sm:p-6 flex flex-col justify-between gap-5">
-          <div class="space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="genre-badge px-3 py-1 rounded-full text-[11px] font-black bg-fuchsia-200">STAGE 12 / DEMON SCRATCH</span>
-              <span class="text-2xl" aria-hidden="true">🔮😈</span>
-            </div>
-            <div class="thumb-wrap"><img src="1796532502714.jpg" alt="闇の契約書 〜悪魔召喚スクラッチ〜" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" /><div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-amber-100 text-xs">GRIMOIRE OF ABYSS</div></div>
-            <h2 class="text-lg sm:text-xl font-black text-[#3b261d] leading-snug">闇の契約書 〜悪魔召喚スクラッチ〜</h2>
-            <p class="text-xs sm:text-sm text-[#5c3d2e] leading-relaxed">指先ひとつで開く、禁断の契約。全15体の悪魔を召喚せよ！雷・業火・紫魔方陣・黄金天啓のリーチ演出や契約星・専用セリフ、余剰魂魄の禁断ブースト・呪符着せ替え付き。</p>
+        <article data-genre="puzzle" class="toy-card">
+          <span class="ribbon-tag bg-[#c026d3]">スクラッチ</span>
+          <div class="space-y-2 pt-1">
+            <div class="thumb-box"><img src="1796532502714.jpg" alt="闇の契約書 〜悪魔召喚スクラッチ〜" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" /><div style="display:none;" class="w-full h-full items-center justify-center text-amber-100 text-[11px] font-bold">闇の契約書</div></div>
+            <h2 class="text-center text-sm sm:text-base font-black text-[#4a2e1f] leading-snug line-clamp-1">闇の契約書 〜悪魔召喚〜</h2>
           </div>
-          <a href="./game12/" class="play-btn">▶ あそぶ</a>
+          <a href="./game12/" class="play-pill">あそぶ ▶</a>
         </article>
 
         <!-- ゲーム11 -->
-        <article data-genre="action" class="game-card p-5 sm:p-6 flex flex-col justify-between gap-5">
-          <div class="space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="genre-badge px-3 py-1 rounded-full text-[11px] font-black bg-sky-200">STAGE 11 / 3D SPACE FISHING</span>
-              <span class="text-2xl" aria-hidden="true">🪐🎣</span>
+        <article data-genre="action" class="toy-card">
+          <span class="ribbon-tag bg-[#2563eb]">宇宙釣り3D</span>
+          <div class="space-y-2 pt-1">
+            <div class="thumb-box" style="background: linear-gradient(135deg, #0f172a 0%, #312e81 100%);">
+              <div class="w-full h-full flex flex-col items-center justify-center text-center px-2 text-cyan-200">
+                <span class="text-xl">🪐🎣</span>
+                <span class="font-pixel text-[11px]">星海フィッシング</span>
+              </div>
             </div>
-            <div class="thumb-wrap" style="background: linear-gradient(135deg, #0f172a 0%, #312e81 100%);">
-              <div class="w-full h-full flex flex-col items-center justify-center text-center px-3"><span class="text-3xl mb-1.5">🪐🌠🎣</span><span class="font-pixel text-sm text-cyan-200">STARLIGHT FISHING 3D</span></div>
-            </div>
-            <h2 class="text-lg sm:text-xl font-black text-[#3b261d] leading-snug">星海フィッシング 〜宇宙の星海フィッシング〜</h2>
-            <p class="text-xs sm:text-sm text-[#5c3d2e] leading-relaxed">惑星と流れ星が巡る3D星海で、3つの宙域に棲む全36種の宇宙生物を釣り上げよう！釣れた生物が星海を泳ぐアクアリウムや流星フィーバー・回転3D図鑑・幻想BGM付き。</p>
+            <h2 class="text-center text-sm sm:text-base font-black text-[#4a2e1f] leading-snug line-clamp-1">星海フィッシング</h2>
           </div>
-          <a href="./game11/" class="play-btn">▶ あそぶ</a>
+          <a href="./game11/" class="play-pill">あそぶ ▶</a>
         </article>
 
         <!-- ゲーム10 -->
-        <article data-genre="action" class="game-card p-5 sm:p-6 flex flex-col justify-between gap-5">
-          <div class="space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="genre-badge px-3 py-1 rounded-full text-[11px] font-black bg-orange-200">STAGE 10 / 3D DESTRUCTION</span>
-              <span class="text-2xl" aria-hidden="true">🚗💥</span>
-            </div>
-            <div class="thumb-wrap"><img src="Screenshot_20261205-145850~2.jpg" alt="CAR CRUSHER 3D" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" /><div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-amber-100 text-xs">CAR CRUSHER 3D</div></div>
-            <h2 class="text-lg sm:text-xl font-black text-[#3b261d] leading-snug">CAR CRUSHER 3D　〜車を粉砕してストレス発散！〜</h2>
-            <p class="text-xs sm:text-sm text-[#5c3d2e] leading-relaxed">3D車両を巨大ハンマー・ロケット弾・レーザー・鉄球・隕石・チェーンソーの6大凶器で徹底粉砕！100%超え追撃モード＆全10車種の3D破壊図鑑・ロックBGM付き。</p>
+        <article data-genre="action" class="toy-card">
+          <span class="ribbon-tag bg-[#f97316]">粉砕3D</span>
+          <div class="space-y-2 pt-1">
+            <div class="thumb-box"><img src="Screenshot_20261205-145850~2.jpg" alt="CAR CRUSHER 3D" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" /><div style="display:none;" class="w-full h-full items-center justify-center text-amber-100 text-[11px] font-bold">CAR CRUSHER 3D</div></div>
+            <h2 class="text-center text-sm sm:text-base font-black text-[#4a2e1f] leading-snug line-clamp-1">CAR CRUSHER 3D</h2>
           </div>
-          <a href="./game10/" class="play-btn">▶ あそぶ</a>
+          <a href="./game10/" class="play-pill">あそぶ ▶</a>
         </article>
 
         <!-- ゲーム9 -->
-        <article data-genre="puzzle" class="game-card p-5 sm:p-6 flex flex-col justify-between gap-5">
-          <div class="space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="genre-badge px-3 py-1 rounded-full text-[11px] font-black bg-emerald-200">STAGE 09 / 3D XMAS CAKE</span>
-              <span class="text-2xl" aria-hidden="true">🎄</span>
-            </div>
-            <div class="thumb-wrap"><img src="./game9/Screenshot_20261204-210332~2.jpg" alt="ハッピー✨クリスマスデコレーションケーキ🎂" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" /><div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-amber-100 text-xs">XMAS CAKE</div></div>
-            <h2 class="text-lg sm:text-xl font-black text-[#3b261d] leading-snug">ハッピー✨クリスマスデコレーションケーキ🎂</h2>
-            <p class="text-xs sm:text-sm text-[#5c3d2e] leading-relaxed">3Dケーキをくるくる回して、ホイップクリーム絞りやイチゴ・サンタ・チョコプレートを自由に飾り付け！キャンドル点灯や空飛ぶソリの演出＆クリスマスBGM付き。</p>
+        <article data-genre="puzzle" class="toy-card">
+          <span class="ribbon-tag bg-[#10b981]">ケーキ3D</span>
+          <div class="space-y-2 pt-1">
+            <div class="thumb-box"><img src="./game9/Screenshot_20261204-210332~2.jpg" alt="ハッピー✨クリスマスデコレーションケーキ🎂" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" /><div style="display:none;" class="w-full h-full items-center justify-center text-amber-100 text-[11px] font-bold">クリスマスケーキ</div></div>
+            <h2 class="text-center text-sm sm:text-base font-black text-[#4a2e1f] leading-snug line-clamp-1">クリスマスケーキ3D</h2>
           </div>
-          <a href="./game9/" class="play-btn">▶ あそぶ</a>
+          <a href="./game9/" class="play-pill">あそぶ ▶</a>
         </article>
 
         <!-- ゲーム8 -->
-        <article data-genre="horror" class="game-card p-5 sm:p-6 flex flex-col justify-between gap-5">
-          <div class="space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="genre-badge px-3 py-1 rounded-full text-[11px] font-black bg-rose-200">STAGE 08 / HORROR NOVEL</span>
-              <span class="text-2xl" aria-hidden="true">🏪</span>
-            </div>
-            <div class="thumb-wrap"><img src="1796381352958.jpg" alt="いつもありがとうございます" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" /><div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-amber-100 text-xs">3STAR MART</div></div>
-            <h2 class="text-lg sm:text-xl font-black text-[#3b261d] leading-snug">いつもありがとうございます</h2>
-            <p class="text-xs sm:text-sm text-[#5c3d2e] leading-relaxed">深夜のコンビニ『3STAR MART』3夜のリアル実写風ショートホラーノベル。いつもの帰り道、いつものレジ――その視線に気づいたとき、もう後戻りはできない。</p>
+        <article data-genre="horror" class="toy-card">
+          <span class="ribbon-tag bg-[#db2777]">コンビニホラー</span>
+          <div class="space-y-2 pt-1">
+            <div class="thumb-box"><img src="1796381352958.jpg" alt="いつもありがとうございます" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" /><div style="display:none;" class="w-full h-full items-center justify-center text-amber-100 text-[11px] font-bold">いつもありがとうございます</div></div>
+            <h2 class="text-center text-sm sm:text-base font-black text-[#4a2e1f] leading-snug line-clamp-1">いつもありがとうございます</h2>
           </div>
-          <a href="./game8/" class="play-btn">▶ あそぶ</a>
+          <a href="./game8/" class="play-pill">あそぶ ▶</a>
         </article>
 
         <!-- ゲーム7 -->
-        <article data-genre="puzzle" class="game-card p-5 sm:p-6 flex flex-col justify-between gap-5">
-          <div class="space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="genre-badge px-3 py-1 rounded-full text-[11px] font-black bg-amber-200">STAGE 07 / 3D PUZZLE</span>
-              <span class="text-2xl" aria-hidden="true">🧊</span>
-            </div>
-            <div class="thumb-wrap"><img src="1796167171211.jpg" alt="古代遺跡〜黄金キューブ〜" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" /><div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-amber-100 text-xs">ANCIENT CUBE</div></div>
-            <h2 class="text-lg sm:text-xl font-black text-[#3b261d] leading-snug">古代遺跡〜黄金キューブ〜</h2>
-            <p class="text-xs sm:text-sm text-[#5c3d2e] leading-relaxed">3Dの黄金キューブを回して光る宝石をタップ！タイムアタックや宝箱、全30種の図鑑コレクションを楽しめる遺跡パズル。</p>
+        <article data-genre="puzzle" class="toy-card">
+          <span class="ribbon-tag bg-[#d97706]">遺跡パズル</span>
+          <div class="space-y-2 pt-1">
+            <div class="thumb-box"><img src="1796167171211.jpg" alt="古代遺跡〜黄金キューブ〜" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" /><div style="display:none;" class="w-full h-full items-center justify-center text-amber-100 text-[11px] font-bold">古代遺跡キューブ</div></div>
+            <h2 class="text-center text-sm sm:text-base font-black text-[#4a2e1f] leading-snug line-clamp-1">古代遺跡〜黄金キューブ〜</h2>
           </div>
-          <a href="./game7/" class="play-btn">▶ あそぶ</a>
+          <a href="./game7/" class="play-pill">あそぶ ▶</a>
         </article>
 
         <!-- ゲーム6 -->
-        <article data-genre="horror" class="game-card p-5 sm:p-6 flex flex-col justify-between gap-5">
-          <div class="space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="genre-badge px-3 py-1 rounded-full text-[11px] font-black bg-rose-200">HORROR NOVEL</span>
-              <span class="text-2xl" aria-hidden="true">🚪</span>
-            </div>
-            <div class="thumb-wrap"><img src="./game6/1796123348910.jpg" alt="古木の入れ物〜203号〜" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" /><div style="display:none;" class="w-full h-full flex-col items-center justify-center text-center px-3 text-amber-100 text-xs">ROOM 203</div></div>
-            <h2 class="text-lg sm:text-xl font-black text-[#3b261d] leading-snug">古木の入れ物〜203号〜</h2>
-            <p class="text-xs sm:text-sm text-[#5c3d2e] leading-relaxed">古いアパート『コーポ古木』203号室で過ごす7日間。6日目までのプレイヤーが選んだ選択で、4つの結末を決めるリアル写真画質ホラーノベルです。※選択によりジャンプスケアあります。</p>
+        <article data-genre="horror" class="toy-card">
+          <span class="ribbon-tag bg-[#be123c]">アパートホラー</span>
+          <div class="space-y-2 pt-1">
+            <div class="thumb-box"><img src="./game6/1796123348910.jpg" alt="古木の入れ物〜203号〜" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" /><div style="display:none;" class="w-full h-full items-center justify-center text-amber-100 text-[11px] font-bold">古木の入れ物</div></div>
+            <h2 class="text-center text-sm sm:text-base font-black text-[#4a2e1f] leading-snug line-clamp-1">古木の入れ物〜203号〜</h2>
           </div>
-          <a href="./game6/" class="play-btn">▶ あそぶ</a>
+          <a href="./game6/" class="play-pill">あそぶ ▶</a>
         </article>
 
         <!-- ゲーム5 -->
-        <article data-genre="puzzle" class="game-card p-5 sm:p-6 flex flex-col justify-between gap-5">
-          <div class="space-y-3">
-            <div class="flex items-center justify-between"><span class="genre-badge px-3 py-1 rounded-full text-[11px] font-black bg-cyan-200">STAGE 05 / PUZZLE</span><span class="text-2xl" aria-hidden="true">✨</span></div>
-            <h2 class="text-lg sm:text-xl font-black text-[#3b261d] leading-snug">ネオンナイト＊アニマルパーティー</h2>
-            <p class="text-xs sm:text-sm text-[#5c3d2e] leading-relaxed">ネオン調の可愛いアニマルの3マッチパズル</p>
+        <article data-genre="puzzle" class="toy-card">
+          <span class="ribbon-tag bg-[#06b6d4]">3マッチ</span>
+          <div class="space-y-2 pt-1">
+            <div class="thumb-box" style="background: linear-gradient(135deg, #1e1b4b 0%, #831843 100%);">
+              <div class="w-full h-full flex flex-col items-center justify-center text-center px-2 text-pink-200">
+                <span class="text-xl">🐾✨</span>
+                <span class="font-pixel text-[11px]">ネオンナイト</span>
+              </div>
+            </div>
+            <h2 class="text-center text-sm sm:text-base font-black text-[#4a2e1f] leading-snug line-clamp-1">ネオンナイト＊アニマル</h2>
           </div>
-          <a href="./game5/" class="play-btn">▶ あそぶ</a>
+          <a href="./game5/" class="play-pill">あそぶ ▶</a>
         </article>
 
         <!-- ゲーム4 -->
-        <article data-genre="action" class="game-card p-5 sm:p-6 flex flex-col justify-between gap-5">
-          <div class="space-y-3">
-            <div class="flex items-center justify-between"><span class="genre-badge px-3 py-1 rounded-full text-[11px] font-black bg-amber-200">STAGE 04 / DIG &amp; 3D</span><span class="text-2xl" aria-hidden="true">💎</span></div>
-            <h2 class="text-lg sm:text-xl font-black text-[#3b261d] leading-snug">深淵の宝石＆秘宝発掘コレクション</h2>
-            <p class="text-xs sm:text-sm text-[#5c3d2e] leading-relaxed">光の結晶ラインを刻んで謎の原石塊を掘り出し、3段階研磨で全250種の宝石やドクロ秘宝を集める発掘ゲーム！魔術師の骨董展示室・呪いと浄化の儀式・BGM付き。</p>
+        <article data-genre="action" class="toy-card">
+          <span class="ribbon-tag bg-[#eab308]">発掘3D</span>
+          <div class="space-y-2 pt-1">
+            <div class="thumb-box" style="background: linear-gradient(135deg, #451a03 0%, #701a75 100%);">
+              <div class="w-full h-full flex flex-col items-center justify-center text-center px-2 text-amber-200">
+                <span class="text-xl">💎⛏️</span>
+                <span class="font-pixel text-[11px]">宝石＆秘宝発掘</span>
+              </div>
+            </div>
+            <h2 class="text-center text-sm sm:text-base font-black text-[#4a2e1f] leading-snug line-clamp-1">深淵の宝石＆秘宝発掘</h2>
           </div>
-          <a href="./game4/" class="play-btn">▶ あそぶ</a>
+          <a href="./game4/" class="play-pill">あそぶ ▶</a>
         </article>
 
         <!-- ゲーム3 -->
-        <article data-genre="horror" class="game-card p-5 sm:p-6 flex flex-col justify-between gap-5">
-          <div class="space-y-3">
-            <div class="flex items-center justify-between"><span class="genre-badge px-3 py-1 rounded-full text-[11px] font-black bg-rose-200">STAGE 03 / HORROR</span><span class="text-2xl" aria-hidden="true">🎣</span></div>
-            <h2 class="text-lg sm:text-xl font-black text-[#3b261d] leading-snug">深海・怪異の釣堀</h2>
-            <p class="text-xs sm:text-sm text-[#5c3d2e] leading-relaxed">不気味な夜の釣堀で全30種の怪異を釣り上げるホラー釣りゲー！</p>
+        <article data-genre="horror" class="toy-card">
+          <span class="ribbon-tag bg-[#9f1239]">ホラー釣り</span>
+          <div class="space-y-2 pt-1">
+            <div class="thumb-box" style="background: linear-gradient(135deg, #090d16 0%, #4c0519 100%);">
+              <div class="w-full h-full flex flex-col items-center justify-center text-center px-2 text-rose-200">
+                <span class="text-xl">🎣👁️</span>
+                <span class="font-pixel text-[11px]">怪異の釣堀</span>
+              </div>
+            </div>
+            <h2 class="text-center text-sm sm:text-base font-black text-[#4a2e1f] leading-snug line-clamp-1">深海・怪異の釣堀</h2>
           </div>
-          <a href="./game3/" class="play-btn">▶ あそぶ</a>
+          <a href="./game3/" class="play-pill">あそぶ ▶</a>
         </article>
 
         <!-- ゲーム2 -->
-        <article data-genre="puzzle" class="game-card p-5 sm:p-6 flex flex-col justify-between gap-5">
-          <div class="space-y-3">
-            <div class="flex items-center justify-between"><span class="genre-badge px-3 py-1 rounded-full text-[11px] font-black bg-sky-200">STAGE 02 / 3D CRAFT</span><span class="text-2xl" aria-hidden="true">🏘️</span></div>
-            <h2 class="text-lg sm:text-xl font-black text-[#3b261d] leading-snug">ポップアップ！ちいさなタウン</h2>
-            <p class="text-xs sm:text-sm text-[#5c3d2e] leading-relaxed">3dの絵本風の街作りゲームです。</p>
+        <article data-genre="puzzle" class="toy-card">
+          <span class="ribbon-tag bg-[#38bdf8]">街作り3D</span>
+          <div class="space-y-2 pt-1">
+            <div class="thumb-box" style="background: linear-gradient(135deg, #0284c7 0%, #a855f7 100%);">
+              <div class="w-full h-full flex flex-col items-center justify-center text-center px-2 text-white">
+                <span class="text-xl">🏘️</span>
+                <span class="font-pixel text-[11px]">ちいさなタウン</span>
+              </div>
+            </div>
+            <h2 class="text-center text-sm sm:text-base font-black text-[#4a2e1f] leading-snug line-clamp-1">ポップアップ！ちいさなタウン</h2>
           </div>
-          <a href="./game2/" class="play-btn">▶ あそぶ</a>
+          <a href="./game2/" class="play-pill">あそぶ ▶</a>
         </article>
 
         <!-- ゲーム1 -->
-        <article data-genre="action" class="game-card p-5 sm:p-6 flex flex-col justify-between gap-5">
-          <div class="space-y-3">
-            <div class="flex items-center justify-between"><span class="genre-badge px-3 py-1 rounded-full text-[11px] font-black bg-yellow-200">STAGE 01 / ACTION</span><span class="text-2xl" aria-hidden="true">🏢</span></div>
-            <h2 class="text-lg sm:text-xl font-black text-[#3b261d] leading-snug">ポコポコ！夢のマンション建設</h2>
-            <p class="text-xs sm:text-sm text-[#5c3d2e] leading-relaxed">タップで部屋を落としてマンションを積み上げるポップな落ちゲー！</p>
+        <article data-genre="action" class="toy-card">
+          <span class="ribbon-tag bg-[#f97316]">落ちゲー</span>
+          <div class="space-y-2 pt-1">
+            <div class="thumb-box" style="background: linear-gradient(135deg, #f59e0b 0%, #ef4444 100%);">
+              <div class="w-full h-full flex flex-col items-center justify-center text-center px-2 text-white">
+                <span class="text-xl">🏢</span>
+                <span class="font-pixel text-[11px]">夢のマンション</span>
+              </div>
+            </div>
+            <h2 class="text-center text-sm sm:text-base font-black text-[#4a2e1f] leading-snug line-clamp-1">ポコポコ！夢のマンション建設</h2>
           </div>
-          <a href="./game1/" class="play-btn">▶ あそぶ</a>
+          <a href="./game1/" class="play-pill">あそぶ ▶</a>
         </article>
 
       </div>
     </main>
 
-    <footer class="toy-sign py-4 px-6 text-center space-y-1">
-      <p class="font-pixel text-xs font-bold text-[#3b261d]">© 2027 アメノウズメ — TOYBOX POP EDITION</p>
-      <p class="text-[11px] text-[#6d4c3d]">作者：アメノウズメ（@TwinAngle002034）</p>
+    <!-- フッター（ガチャガチャ風） -->
+    <footer class="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left border-t-2 border-dashed border-[#4a2e1f]/25">
+      <div class="flex items-center gap-2.5 justify-center">
+        <svg class="w-10 h-12 shrink-0" viewBox="0 0 60 72" fill="none" aria-hidden="true">
+          <circle cx="30" cy="24" r="20" fill="#e0f7fa" stroke="#4a2e1f" stroke-width="3.2"/>
+          <circle cx="22" cy="20" r="5" fill="#ff7b6b" stroke="#4a2e1f" stroke-width="2"/>
+          <circle cx="38" cy="23" r="5" fill="#ffd166" stroke="#4a2e1f" stroke-width="2"/>
+          <rect x="16" y="42" width="28" height="24" rx="5" fill="#ff6b6b" stroke="#4a2e1f" stroke-width="3.2"/>
+          <circle cx="30" cy="54" r="5" fill="#ffd166" stroke="#4a2e1f" stroke-width="2"/>
+        </svg>
+        <div>
+          <p class="text-xs font-black text-[#4a2e1f]">アメノウズメのゲームたち © 2027</p>
+          <p class="text-[11px] font-bold text-[#6d4c3d]">作者：アメノウズメ @TwinAngle002034</p>
+        </div>
+      </div>
+      <span class="font-pixel text-[11px] text-[#6d4c3d]">TOYBOX POP EDITION</span>
     </footer>
   </div>
 
   <!-- プロフィールモーダル -->
   <div id="profileModal" class="profile-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="profileTitle">
-    <div class="profile-modal-card p-6 space-y-5 relative">
-      <button id="btnCloseProfile" type="button" aria-label="閉じる" class="toy-pill absolute top-4 right-4 w-9 h-9 rounded-full bg-amber-200 text-[#3b261d] font-black flex items-center justify-center">×</button>
-      <div class="flex items-center gap-3.5 pr-8">
-        <div class="w-14 h-14 rounded-2xl bg-amber-300 border-[2.5px] border-[#3b261d] shadow-[0_3px_0_#3b261d] flex items-center justify-center text-2xl shrink-0">🧸</div>
+    <div class="profile-modal-card p-6 space-y-4 relative">
+      <button id="btnCloseProfile" type="button" aria-label="閉じる" class="toy-pill absolute top-4 right-4 w-9 h-9 rounded-full bg-amber-200 text-[#4a2e1f] font-black flex items-center justify-center">×</button>
+      <div class="flex items-center gap-3 pr-8">
+        <div class="w-12 h-12 rounded-2xl bg-amber-300 border-[2.5px] border-[#4a2e1f] flex items-center justify-center text-2xl shrink-0">🦊</div>
         <div>
           <p class="font-pixel text-[11px] font-bold text-rose-500">CREATOR PROFILE</p>
-          <h2 id="profileTitle" class="text-xl font-black text-[#3b261d] leading-tight">アメノウズメ</h2>
+          <h2 id="profileTitle" class="text-xl font-black text-[#4a2e1f]">アメノウズメ</h2>
           <p class="text-xs text-sky-600 font-bold">@TwinAngle002034</p>
         </div>
       </div>
-      <div class="rounded-2xl bg-amber-50 border-2 border-[#3b261d] p-4 text-sm text-[#3b261d] leading-relaxed space-y-2">
+      <div class="rounded-2xl bg-amber-50 border-2 border-[#4a2e1f] p-3.5 text-sm text-[#4a2e1f] leading-relaxed space-y-1.5">
         <p>Geminiと作った様々なジャンルを載せてます。ぜひプレイしてみてね😄</p>
         <p>不定期ですが、できるだけ毎日投稿を目指してます🩷</p>
         <p class="text-rose-600 font-bold text-xs pt-1">🕒 更新時間は夕方〜夜の予定です✨</p>
       </div>
-      <div class="flex flex-col gap-2.5">
-        <a href="https://x.com/TwinAngle002034" target="_blank" rel="noopener noreferrer" class="toy-pill w-full py-3 px-4 rounded-2xl bg-sky-400 text-center text-sm font-black text-white block">𝕏 でフォローする (@TwinAngle002034)</a>
-        <button id="btnCloseProfileBottom" type="button" class="toy-pill w-full py-2.5 rounded-2xl bg-stone-100 text-xs font-bold text-[#3b261d]">とじる</button>
+      <div class="flex flex-col gap-2">
+        <a href="https://x.com/TwinAngle002034" target="_blank" rel="noopener noreferrer" class="toy-pill w-full py-2.5 px-4 rounded-2xl bg-sky-400 text-center text-sm font-black text-white block">𝕏 でフォローする (@TwinAngle002034)</a>
+        <button id="btnCloseProfileBottom" type="button" class="toy-pill w-full py-2 rounded-2xl bg-stone-100 text-xs font-bold text-[#4a2e1f]">とじる</button>
       </div>
     </div>
   </div>
@@ -771,25 +715,23 @@
   <!-- うさみみアニマル -->
   <button id="animalBtn" type="button" class="animal-mover" aria-label="ぴょこぴょこアニマルをなでる">
     <span class="animal-body">
-      <svg width="74" height="74" viewBox="0 0 74 74" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="58" cy="52" r="8" fill="#fbcfe8" stroke="#3b261d" stroke-width="2.4"/>
-        <ellipse cx="25" cy="18" rx="6.5" ry="15" transform="rotate(-10 25 18)" fill="#fffdf8" stroke="#3b261d" stroke-width="2.4"/>
+      <svg width="68" height="68" viewBox="0 0 74 74" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="58" cy="52" r="8" fill="#fbcfe8" stroke="#4a2e1f" stroke-width="2.4"/>
+        <ellipse cx="25" cy="18" rx="6.5" ry="15" transform="rotate(-10 25 18)" fill="#fffdf8" stroke="#4a2e1f" stroke-width="2.4"/>
         <ellipse cx="25.5" cy="19" rx="3.2" ry="10" transform="rotate(-10 25.5 19)" fill="#f472b6"/>
-        <ellipse cx="47" cy="18" rx="6.5" ry="15" transform="rotate(10 47 18)" fill="#fffdf8" stroke="#3b261d" stroke-width="2.4"/>
+        <ellipse cx="47" cy="18" rx="6.5" ry="15" transform="rotate(10 47 18)" fill="#fffdf8" stroke="#4a2e1f" stroke-width="2.4"/>
         <ellipse cx="46.5" cy="19" rx="3.2" ry="10" transform="rotate(10 46.5 19)" fill="#f472b6"/>
-        <ellipse cx="27" cy="61" rx="7" ry="4.5" fill="#fbcfe8" stroke="#3b261d" stroke-width="2.2"/>
-        <ellipse cx="45" cy="61" rx="7" ry="4.5" fill="#fbcfe8" stroke="#3b261d" stroke-width="2.2"/>
-        <ellipse cx="36" cy="43" rx="20" ry="17" fill="#fff8e7" stroke="#3b261d" stroke-width="2.6"/>
+        <ellipse cx="36" cy="43" rx="20" ry="17" fill="#fff8e7" stroke="#4a2e1f" stroke-width="2.6"/>
         <ellipse cx="22" cy="46" rx="4.2" ry="2.5" fill="#fb7185" fill-opacity="0.75"/>
         <ellipse cx="50" cy="46" rx="4.2" ry="2.5" fill="#fb7185" fill-opacity="0.75"/>
-        <circle cx="28" cy="41" r="3.4" fill="#3b261d"/><circle cx="26.9" cy="39.8" r="1.2" fill="#ffffff"/>
-        <circle cx="44" cy="41" r="3.4" fill="#3b261d"/><circle cx="42.9" cy="39.8" r="1.2" fill="#ffffff"/>
-        <path d="M32.5 46.5C34 48.2 35.5 48.2 36 46.5C36.5 48.2 38 48.2 39.5 46.5" stroke="#3b261d" stroke-width="2.4" stroke-linecap="round"/>
+        <circle cx="28" cy="41" r="3.4" fill="#4a2e1f"/><circle cx="26.9" cy="39.8" r="1.2" fill="#ffffff"/>
+        <circle cx="44" cy="41" r="3.4" fill="#4a2e1f"/><circle cx="42.9" cy="39.8" r="1.2" fill="#ffffff"/>
+        <path d="M32.5 46.5C34 48.2 35.5 48.2 36 46.5C36.5 48.2 38 48.2 39.5 46.5" stroke="#4a2e1f" stroke-width="2.4" stroke-linecap="round"/>
       </svg>
     </span>
   </button>
 
-  <div id="noticeBox" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-2xl bg-[#3b261d] border-2 border-amber-300 text-xs font-bold text-amber-100 shadow-xl text-center max-w-sm"></div>
+  <div id="noticeBox" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-full bg-[#4a2e1f] border-2 border-amber-300 text-xs font-bold text-amber-100 shadow-xl text-center max-w-sm"></div>
 
   <script>
     (function () {
@@ -800,7 +742,6 @@
       const gameCards = document.querySelectorAll('#gamesGrid > article');
       const countLabel = document.getElementById('visibleCountLabel');
 
-      // 実際の作品数に合わせてタブ表記を自動同期
       const counts = { all: gameCards.length, horror: 0, puzzle: 0, action: 0 };
       gameCards.forEach((card) => {
         const g = card.dataset.genre;
@@ -833,7 +774,7 @@
         box.textContent = message;
         box.classList.remove('hidden');
         clearTimeout(noticeTimer);
-        noticeTimer = setTimeout(() => box.classList.add('hidden'), 2400);
+        noticeTimer = setTimeout(() => box.classList.add('hidden'), 2300);
       }
 
       function filterByGenre(genre) {
@@ -848,7 +789,7 @@
           btn.classList.toggle('is-active', active);
           btn.setAttribute('aria-selected', active ? 'true' : 'false');
         });
-        if (countLabel) countLabel.textContent = `${shown} ${shown === 1 ? 'GAME' : 'GAMES'} READY`;
+        if (countLabel) countLabel.textContent = `${shown} GAMES`;
       }
 
       tabButtons.forEach((btn) => btn.addEventListener('click', () => {
@@ -857,53 +798,46 @@
       }));
 
       const THEMES = [
-        { name: 'おもちゃ箱クリーム', bg: '#fff6df', colors: ['#ff6b6b', '#ffd166', '#38bdf8', '#34d399', '#f472b6'] },
-        { name: 'ラムネソーダ', bg: '#e8f9ff', colors: ['#0284c7', '#fbbf24', '#fb7185', '#2dd4bf', '#a78bfa'] },
-        { name: 'いちごミルク', bg: '#fff0f5', colors: ['#f43f5e', '#f9a8d4', '#fde047', '#38bdf8', '#c084fc'] }
+        { name: 'おもちゃ箱クリーム', bg: '#fbf2de', frame: '#fffaf0', colors: ['#ff6b6b', '#ffd166', '#4cc9f0', '#34d399', '#f472b6'] },
+        { name: 'ラムネソーダ', bg: '#e6f7ff', frame: '#f8fdff', colors: ['#0284c7', '#fbbf24', '#fb7185', '#2dd4bf', '#a78bfa'] },
+        { name: 'いちごミルク', bg: '#fff0f5', frame: '#fffbfd', colors: ['#f43f5e', '#f9a8d4', '#fde047', '#38bdf8', '#c084fc'] }
       ];
       let themeIdx = 0;
 
       let width = 0, height = 0;
       const confetti = [];
-
-      function resizeCanvas() {
-        width = canvas.width = window.innerWidth;
-        height = canvas.height = window.innerHeight;
-      }
-
+      function resizeCanvas() { width = canvas.width = window.innerWidth; height = canvas.height = window.innerHeight; }
       function spawnConfetti(count = 12, originX = null, originY = null) {
         const pal = THEMES[themeIdx].colors;
         for (let i = 0; i < count; i++) {
           confetti.push({
             x: originX ?? Math.random() * width,
-            y: originY ?? -16,
-            vx: (Math.random() - 0.5) * 4.5,
-            vy: 1.4 + Math.random() * 2.8,
-            size: 6 + Math.random() * 6,
+            y: originY ?? -14,
+            vx: (Math.random() - 0.5) * 4.2,
+            vy: 1.5 + Math.random() * 2.5,
+            size: 6 + Math.random() * 5,
             rot: Math.random() * Math.PI * 2,
             vr: (Math.random() - 0.5) * 0.16,
             color: pal[Math.floor(Math.random() * pal.length)],
-            alpha: 0.9
+            alpha: 0.92
           });
         }
       }
-
       function spawnTapPopBurst(x, y) {
-        const icons = ['🎈', '✦', '★', '♥', '🍬'];
-        for (let i = 0; i < 6; i++) {
-          const angle = (Math.PI * 2 * i) / 6 + (Math.random() - 0.5) * 0.4;
-          const dist = 34 + Math.random() * 34;
+        const icons = ['🎈', '✦', '★', '♥'];
+        for (let i = 0; i < 5; i++) {
+          const angle = (Math.PI * 2 * i) / 5 + (Math.random() - 0.5) * 0.4;
+          const dist = 32 + Math.random() * 30;
           const el = document.createElement('span');
           el.className = 'tap-pop-item';
           el.textContent = icons[Math.floor(Math.random() * icons.length)];
-          el.style.left = `${x}px`;
-          el.style.top = `${y}px`;
-          el.style.fontSize = `${14 + Math.floor(Math.random() * 8)}px`;
+          el.style.left = `${x}px`; el.style.top = `${y}px`;
+          el.style.fontSize = `${13 + Math.floor(Math.random() * 7)}px`;
           el.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
-          el.style.setProperty('--ty', `${Math.sin(angle) * dist - 10}px`);
-          el.style.setProperty('--rot', `${(Math.random() - 0.5) * 70}deg`);
+          el.style.setProperty('--ty', `${Math.sin(angle) * dist - 8}px`);
+          el.style.setProperty('--rot', `${(Math.random() - 0.5) * 65}deg`);
           document.body.appendChild(el);
-          setTimeout(() => el.remove(), 700);
+          setTimeout(() => el.remove(), 680);
         }
       }
 
@@ -912,55 +846,31 @@
         const now = Date.now();
         if (now - lastAnimalReactTime < 120 || !animalBtn) return;
         lastAnimalReactTime = now;
-        animalBtn.classList.remove('is-jumping');
-        void animalBtn.offsetWidth;
-        animalBtn.classList.add('is-jumping');
+        animalBtn.classList.remove('is-jumping'); void animalBtn.offsetWidth; animalBtn.classList.add('is-jumping');
         const rect = animalBtn.getBoundingClientRect();
         spawnTapPopBurst(rect.left + rect.width / 2, rect.top + rect.height / 2);
-        if (moveSomewhere) animalBtn.style.left = `${16 + Math.random() * Math.max(16, window.innerWidth - 112)}px`;
+        if (moveSomewhere) animalBtn.style.left = `${16 + Math.random() * Math.max(16, window.innerWidth - 108)}px`;
       }
 
-      animalBtn?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        reactAnimal(true);
-        showNotice('ぴょこっ！おもちゃ箱でうさみみアニマルが跳ねたよ🎈');
-      });
-
-      window.addEventListener('pointerdown', (e) => {
-        if (profileModal?.classList.contains('is-open')) return;
-        spawnConfetti(6, e.clientX, e.clientY);
-        spawnTapPopBurst(e.clientX, e.clientY);
-      });
-
-      document.getElementById('btnBoostPulse')?.addEventListener('click', () => {
-        spawnConfetti(32, width * 0.5, height * 0.25);
-        reactAnimal(false);
-        showNotice('🎉 紙吹雪ポン！');
-      });
-
+      animalBtn?.addEventListener('click', (e) => { e.stopPropagation(); reactAnimal(true); showNotice('ぴょこっ！おもちゃ箱でうさみみアニマルが跳ねたよ🎈'); });
+      window.addEventListener('pointerdown', (e) => { if (profileModal?.classList.contains('is-open')) return; spawnConfetti(5, e.clientX, e.clientY); spawnTapPopBurst(e.clientX, e.clientY); });
+      document.getElementById('btnBoostPulse')?.addEventListener('click', () => { spawnConfetti(28, width * 0.5, height * 0.25); reactAnimal(false); showNotice('🎉 紙吹雪ポン！'); });
       document.getElementById('btnPaletteShift')?.addEventListener('click', () => {
         themeIdx = (themeIdx + 1) % THEMES.length;
-        document.documentElement.style.setProperty('--toy-bg', THEMES[themeIdx].bg);
-        spawnConfetti(18);
-        reactAnimal(false);
-        showNotice(`🎨 テーマ切替: ${THEMES[themeIdx].name}`);
+        const th = THEMES[themeIdx];
+        document.documentElement.style.setProperty('--toy-bg', th.bg);
+        document.documentElement.style.setProperty('--toy-frame', th.frame);
+        spawnConfetti(16); reactAnimal(false); showNotice(`🎨 テーマ切替: ${th.name}`);
       });
 
       function animate() {
         ctx.clearRect(0, 0, width, height);
         for (let i = confetti.length - 1; i >= 0; i--) {
           const p = confetti[i];
-          p.x += p.vx;
-          p.y += p.vy;
-          p.rot += p.vr;
-          p.alpha -= 0.006;
-          ctx.save();
-          ctx.globalAlpha = Math.max(0, p.alpha);
-          ctx.translate(p.x, p.y);
-          ctx.rotate(p.rot);
-          ctx.fillStyle = p.color;
-          ctx.strokeStyle = '#3b261d';
-          ctx.lineWidth = 1.5;
+          p.x += p.vx; p.y += p.vy; p.rot += p.vr; p.alpha -= 0.007;
+          ctx.save(); ctx.globalAlpha = Math.max(0, p.alpha);
+          ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+          ctx.fillStyle = p.color; ctx.strokeStyle = '#4a2e1f'; ctx.lineWidth = 1.4;
           ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.66);
           ctx.strokeRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.66);
           ctx.restore();
@@ -970,9 +880,7 @@
       }
 
       window.addEventListener('resize', resizeCanvas);
-      resizeCanvas();
-      filterByGenre('all');
-      requestAnimationFrame(animate);
+      resizeCanvas(); filterByGenre('all'); requestAnimationFrame(animate);
     })();
   </script>
 </body>
