@@ -72,7 +72,7 @@
   #screen-title {
     justify-content: space-between; align-items: center;
     padding: 18px 20px 22px;
-    background-image: radial-gradient(circle at 50% 35%, rgba(45,55,58,0.45), rgba(8,10,12,0.94));
+    background-image: linear-gradient(rgba(8,10,12,0.35), rgba(8,10,12,0.72)), url("1798790982178.jpg");
   }
   .title-top { width: 100%; display: flex; justify-content: space-between; align-items: center; }
   .loop-badge {
@@ -94,7 +94,7 @@
   /* Brief Screen */
   #screen-brief {
     justify-content: center; align-items: center; padding: 20px;
-    background-image: linear-gradient(rgba(8,10,12,0.55), rgba(8,10,12,0.75));
+    background-image: linear-gradient(rgba(8,10,12,0.55), rgba(8,10,12,0.75)), url("1798790989811.jpg");
   }
   .brief-card {
     width: 100%; max-width: 420px;
@@ -174,7 +174,7 @@
   /* Ending Screen */
   #screen-end {
     justify-content: center; align-items: center; padding: 24px; text-align: center;
-    background-image: linear-gradient(rgba(8,12,18,0.55), rgba(5,7,10,0.82));
+    background-image: linear-gradient(rgba(8,12,18,0.55), rgba(5,7,10,0.82)), url("1798790997314.jpg");
   }
   .end-box {
     width: 100%; max-width: 360px; padding: 26px 20px;
@@ -221,7 +221,7 @@
       <li>マンション（全9区画）</li>
     </ul>
     <h3>[作業要領]</h3>
-    <p>画面全体をゴシゴシこすって、汚れを0%にしてください。</p>
+    <p>全体をゴシゴシこすって、汚れを0%にしてください。</p>
     <div class="brief-warn">
       ※作業中、異変や人影のようなものが見えても気にせず、ただ<strong>綺麗にするだけ</strong>にしてください。
     </div>
@@ -279,21 +279,27 @@
 (() => {
   'use strict';
 
+  const COMMON_BG = {
+    title: '1798790982178.jpg',
+    brief: '1798790989811.jpg',
+    end:   '1798790997314.jpg'
+  };
+
   const STAGES = [
-    { id: 'c1', group: 'conv', name: 'コンビニ / 店内', before: 'c1_b.webp', after: 'c1_a.webp' },
-    { id: 'c2', group: 'conv', name: 'コンビニ / バックヤード', before: 'c2_b.webp', after: 'c2_a.webp' },
-    { id: 'c3', group: 'conv', name: 'コンビニ / スタッフルーム', before: 'c3_b.webp', after: 'c3_a.webp' },
-    { id: 'c4', group: 'conv', name: 'コンビニ / トイレ', before: 'c4_b.webp', after: 'c4_a.webp' },
-    { id: 'c5', group: 'conv', name: 'コンビニ / 駐車場', before: 'c5_b.webp', after: 'c5_a.webp' },
-    { id: 'm1', group: 'apt', name: 'マンション / 駐車場', before: 'm1_b.webp', after: 'm1_a.webp' },
-    { id: 'm2', group: 'apt', name: 'マンション / エントランス', before: 'm2_b.webp', after: 'm2_a.webp' },
-    { id: 'm3', group: 'apt', name: 'マンション / ゴミ捨て場', before: 'm3_b.webp', after: 'm3_a.webp' },
-    { id: 'm4', group: 'apt', name: 'マンション / 階段・エレベーター', before: 'm4_b.webp', after: 'm4_a.webp' },
-    { id: 'm5', group: 'apt', name: 'マンション / 1階廊下', before: 'm5_b.webp', after: 'm5_a.webp' },
-    { id: 'm6', group: 'apt', name: 'マンション / 2階廊下', before: 'm6_b.webp', after: 'm6_a.webp' },
-    { id: 'm7', group: 'apt', name: 'マンション / 3階廊下', before: 'm7_b.webp', after: 'm7_a.webp' },
-    { id: 'm8', group: 'apt', name: 'マンション / 屋上', before: 'm8_b.webp', after: 'm8_a.webp' },
-    { id: 'm9', group: 'apt', name: 'マンション / 貯水槽', before: 'm9_b.webp', after: 'm9_a.webp' }
+    { id: 'c1', group: 'conv', name: 'コンビニ / 店内', before: '1798632648099.jpg', after: '1798632673789.jpg' },
+    { id: 'c2', group: 'conv', name: 'コンビニ / バックヤード', before: '1798633797244.jpg', after: '1798632994518.jpg' },
+    { id: 'c3', group: 'conv', name: 'コンビニ / スタッフルーム', before: '1798633038979.jpg', after: '1798633047821.jpg' },
+    { id: 'c4', group: 'conv', name: 'コンビニ / トイレ', before: '1798633128734.jpg', after: '1798633311434.jpg' },
+    { id: 'c5', group: 'conv', name: 'コンビニ / 駐車場', before: '1798633806615.jpg', after: '1798633322585.jpg' },
+    { id: 'm1', group: 'apt', name: 'マンション / 駐車場', before: '1798633819354.jpg', after: '1798633961490.jpg' },
+    { id: 'm2', group: 'apt', name: 'マンション / エントランス', before: '1798633845461.jpg', after: '1798633857124.jpg' },
+    { id: 'm3', group: 'apt', name: 'マンション / ゴミ捨て場', before: '1798633978957.jpg', after: '1798633990357.jpg' },
+    { id: 'm4', group: 'apt', name: 'マンション / 階段・エレベーター', before: '1798634950672.jpg', after: '1798634961727.jpg' },
+    { id: 'm5', group: 'apt', name: 'マンション / 1階廊下', before: '1798635659182.jpg', after: '1798635664572.jpg' },
+    { id: 'm6', group: 'apt', name: 'マンション / 2階廊下', before: '1798635443938.jpg', after: '1798635449674.jpg' },
+    { id: 'm7', group: 'apt', name: 'マンション / 3階廊下', before: '1798635669913.jpg', after: '1798635676609.jpg' },
+    { id: 'm8', group: 'apt', name: 'マンション / 屋上', before: '1798635889074.jpg', after: '1798635894023.jpg' },
+    { id: 'm9', group: 'apt', name: 'マンション / 貯水槽', before: '1798635969014.jpg', after: '1798635982280.jpg' }
   ];
 
   // 追加：HUD文字チラつき用バンク
@@ -305,6 +311,59 @@
     apt: {
       pct: ['みないで', 'ふりむくな', 'そこにいる'],
       hint: ['拭いたはずなのに', 'ドアの向こう', '終わらない']
+    }
+  };
+
+  // 爆速先読みキャッシュ
+  const PreloadEngine = {
+    cache: new Map(),
+    inflight: new Set(),
+    load(src) {
+      if (!src) return Promise.resolve(null);
+      if (this.cache.has(src)) return Promise.resolve(this.cache.get(src));
+      if (this.inflight.has(src)) return Promise.resolve(null);
+      this.inflight.add(src);
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.decoding = 'async';
+        img.onload = () => {
+          const done = () => {
+            this.inflight.delete(src);
+            this.cache.set(src, img);
+            resolve(img);
+          };
+          if (img.decode) img.decode().then(done).catch(done);
+          else done();
+        };
+        img.onerror = () => {
+          this.inflight.delete(src);
+          resolve(null);
+        };
+        img.src = src;
+      });
+    },
+    preloadStage(idx, depth = 2) {
+      for (let offset = 0; offset <= depth; offset++) {
+        const st = STAGES[idx + offset];
+        if (!st) break;
+        this.load(st.before);
+        this.load(st.after);
+      }
+    },
+    preloadCommonAndStart() {
+      [COMMON_BG.title, COMMON_BG.brief, COMMON_BG.end].forEach((u) => this.load(u));
+      this.preloadStage(0, 1);
+    },
+    preloadAllBackground() {
+      const queue = [];
+      STAGES.forEach((st) => { queue.push(st.before, st.after); });
+      let i = 0;
+      const step = () => {
+        if (i >= queue.length) return;
+        this.load(queue[i++]).finally(() => setTimeout(step, 80));
+      };
+      if (window.requestIdleCallback) requestIdleCallback(step, { timeout: 1200 });
+      else setTimeout(step, 400);
     }
   };
 
@@ -633,6 +692,7 @@
       btn.onclick = () => startStage(idx);
       (st.group === 'conv' ? gConv : gApt).appendChild(btn);
     });
+    PreloadEngine.preloadAllBackground();
   }
 
   const afterCanvas = document.getElementById('after-canvas');
@@ -755,18 +815,35 @@
     afterCtx.clearRect(0, 0, w, h);
     traceCtx.clearRect(0, 0, w, h);
 
+    // 爆速先読み：現在＋先2区画を裏で確保
+    PreloadEngine.preloadStage(idx, 2);
+
     // After画像をBeforeと同じトリミング比率で描画
-    const aImg = new Image();
-    aImg.crossOrigin = 'anonymous';
-    aImg.onload = () => drawCroppedCoverTo(afterCtx, aImg, w, h);
-    aImg.src = st.after;
+    if (PreloadEngine.cache.has(st.after)) {
+      drawCroppedCoverTo(afterCtx, PreloadEngine.cache.get(st.after), w, h);
+    } else {
+      const aImg = new Image();
+      aImg.decoding = 'async';
+      aImg.onload = () => {
+        PreloadEngine.cache.set(st.after, aImg);
+        drawCroppedCoverTo(afterCtx, aImg, w, h);
+      };
+      aImg.src = st.after;
+    }
 
     // Before画像を上層Canvasへ描画
-    const bImg = new Image();
-    bImg.crossOrigin = 'anonymous';
-    bImg.onload = () => drawCroppedCoverTo(ctx, bImg, w, h);
-    bImg.onerror = () => drawFallbackDirtyLayer(w, h, st.name);
-    bImg.src = st.before;
+    if (PreloadEngine.cache.has(st.before)) {
+      drawCroppedCoverTo(ctx, PreloadEngine.cache.get(st.before), w, h);
+    } else {
+      const bImg = new Image();
+      bImg.decoding = 'async';
+      bImg.onload = () => {
+        PreloadEngine.cache.set(st.before, bImg);
+        drawCroppedCoverTo(ctx, bImg, w, h);
+      };
+      bImg.onerror = () => drawFallbackDirtyLayer(w, h, st.name);
+      bImg.src = st.before;
+    }
   }
 
   function scrubAt(x, y, prevX, prevY) {
@@ -855,6 +932,7 @@
     document.getElementById('hint-text').textContent = '清掃完了。次の区画へ進んでください。';
     AudioEngine.playClearChime();
     clearedSet.add(st.id);
+    PreloadEngine.preloadStage(currentStageIdx + 1, 2);
     const nextBtn = document.getElementById('btn-next-area');
     nextBtn.style.display = 'block';
     nextBtn.textContent = currentStageIdx >= STAGES.length - 1 ? '[ 完了報告へ ]' : '[ 次の区画へ ]';
@@ -886,7 +964,7 @@
     updateDirtyPercent();
   });
 
-  document.getElementById('btn-start').onclick = () => { AudioEngine.init(); showScreen('screen-brief'); };
+  document.getElementById('btn-start').onclick = () => { AudioEngine.init(); PreloadEngine.preloadStage(0, 2); showScreen('screen-brief'); };
   document.getElementById('btn-brief-ok').onclick = () => startStage(0);
   document.getElementById('btn-select').onclick = () => { AudioEngine.init(); renderStageSelect(); showScreen('screen-select'); };
   document.getElementById('btn-select-back').onclick = () => showScreen('screen-title');
@@ -901,6 +979,7 @@
   };
 
   syncSelectButtonVisibility();
+  PreloadEngine.preloadCommonAndStart();
 })();
 </script>
 </body>
