@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>10円、ください。</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  body {
+    margin: 0; padding: 0; overflow: hidden;
+    background: #090706; color: #e8e0d5;
+    font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+    touch-action: none;
+  }
+  #game-container { position: fixed; inset: 0; width: 100vw; height: 100vh; }
+  canvas { display: block; width: 100%; height: 100%; }
+
+  /* オーバーレイGIF演出層（盤面の手前・ボタンの下） */
+  #fx-overlay {
+    position: fixed; inset: 0; z-index: 8; pointer-events: none;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+  .fx-gif {
+    position: absolute;
+    width: 100%; height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 0.18s ease;
+  }
+  /* 二重映りを防ぐため normal 合成＋短時間フラッシュ前提 */
+  #fx-gaze.show {
+    opacity: 0.92;
+    mix-blend-mode: normal;
+    filter: contrast(1.06) brightness(0.92);
+  }
+  #fx-shake.show {
+    opacity: 0.88;
+    mix-blend-mode: normal;
+  }
+
+  /* 視線GIF中の周辺暗転（幻覚・フラッシュバック感） */
+  #gaze-vignette {
+    position: fixed; inset: 0; z-index: 7; pointer-events: none;
+    background: radial-gradient(circle at 50% 48%, transparent 32%, rgba(8, 2, 2, 0.78) 100%);
+    opacity: 0; transition: opacity 0.2s ease;
+  }
+  #gaze-vignette.show { opacity: 1; }
+
+  /* タイトル画面 */
+  #title-screen {
+    position: fixed; inset: 0; z-index: 30;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: radial-gradient(circle at center, rgba(18,14,11,0.94) 0%, rgba(4,3,3,1) 100%);
+    text-align: center; padding: 20px;
+  }
+  #title-screen h1 {
+    font-size: 2.5rem; letter-spacing: 0.12em; margin: 0 0 10px;
+    color: #dfceb2; text-shadow: 0 0 16px rgba(160,40,30,0.5), 2px 2px 0 #150f0b;
+  }
+  #title-screen .sub {
+    font-size: 0.82rem; color: #8e7f70; margin-bottom: 22px; letter-spacing: 0.08em;
+  }
+  .btn-start {
+    background: #36241a; color: #f2e6d5; border: 1px solid #6b4f3a;
+    padding: 14px 46px; font-size: 1.15rem; border-radius: 6px;
+    letter-spacing: 0.15em; box-shadow: 0 6px 22px rgba(0,0,0,0.8);
+    cursor: pointer;
+  }
+  .btn-start:active { transform: translateY(2px); background: #453022; }
+  .btn-top-back {
+    margin-top: 14px;
+    background: transparent; color: #a79683; border: 1px solid #4a3a2d;
+    padding: 8px 22px; font-size: 0.82rem; border-radius: 6px;
+    letter-spacing: 0.08em; text-decoration: none; cursor: pointer;
+  }
+  .btn-top-back:active { background: rgba(255,255,255,0.06); }
+  .copyright {
+    position: absolute; bottom: 18px; font-size: 0.72rem; color: #6a6054; letter-spacing: 0.08em;
+  }
+
+  /* HUD */
+  #hud {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 12;
+    display: none; justify-content: space-between; align-items: center;
+    padding: 10px 12px; pointer-events: none;
+    background: linear-gradient(to bottom, rgba(0,0,0,0.82), rgba(0,0,0,0));
+  }
+  .hud-box {
+    background: rgba(18,14,11,0.88); border: 1px solid #4a3a2d;
+    padding: 6px 12px; border-radius: 5px; font-size: 0.85rem; color: #e8dccb;
+    pointer-events: auto; display: flex; align-items: center; gap: 8px;
+  }
+  .coin-count { color: #d99f45; font-weight: bold; }
+  .btn-small {
+    background: #2b2018; border: 1px solid #5a4738; color: #e8dbcb;
+    padding: 6px 10px; border-radius: 5px; font-size: 0.78rem; cursor: pointer;
+    pointer-events: auto;
+  }
+  .btn-small:active { background: #3b2c21; }
+
+  /* トースト通知 */
+  #toast {
+    position: fixed; top: 56px; left: 50%; transform: translateX(-50%);
+    z-index: 15; padding: 9px 18px; border-radius: 4px;
+    background: rgba(14,10,8,0.92); border: 1px solid #664638;
+    color: #f2e2d5; font-size: 0.85rem; text-align: center;
+    opacity: 0; pointer-events: none; transition: opacity 0.25s;
+    max-width: 88vw; letter-spacing: 0.04em;
+  }
+  #toast.show { opacity: 1; }
+  #toast.horror { border-color: #8c2020; color: #ffb3b3; background: rgba(26,5,5,0.94); }
+  #toast.bonus { border-color: #c49133; color: #ffe7a8; background: rgba(34,25,8,0.94); }
+
+  /* 下部操作UI */
+  #controls {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 12;
+    display: none; justify-content: space-between; align-items: flex-end;
+    padding: 12px 16px 22px; pointer-events: none;
+  }
+  #left-controls { display: flex; flex-direction: column; gap: 8px; pointer-events: auto; }
+  #btn-slap {
+    width: 86px; height: 64px; border-radius: 10px;
+    background: linear-gradient(145deg, #4d1d18, #260e0b);
+    border: 2px solid #853730; color: #f5d6ce;
+    font-size: 0.9rem; font-weight: bold; letter-spacing: 0.08em;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.75);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  #btn-slap span { font-size: 0.6rem; color: #caa097; margin-top: 2px; font-weight: normal; }
+  #btn-slap:active { transform: scale(0.95) translateY(2px); }
+
+  #right-controls { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: auto; }
+
+  /* バネレバー操作ゾーン */
+  #lever-zone {
+    width: 96px; height: 152px;
+    background: rgba(16,12,10,0.82); border: 1px solid #524032; border-radius: 12px;
+    position: relative; display: flex; flex-direction: column; align-items: center;
+    box-shadow: inset 0 0 12px rgba(0,0,0,0.85);
+  }
+  #lever-label { font-size: 0.65rem; color: #ae9b86; margin-top: 6px; letter-spacing: 0.05em; }
+  #lever-track {
+    width: 12px; height: 102px; background: #0b0807; border-radius: 6px;
+    position: relative; margin-top: 8px; border: 1px solid #362921;
+  }
+  #lever-knob {
+    width: 60px; height: 28px; border-radius: 6px;
+    background: linear-gradient(to bottom, #c29752, #755325);
+    border: 1px solid #dfbd7b;
+    position: absolute; left: 50%; top: 0px; transform: translateX(-50%);
+    box-shadow: 0 4px 10px rgba(0,0,0,0.85);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.68rem; color: #221508; font-weight: bold;
+    pointer-events: none;
+  }
+
+  /* 景品獲得モーダル */
+  #prize-modal {
+    position: fixed; inset: 0; z-index: 25;
+    display: none; align-items: center; justify-content: center;
+    background: rgba(0,0,0,0.82); padding: 18px;
+  }
+  .modal-card {
+    width: 100%; max-width: 320px;
+    background: #191410; border: 1px solid #634f3b; border-radius: 8px;
+    padding: 22px; text-align: center; box-shadow: 0 10px 35px rgba(0,0,0,0.92);
+  }
+  .modal-card.horror { background: #1a0b0b; border-color: #782222; }
+  .prize-rarity { font-size: 0.72rem; letter-spacing: 0.1em; margin-bottom: 6px; color: #b09e8a; }
+  .prize-rarity.weird { color: #b2bd64; }
+  .prize-rarity.horror { color: #de4e4e; font-weight: bold; }
+  .prize-sprite-box {
+    width: 112px; height: 112px; margin: 12px auto;
+    border-radius: 6px; border: 1px solid #4a3a2c;
+    background-color: #16110d;
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+  }
+  .prize-sprite-box img { width: 100%; height: 100%; object-fit: contain; display: none; }
+  .prize-name { font-size: 1.15rem; font-weight: bold; color: #f2e3cf; margin-bottom: 8px; }
+  .prize-desc { font-size: 0.8rem; color: #b5a898; line-height: 1.5; margin-bottom: 18px; }
+  .btn-ok {
+    background: #382a1f; border: 1px solid #705844; color: #f2e4d0;
+    padding: 9px 30px; border-radius: 5px; font-size: 0.9rem; cursor: pointer;
+  }
+
+  /* 図鑑・スロット設定モーダル */
+  .overlay-modal {
+    position: fixed; inset: 0; z-index: 28;
+    display: none; flex-direction: column;
+    background: rgba(10,8,6,0.97); padding: 16px;
+    overflow: hidden;
+  }
+  .modal-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-bottom: 10px; border-bottom: 1px solid #3d3126; margin-bottom: 10px;
+    flex-shrink: 0;
+  }
+  .modal-title { font-size: 1.05rem; color: #e6d6be; letter-spacing: 0.08em; }
+  #catalog-list {
+    flex: 1; overflow-y: auto; display: grid;
+    grid-template-columns: repeat(2, 1fr); gap: 8px; padding-bottom: 16px;
+  }
+  .cat-item {
+    background: #17120e; border: 1px solid #33281f; border-radius: 6px;
+    padding: 8px; font-size: 0.74rem; color: #8a7e70;
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+  }
+  .cat-item.got { border-color: #634f3b; color: #e2d3bf; background: #1c1511; }
+  .cat-item.got.horror { border-color: #732020; background: #1a0a0a; color: #f0bebe; }
+  .cat-sprite {
+    width: 64px; height: 64px; margin-bottom: 6px;
+    border-radius: 4px; border: 1px solid #2e241c;
+    background-color: #120e0b;
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+  }
+  .cat-sprite img { width: 100%; height: 100%; object-fit: contain; }
+  .cat-item .c-name { font-weight: bold; margin-bottom: 2px; font-size: 0.78rem; }
+
+  .tab-bar { display: flex; gap: 6px; margin-bottom: 10px; flex-shrink: 0; }
+  .tab-btn {
+    flex: 1; background: #1a1410; border: 1px solid #443528; color: #b8a794;
+    padding: 8px 6px; border-radius: 6px; font-size: 0.78rem; cursor: pointer;
+  }
+  .tab-btn.active { background: #3a291d; border-color: #8c6b4f; color: #f5e8d6; font-weight: bold; }
+  .slot-scroll { flex: 1; overflow-y: auto; padding-bottom: 18px; }
+  .slot-row {
+    background: #18130f; border: 1px solid #3c2f24; border-radius: 6px;
+    padding: 10px; margin-bottom: 8px;
+  }
+  .slot-row .label { font-size: 0.82rem; color: #e5d5bf; margin-bottom: 6px; }
+  .slot-card-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .prize-slot-card {
+    background: #17120e; border: 1px solid #35281e; border-radius: 6px;
+    padding: 8px; display: flex; flex-direction: column; align-items: center; text-align: center;
+  }
+  .prize-slot-thumb {
+    width: 68px; height: 68px; border-radius: 4px; border: 1px solid #3d2f24;
+    background-color: #100c09; display: flex; align-items: center; justify-content: center;
+    overflow: hidden; margin-bottom: 6px;
+  }
+  .prize-slot-thumb img { width: 100%; height: 100%; object-fit: contain; }
+  .prize-slot-title { font-size: 0.74rem; color: #e8dac6; font-weight: bold; margin-bottom: 4px; }
+  .prize-slot-file { font-size: 0.64rem; color: #9a8a78; margin-bottom: 6px; word-break: break-all; }
+  .prize-slot-actions { display: flex; gap: 4px; }
+  .slot-file-name { font-size: 0.74rem; color: #a79683; margin-top: 6px; word-break: break-all; }
+  .slot-hint { font-size: 0.72rem; color: #9c8e7e; line-height: 1.5; margin-top: 8px; }
+
+  #horror-flash {
+    position: fixed; inset: 0; z-index: 20; pointer-events: none;
+    background: radial-gradient(circle, transparent 20%, rgba(100,8,8,0.72) 100%);
+    opacity: 0; transition: opacity 0.12s;
+  }
+  #horror-shadow {
+    position: fixed; inset: 0; z-index: 18; pointer-events: none;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.2rem; color: rgba(255,180,180,0.85); letter-spacing: 0.2em;
+    text-shadow: 0 0 16px #000; opacity: 0; transition: opacity 0.2s;
+  }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+
+<div id="game-container"></div>
+<div id="gaze-vignette"></div>
+<div id="fx-overlay">
+  <img id="fx-gaze" class="fx-gif" alt="">
+  <img id="fx-shake" class="fx-gif" alt="">
+</div>
+<div id="horror-flash"></div>
+<div id="horror-shadow">……ねえ、そこ、僕の台だよ……</div>
+
+<input type="file" id="file-board" accept="image/*" style="display:none;">
+<input type="file" id="file-gaze-gif" accept="image/gif,image/*" style="display:none;">
+<input type="file" id="file-shake-gif" accept="image/gif,image/*" style="display:none;">
+<input type="file" id="file-sheet" accept="image/*" style="display:none;">
+<input type="file" id="file-prize-single" accept="image/*" style="display:none;">
+
+<div id="title-screen">
+  <h1>10円、ください。</h1>
+  <div class="sub">昭和の駄菓子屋・隅っこの台</div>
+  <button class="btn-start" id="btn-start">はじめる</button>
+  <a class="btn-top-back" href="index.html">トップページに戻る</a>
+  <div class="copyright">© 2027 アメノウズメ</div>
+</div>
+
+<div id="hud">
+  <div class="hud-box">
+    <button class="btn-small" id="btn-back-title">タイトルへ</button>
+    <span>所持: <span class="coin-count" id="coin-num">10</span>枚 (<span id="yen-num">100</span>円)</span>
+  </div>
+  <div style="display:flex; gap:6px;">
+    <button class="btn-small" id="btn-catalog">図鑑 <span id="got-count">0</span>/20</button>
+    <button class="btn-small" id="btn-add-coin">＋10枚</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<div id="controls">
+  <div id="left-controls">
+    <button id="btn-slap">
+      台パン
+      <span id="slap-warn">揺らす</span>
+    </button>
+  </div>
+  <div id="right-controls">
+    <div id="lever-zone">
+      <div id="lever-label">引いて離す</div>
+      <div id="lever-track">
+        <div id="lever-knob">10円</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="prize-modal">
+  <div class="modal-card" id="prize-card">
+    <div class="prize-rarity" id="prize-rarity"></div>
+    <div class="prize-sprite-box" id="prize-sprite-box">
+      <img id="prize-sprite-img" alt="">
+    </div>
+    <div class="prize-name" id="prize-name"></div>
+    <div class="prize-desc" id="prize-desc"></div>
+    <button class="btn-ok" id="btn-prize-ok">受け取る</button>
+  </div>
+</div>
+
+<div id="catalog-modal" class="overlay-modal">
+  <div class="modal-header">
+    <div class="modal-title">景品図鑑 (<span id="cat-got">0</span>/20)</div>
+    <button class="btn-small" id="btn-cat-close">閉じる</button>
+  </div>
+  <div id="catalog-list"></div>
+</div>
+
+<div id="slot-modal" class="overlay-modal">
+  <div class="modal-header">
+    <div class="modal-title">画像・演出GIFスロット設定</div>
+    <button class="btn-small" id="btn-slot-close">閉じる</button>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" data-tab="normal">懐かしい (1-8)</button>
+    <button class="tab-btn" data-tab="weird">変 (9-14)</button>
+    <button class="tab-btn" data-tab="horror">ホラー (15-20)</button>
+  </div>
+
+  <div class="slot-scroll">
+    <div id="prize-slot-grid" class="slot-card-grid"></div>
+
+    <div class="slot-row" style="margin-top:12px;">
+      <div class="label">盤面イラスト（固定: board.png）</div>
+      <button class="btn-small" id="modal-pick-board" style="padding:8px 12px;">スマホから選ぶ</button>
+      <div class="slot-file-name" id="modal-board-name">未選択</div>
+    </div>
+
+    <div class="slot-row">
+      <div class="label">演出GIF：猫の視線（固定: cat_gaze.gif）</div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="btn-small" id="modal-pick-gaze" style="padding:8px 12px;">スマホから選ぶ</button>
+        <button class="btn-small" id="btn-test-gaze" style="padding:8px 12px;">テスト表示</button>
+      </div>
+      <div class="slot-file-name" id="modal-gaze-name">未選択</div>
+    </div>
+
+    <div class="slot-row">
+      <div class="label">演出GIF：暴走揺れ（固定: board_shake.gif）</div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="btn-small" id="modal-pick-shake" style="padding:8px 12px;">スマホから選ぶ</button>
+        <button class="btn-small" id="btn-test-shake" style="padding:8px 12px;">テスト表示</button>
+      </div>
+      <div class="slot-file-name" id="modal-shake-name">未選択</div>
+    </div>
+
+    <div class="slot-row">
+      <div class="label">オマケ：一括シート読込（4×5 / 固定: prizes_sheet.png）</div>
+      <button class="btn-small" id="modal-pick-sheet" style="padding:8px 12px;">シートを選ぶ</button>
+      <div class="slot-file-name" id="modal-sheet-name">未選択</div>
+    </div>
+
+    <div class="slot-hint">
+      GitHub Pages公開時はルート直置きで <code>board.png</code> / <code>cat_gaze.gif</code> / <code>board_shake.gif</code> / <code>prize_01.png</code>〜<code>prize_20.png</code> を自動プリロードします。手動選択＞プリロードの順で反映されます。
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const PRIZES = [
+    { id: 1, rarity: "normal", label: "懐かしい景品", sx: 0, sy: 0, name: "あたり券", desc: "色褪せた紙のあたり券。もう1枚おまけで10円玉が戻ってきた。", bonus: 1 },
+    { id: 2, rarity: "normal", label: "懐かしい景品", sx: 1, sy: 0, name: "色あせた10円ガム", desc: "包み紙の端が白く乾いている。まだ少しだけ甘い匂いがする。", bonus: 0 },
+    { id: 3, rarity: "normal", label: "懐かしい景品", sx: 2, sy: 0, name: "サビた缶バッジ", desc: "昔のアニメっぽいキャラが描かれているが、顔が剥がれて見えない。", bonus: 0 },
+    { id: 4, rarity: "normal", label: "懐かしい景品", sx: 3, sy: 0, name: "ふにゃふにゃスーパーボール", desc: "少しだけベタついていて、落としてもあまり跳ねない。", bonus: 0 },
+    { id: 5, rarity: "normal", label: "懐かしい景品", sx: 0, sy: 1, name: "プラモデルのかけら", desc: "何のパーツか分からない灰色のかけら。ランナーが少し残っている。", bonus: 0 },
+    { id: 6, rarity: "normal", label: "懐かしい景品", sx: 1, sy: 1, name: "謎の粉末ジュース", desc: "水に溶かすと怪しいピンク色になりそうな粉。少し固まっている。", bonus: 0 },
+    { id: 7, rarity: "normal", label: "懐かしい景品", sx: 2, sy: 1, name: "昭和のメンコ", desc: "角が丸くボロボロになった丸メンコ。裏に薄い鉛筆の落書きがある。", bonus: 0 },
+    { id: 8, rarity: "normal", label: "懐かしい景品", sx: 3, sy: 1, name: "すもも漬け", desc: "袋の口から少し汁が漏れている。真っ赤で懐かしい香り。", bonus: 0 },
+    { id: 9, rarity: "weird", label: "少し変なモノ", sx: 0, sy: 2, name: "賞味期限「1989年」の飴", desc: "袋は綺麗なのに日付だけが異様に古い。中身の形が少し歪んでいる。", bonus: 0 },
+    { id: 10, rarity: "weird", label: "少し変なモノ", sx: 1, sy: 2, name: "名前が消されたあたり券", desc: "裏に誰かの名前が書いてあったのを、爪で何度も削った跡がある。", bonus: 1 },
+    { id: 11, rarity: "weird", label: "少し変なモノ", sx: 2, sy: 2, name: "片目のビー玉", desc: "透明なガラスの中に、小さな白い気泡が一つだけ瞳みたいに浮かんでいる。", bonus: 0 },
+    { id: 12, rarity: "weird", label: "少し変なモノ", sx: 3, sy: 2, name: "妙に湿ったおみくじ", desc: "開く前から濡れている。文字が滲んで「かえるな」に見える。", bonus: 0 },
+    { id: 13, rarity: "weird", label: "少し変なモノ", sx: 0, sy: 3, name: "溶けかけた謎の駄菓子", desc: "何だったのか思い出せない甘い塊。少しだけ温かい気がする。", bonus: 0 },
+    { id: 14, rarity: "weird", label: "少し変なモノ", sx: 1, sy: 3, name: "鳴らないプラスチックの笛", desc: "思い切り吹いても音が出ず、代わりに湿った空気の匂いが戻る。", bonus: 0 },
+    { id: 15, rarity: "horror", label: "…見なかったことにしたい", sx: 2, sy: 3, name: "歯の入ったカプセル", desc: "半透明のカプセルの中で、小さな白い奥歯がカラカラと鳴った。", bonus: 0 },
+    { id: 16, rarity: "horror", label: "…見なかったことにしたい", sx: 3, sy: 3, name: "黒髪の束のゴム", desc: "古い輪ゴムに、まだツヤのある長い黒髪がぎっしり絡みついていた。", bonus: 0 },
+    { id: 17, rarity: "horror", label: "…見なかったことにしたい", sx: 0, sy: 4, name: "誰かの折れた爪", desc: "赤っぽい汚れがこびりついた爪。取り出し口の奥に引っかかっていた。", bonus: 0 },
+    { id: 18, rarity: "horror", label: "…見なかったことにしたい", sx: 1, sy: 4, name: "古い家族写真", desc: "駄菓子屋の前で笑う家族。後ろに立つ誰かの顔だけが黒く塗り潰されている。", bonus: 0 },
+    { id: 19, rarity: "horror", label: "…見なかったことにしたい", sx: 2, sy: 4, name: "血の滲んだ10円玉", desc: "サビだと思った赤黒い跡が、指先についた。生臭い鉄の匂いがする。", bonus: 1 },
+    { id: 20, rarity: "horror", label: "【シークレット】", sx: 3, sy: 4, name: "「もう帰れないよ」の紙切れ", desc: "折り畳まれたメモ。「10円、ありがとう。これで次は君の番だよ」", bonus: 0 }
+  ];
+
+  let coins = 10;
+  let unlocked = new Set();
+  let isPlaying = false;
+  let slapHeat = 0;
+  let slapCooldown = false;
+  let shakeAmount = 0;
+  let disturbTimer = 0;
+  let isDisturbed = false;
+  let postDisturbBonus = 0;
+  let gazeFlashTimer = 0;
+  let nextDisturbIn = 12 + Math.random() * 10;
+  let prizeModalOpen = false;
+  let pullBoosted = false;
+
+  let boardSrc = "", boardLabel = "未選択";
+  let gazeGifSrc = "", gazeGifLabel = "未選択";
+  let shakeGifSrc = "", shakeGifLabel = "未選択";
+  let sheetSrc = "", sheetLabel = "未選択";
+  const individualPrizeSrc = {};
+  const individualPrizeLabel = {};
+  const sheetSlicedCache = {};
+  let currentSlotTab = "normal";
+  let pendingPrizeIdForUpload = null;
+
+  const fxGaze = document.getElementById('fx-gaze');
+  const fxShake = document.getElementById('fx-shake');
+  const gazeVignette = document.getElementById('gaze-vignette');
+
+  function setFxGaze(active) {
+    if (active && gazeGifSrc) {
+      if (fxGaze.getAttribute('src') !== gazeGifSrc) fxGaze.src = gazeGifSrc;
+      fxGaze.classList.add('show');
+      gazeVignette.classList.add('show');
+    } else {
+      fxGaze.classList.remove('show');
+      gazeVignette.classList.remove('show');
+    }
+  }
+  function setFxShake(active) {
+    if (active && shakeGifSrc) {
+      if (fxShake.getAttribute('src') !== shakeGifSrc) fxShake.src = shakeGifSrc;
+      fxShake.classList.add('show');
+    } else {
+      fxShake.classList.remove('show');
+    }
+  }
+
+  function triggerGazeFlash(duration = 1.6) {
+    if (!gazeGifSrc) return;
+    setFxShake(false);
+    gazeFlashTimer = Math.max(gazeFlashTimer, duration);
+    setFxGaze(true);
+  }
+
+  // === Web Audio API ===
+  let audioCtx = null, noiseBuffer = null;
+  function initAudio() {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      if (!noiseBuffer) {
+        const len = audioCtx.sampleRate * 2;
+        noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        const data = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      }
+    } catch (_) {}
+  }
+  function makeDistortionCurve(amount = 45) {
+    const samples = 256, curve = new Float32Array(samples);
+    for (let i = 0; i < samples; i++) {
+      const x = (i * 2) / samples - 1;
+      curve[i] = ((Math.PI + amount) * x) / (Math.PI + amount * Math.abs(x));
+    }
+    return curve;
+  }
+  function playMetalPing(freq = 1350, vol = 0.06, dur = 0.11) {
+    if (!audioCtx) return;
+    try {
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator(), osc2 = audioCtx.createOscillator();
+      const lp = audioCtx.createBiquadFilter(), gain = audioCtx.createGain();
+      osc.type = 'triangle'; osc2.type = 'sine';
+      osc.frequency.setValueAtTime(freq * 0.86, now);
+      osc2.frequency.setValueAtTime(freq * 1.32, now);
+      lp.type = 'lowpass'; lp.frequency.setValueAtTime(2200, now);
+      gain.gain.setValueAtTime(vol, now); gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(lp); osc2.connect(lp); lp.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now); osc2.start(now); osc.stop(now + dur); osc2.stop(now + dur);
+    } catch (_) {}
+  }
+  function playSpringLaunch(power) {
+    if (!audioCtx) return;
+    try {
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(110 + power * 40, now);
+      osc.frequency.exponentialRampToValueAtTime(48, now + 0.12);
+      gain.gain.setValueAtTime(0.22, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+      osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.15);
+      setTimeout(() => playMetalPing(1650, 0.06, 0.08), 35);
+    } catch (_) {}
+  }
+  function playSlapThud() {
+    if (!audioCtx) return;
+    try {
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(105, now); osc.frequency.exponentialRampToValueAtTime(28, now + 0.24);
+      gain.gain.setValueAtTime(0.38, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+      osc.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.27);
+    } catch (_) {}
+  }
+  function playCreepyLaugh() {
+    if (!audioCtx) return;
+    try {
+      const now = audioCtx.currentTime, totalDur = 1.65;
+      const bp = audioCtx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(760, now); bp.Q.value = 2.6;
+      const dist = audioCtx.createWaveShaper(); dist.curve = makeDistortionCurve(130);
+      const master = audioCtx.createGain(); master.gain.setValueAtTime(0.48, now);
+      bp.connect(dist); dist.connect(master); master.connect(audioCtx.destination);
+      if (noiseBuffer) {
+        const noise = audioCtx.createBufferSource(); noise.buffer = noiseBuffer; noise.loop = true;
+        const ng = audioCtx.createGain();
+        ng.gain.setValueAtTime(0.001, now); ng.gain.linearRampToValueAtTime(0.22, now + 0.06);
+        ng.gain.exponentialRampToValueAtTime(0.001, now + totalDur);
+        noise.connect(ng); ng.connect(bp); noise.start(now); noise.stop(now + totalDur + 0.05);
+      }
+      [0.04, 0.28, 0.48, 0.80].forEach((offset, i) => {
+        const t = now + offset, dur = i === 3 ? 0.65 : 0.18;
+        const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(420 - i * 45, t); osc.frequency.exponentialRampToValueAtTime(140, t + dur);
+        g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(0.24, t + 0.03); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        osc.connect(g); g.connect(bp); osc.start(t); osc.stop(t + dur + 0.02);
+      });
+    } catch (_) {}
+  }
+  function playGoalSound() {
+    playMetalPing(980, 0.08, 0.22);
+    setTimeout(() => playMetalPing(1240, 0.08, 0.26), 110);
+    setTimeout(() => playMetalPing(1560, 0.07, 0.38), 230);
+  }
+
+  // === Three.js ===
+  const container = document.getElementById('game-container');
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0c0908);
+  const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 100);
+  camera.position.set(0, 7.8, 11.0);
+  camera.lookAt(0, -0.45, 0.15);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  container.appendChild(renderer.domElement);
+
+  const ambient = new THREE.AmbientLight(0x88786a, 1.05); scene.add(ambient);
+  const lamp = new THREE.PointLight(0xfff1db, 1.65, 32); lamp.position.set(0.1, 8.2, 4.5); scene.add(lamp);
+  const redGlow = new THREE.PointLight(0x9a1c1c, 0.0, 18); redGlow.position.set(0, 3.2, 3.5); scene.add(redGlow);
+
+  const cabinet = new THREE.Group(); scene.add(cabinet);
+  const BOARD_W = 5.4, BOARD_H = 8.4;
+
+  function makeFallbackBoardCanvas() {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 768;
+    const g = c.getContext('2d');
+    g.fillStyle = '#243a2f'; g.fillRect(0, 0, c.width, c.height);
+    g.strokeStyle = '#6c5a46'; g.lineWidth = 14; g.strokeRect(18, 18, c.width - 36, c.height - 36);
+    g.fillStyle = '#d4c3a5'; g.font = 'bold 42px sans-serif'; g.fillText('あたり', 76, 130);
+    return c;
+  }
+
+  const woodMat = new THREE.MeshStandardMaterial({ color: 0x3b281c, roughness: 0.88 });
+  const boardMat = new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(makeFallbackBoardCanvas()), roughness: 0.6 });
+
+  function applyBoardTextureFromSrc(src) {
+    if (!src) return;
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      const tex = new THREE.Texture(img);
+      tex.needsUpdate = true;
+      boardMat.map = tex;
+      boardMat.needsUpdate = true;
+    };
+    img.src = src;
+  }
+
+  const backBoard = new THREE.Mesh(new THREE.BoxGeometry(BOARD_W, BOARD_H, 0.28), boardMat);
+  backBoard.position.set(0, 0, -0.14); cabinet.add(backBoard);
+
+  const frameThick = 0.38;
+  [
+    [-BOARD_W/2 - frameThick/2, 0, frameThick, BOARD_H + frameThick*2],
+    [BOARD_W/2 + frameThick/2, 0, frameThick, BOARD_H + frameThick*2],
+    [0, BOARD_H/2 + frameThick/2, BOARD_W + frameThick*2, frameThick],
+    [0, -BOARD_H/2 - frameThick/2, BOARD_W + frameThick*2, frameThick]
+  ].forEach(([x, y, w, h]) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.8), woodMat);
+    m.position.set(x, y, 0.1); cabinet.add(m);
+  });
+
+  const GOAL_X = -0.9, GOAL_Y = 3.1;
+  const goalZone = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.56, 0.08, 24), new THREE.MeshStandardMaterial({ color: 0xc49133, emissive: 0x472d00 }));
+  goalZone.rotation.x = Math.PI / 2; goalZone.position.set(GOAL_X, GOAL_Y, 0.04); cabinet.add(goalZone);
+
+  const holeMat = new THREE.MeshStandardMaterial({ color: 0x050404 });
+  const holes = [
+    { x: -1.65, y: 1.4, r: 0.34 }, { x: 0.35, y: 1.7, r: 0.34 }, { x: -0.45, y: -0.2, r: 0.34 },
+    { x: 1.2, y: -1.4, r: 0.34 }, { x: -1.5, y: -2.0, r: 0.34 }, { x: 0.1, y: -2.7, r: 0.35 }
+  ];
+  holes.forEach(h => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(h.r, h.r, 0.06, 20), holeMat);
+    m.rotation.x = Math.PI / 2; m.position.set(h.x, h.y, 0.02); cabinet.add(m);
+  });
+
+  const pinMat = new THREE.MeshStandardMaterial({ color: 0xc4b8a6, metalness: 0.75, roughness: 0.35 });
+  const pins = [
+    { x: -1.9, y: 2.7 }, { x: 0.8, y: 2.7 }, { x: 1.6, y: 1.1 }, { x: -0.8, y: 0.7 },
+    { x: 0.5, y: 0.3 }, { x: -1.7, y: -0.6 }, { x: 0.1, y: -1.1 }, { x: 1.5, y: -2.4 }, { x: -0.7, y: -3.0 }
+  ];
+  pins.forEach(p => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.45, 14), pinMat);
+    m.rotation.x = Math.PI / 2; m.position.set(p.x, p.y, 0.22); cabinet.add(m);
+  });
+
+  const laneWall = new THREE.Mesh(new THREE.BoxGeometry(0.12, 6.2, 0.45), woodMat);
+  laneWall.position.set(1.92, -1.0, 0.2); cabinet.add(laneWall);
+
+  const coinMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.06, 24), new THREE.MeshStandardMaterial({ color: 0xc87a42, metalness: 0.72, roughness: 0.32 }));
+  coinMesh.rotation.x = Math.PI / 2; cabinet.add(coinMesh);
+  cabinet.rotation.x = -0.32;
+
+  function getPrizeImageSrc(id) { return individualPrizeSrc[id] || sheetSlicedCache[id] || ""; }
+  function sliceSheetToCache(src) {
+    const img = new Image(); img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      const cellW = img.width / 4, cellH = img.height / 5;
+      PRIZES.forEach(p => {
+        const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+        c.getContext('2d').drawImage(img, p.sx * cellW, p.sy * cellH, cellW, cellH, 0, 0, 256, 256);
+        sheetSlicedCache[p.id] = c.toDataURL('image/png');
+      });
+      renderSlotGrid(); renderCatalog();
+    };
+    img.src = src;
+  }
+  function probeFixedImage(path, onFound) {
+    const img = new Image(); img.onload = () => onFound(path); img.src = path + '?v=1';
+  }
+  function preloadFixedAssets() {
+    probeFixedImage('board.png', p => { if (!boardSrc) { boardSrc = p; boardLabel = 'board.png (プリロード)'; applyBoardTextureFromSrc(p); updateLabels(); } });
+    probeFixedImage('cat_gaze.gif', p => { if (!gazeGifSrc) { gazeGifSrc = p; gazeGifLabel = 'cat_gaze.gif (プリロード)'; updateLabels(); } });
+    probeFixedImage('board_shake.gif', p => { if (!shakeGifSrc) { shakeGifSrc = p; shakeGifLabel = 'board_shake.gif (プリロード)'; updateLabels(); } });
+    PRIZES.forEach(pr => {
+      const fn = `prize_${String(pr.id).padStart(2, '0')}.png`;
+      probeFixedImage(fn, p => { if (!individualPrizeSrc[pr.id]) { individualPrizeSrc[pr.id] = p; individualPrizeLabel[pr.id] = `${fn} (プリロード)`; renderSlotGrid(); renderCatalog(); updateLabels(); } });
+    });
+    probeFixedImage('prizes_sheet.png', p => { if (!sheetSrc) { sheetSrc = p; sheetLabel = 'prizes_sheet.png (プリロード)'; sliceSheetToCache(p); updateLabels(); } });
+  }
+
+  let coinState = { x: 2.3, y: -3.6, vx: 0, vy: 0, active: false, elapsed: 0, pulled: false };
+  function resetCoin() {
+    coinState = { x: 2.3, y: -3.6, vx: 0, vy: 0, active: false, elapsed: 0, pulled: false };
+    pullBoosted = false;
+    coinMesh.visible = coins > 0;
+  }
+  resetCoin();
+
+  const toastEl = document.getElementById('toast');
+  function updateLabels() {
+    document.getElementById('modal-board-name').textContent = boardLabel;
+    document.getElementById('modal-gaze-name').textContent = gazeGifLabel;
+    document.getElementById('modal-shake-name').textContent = shakeGifLabel;
+    document.getElementById('modal-sheet-name').textContent = sheetLabel;
+  }
+  function updateHUD() {
+    document.getElementById('coin-num').textContent = coins;
+    document.getElementById('yen-num').textContent = coins * 10;
+    document.getElementById('got-count').textContent = unlocked.size;
+    document.getElementById('cat-got').textContent = unlocked.size;
+  }
+  let toastTimer = null;
+  function showToast(msg, mode = 'normal') {
+    toastEl.textContent = msg;
+    toastEl.className = 'show' + (mode === 'horror' ? ' horror' : mode === 'bonus' ? ' bonus' : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toastEl.className = ''; }, 2400);
+  }
+
+  const fileBoard = document.getElementById('file-board');
+  const fileGazeGif = document.getElementById('file-gaze-gif');
+  const fileShakeGif = document.getElementById('file-shake-gif');
+  const fileSheet = document.getElementById('file-sheet');
+  const filePrizeSingle = document.getElementById('file-prize-single');
+
+  document.getElementById('modal-pick-board').addEventListener('click', () => fileBoard.click());
+  document.getElementById('modal-pick-gaze').addEventListener('click', () => fileGazeGif.click());
+  document.getElementById('modal-pick-shake').addEventListener('click', () => fileShakeGif.click());
+  document.getElementById('modal-pick-sheet').addEventListener('click', () => fileSheet.click());
+
+  fileBoard.addEventListener('change', e => { const f = e.target.files?.[0]; if (!f) return; boardSrc = URL.createObjectURL(f); boardLabel = f.name; applyBoardTextureFromSrc(boardSrc); updateLabels(); });
+  fileGazeGif.addEventListener('change', e => { const f = e.target.files?.[0]; if (!f) return; gazeGifSrc = URL.createObjectURL(f); gazeGifLabel = f.name; updateLabels(); });
+  fileShakeGif.addEventListener('change', e => { const f = e.target.files?.[0]; if (!f) return; shakeGifSrc = URL.createObjectURL(f); shakeGifLabel = f.name; updateLabels(); });
+
+  document.getElementById('btn-test-gaze').addEventListener('click', () => {
+    if (!gazeGifSrc) return showToast("先に cat_gaze.gif を選んでね。");
+    slotModal.style.display = 'none';
+    triggerGazeFlash(1.8);
+    showToast("猫がこっちを向いた…（短時間フラッシュ）", 'bonus');
+  });
+  document.getElementById('btn-test-shake').addEventListener('click', () => {
+    if (!shakeGifSrc) return showToast("先に board_shake.gif を選んでね。");
+    initAudio(); slotModal.style.display = 'none'; setFxShake(true); playCreepyLaugh();
+    showToast("台が揺れている…（テスト表示）", 'horror');
+    setTimeout(() => setFxShake(false), 2400);
+  });
+
+  fileSheet.addEventListener('change', e => { const f = e.target.files?.[0]; if (!f) return; sheetSrc = URL.createObjectURL(f); sheetLabel = f.name; sliceSheetToCache(sheetSrc); updateLabels(); });
+  filePrizeSingle.addEventListener('change', e => {
+    const f = e.target.files?.[0]; if (!f || !pendingPrizeIdForUpload) return;
+    individualPrizeSrc[pendingPrizeIdForUpload] = URL.createObjectURL(f);
+    individualPrizeLabel[pendingPrizeIdForUpload] = f.name;
+    pendingPrizeIdForUpload = null; renderSlotGrid(); renderCatalog(); updateLabels();
+  });
+
+  const slotModal = document.getElementById('slot-modal');
+  function renderSlotGrid() {
+    const grid = document.getElementById('prize-slot-grid'); grid.innerHTML = '';
+    PRIZES.filter(p => p.rarity === currentSlotTab).forEach(p => {
+      const src = getPrizeImageSrc(p.id);
+      const card = document.createElement('div'); card.className = 'prize-slot-card';
+      card.innerHTML = `
+        <div class="prize-slot-thumb">${src ? `<img src="${src}" alt="">` : ''}</div>
+        <div class="prize-slot-title">#${String(p.id).padStart(2,'0')} ${p.name}</div>
+        <div class="prize-slot-file">${individualPrizeLabel[p.id] || (sheetSlicedCache[p.id] ? 'シート切出' : '未設定')}</div>
+        <div class="prize-slot-actions">
+          <button class="btn-small" data-pick="${p.id}">選ぶ</button>
+          ${individualPrizeSrc[p.id] ? `<button class="btn-small" data-clear="${p.id}">解除</button>` : ''}
+        </div>`;
+      grid.appendChild(card);
+    });
+    grid.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => { pendingPrizeIdForUpload = Number(b.dataset.pick); filePrizeSingle.value = ''; filePrizeSingle.click(); }));
+    grid.querySelectorAll('[data-clear]').forEach(b => b.addEventListener('click', () => { delete individualPrizeSrc[Number(b.dataset.clear)]; renderSlotGrid(); renderCatalog(); updateLabels(); }));
+  }
+  document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active'); currentSlotTab = btn.dataset.tab; renderSlotGrid();
+  }));
+  document.getElementById('btn-slot-close').addEventListener('click', () => { slotModal.style.display = 'none'; });
+
+  function givePrize() {
+    playGoalSound();
+    const r = Math.random();
+    let pool = PRIZES.filter(p => p.rarity === "normal");
+    if (r > 0.85) pool = PRIZES.filter(p => p.rarity === "horror");
+    else if (r > 0.55) pool = PRIZES.filter(p => p.rarity === "weird");
+    const prize = pool[Math.floor(Math.random() * pool.length)];
+    unlocked.add(prize.id); if (prize.bonus) coins += prize.bonus; updateHUD();
+    prizeModalOpen = true;
+    setTimeout(() => {
+      document.getElementById('prize-card').className = prize.rarity === 'horror' ? 'modal-card horror' : 'modal-card';
+      document.getElementById('prize-rarity').className = `prize-rarity ${prize.rarity}`;
+      document.getElementById('prize-rarity').textContent = prize.label;
+      const img = document.getElementById('prize-sprite-img'), src = getPrizeImageSrc(prize.id);
+      if (src) { img.src = src; img.style.display = 'block'; } else { img.removeAttribute('src'); img.style.display = 'none'; }
+      document.getElementById('prize-name').textContent = prize.name;
+      document.getElementById('prize-desc').textContent = prize.desc;
+      document.getElementById('prize-modal').style.display = 'flex';
+      if (prize.rarity === 'horror') playCreepyLaugh();
+    }, 360);
+  }
+  document.getElementById('btn-prize-ok').addEventListener('click', () => { document.getElementById('prize-modal').style.display = 'none'; prizeModalOpen = false; resetCoin(); });
+
+  function renderCatalog() {
+    const list = document.getElementById('catalog-list'); list.innerHTML = '';
+    PRIZES.forEach(p => {
+      const has = unlocked.has(p.id), src = has ? getPrizeImageSrc(p.id) : '';
+      const div = document.createElement('div'); div.className = `cat-item ${has ? 'got ' + p.rarity : ''}`;
+      div.innerHTML = `<div class="cat-sprite">${src ? `<img src="${src}" alt="">` : ''}</div><div class="c-name">${has ? p.name : '未発見'}</div><div style="font-size:0.65rem;">${has ? p.desc : '…………'}</div>`;
+      list.appendChild(div);
+    });
+  }
+  document.getElementById('btn-catalog').addEventListener('click', () => { renderCatalog(); document.getElementById('catalog-modal').style.display = 'flex'; });
+  document.getElementById('btn-cat-close').addEventListener('click', () => { document.getElementById('catalog-modal').style.display = 'none'; });
+  document.getElementById('btn-add-coin').addEventListener('click', () => { initAudio(); coins += 10; updateHUD(); if (!coinState.active) resetCoin(); });
+  document.getElementById('btn-back-title').addEventListener('click', () => {
+    isPlaying = false;
+    setFxGaze(false);
+    setFxShake(false);
+    document.getElementById('horror-shadow').style.opacity = '0';
+    document.getElementById('hud').style.display = 'none';
+    document.getElementById('controls').style.display = 'none';
+    document.getElementById('title-screen').style.display = 'flex';
+  });
+
+  const leverZone = document.getElementById('lever-zone'), leverKnob = document.getElementById('lever-knob');
+  let pulling = false, pullStartY = 0, pullRatio = 0;
+  function canShoot() { return isPlaying && !coinState.active && !slapCooldown && !prizeModalOpen && coins > 0; }
+  function startPull(y) { if (!canShoot()) return; initAudio(); pulling = true; pullStartY = y; pullRatio = 0; }
+  function movePull(y) { if (!pulling) return; const dy = Math.max(0, Math.min(74, y - pullStartY)); pullRatio = dy / 74; leverKnob.style.top = dy + 'px'; }
+  function endPull() {
+    if (!pulling) return; const ratio = pullRatio; pulling = false; pullRatio = 0; leverKnob.style.top = '0px';
+    if (ratio > 0.12 && canShoot()) {
+      coins--; updateHUD(); coinState.active = true; coinState.elapsed = 0; coinState.pulled = false; pullBoosted = false;
+      coinState.vx = -0.35 + (Math.random() - 0.5) * 0.25; coinState.vy = 9.2 + ratio * 5.0; playSpringLaunch(ratio);
+    }
+  }
+  leverZone.addEventListener('touchstart', e => { e.preventDefault(); if (e.touches?.[0]) startPull(e.touches[0].clientY); }, { passive: false });
+  leverZone.addEventListener('touchmove', e => { e.preventDefault(); if (e.touches?.[0]) movePull(e.touches[0].clientY); }, { passive: false });
+  leverZone.addEventListener('touchend', () => endPull());
+  leverZone.addEventListener('mousedown', e => startPull(e.clientY));
+  window.addEventListener('mousemove', e => { if (pulling) movePull(e.clientY); });
+  window.addEventListener('mouseup', () => endPull());
+
+  document.getElementById('btn-slap').addEventListener('click', () => {
+    if (!isPlaying || slapCooldown) return;
+    initAudio(); playSlapThud(); slapHeat += 1; shakeAmount = Math.max(shakeAmount, 0.35);
+
+    if (coinState.active) {
+      if (!pullBoosted && Math.random() < 0.55) {
+        pullBoosted = true;
+        const dx = GOAL_X - coinState.x;
+        const dy = GOAL_Y - coinState.y;
+        const d = Math.max(0.5, Math.hypot(dx, dy));
+        coinState.vx = (dx / d) * 6.8;
+        coinState.vy = (dy / d) * 6.8 + 2.2;
+        lamp.intensity = 2.6;
+        showToast("台パンが刺さった！あたり側へ跳ね上がった！", 'bonus');
+      } else {
+        coinState.vx += (Math.random() - 0.5) * 3.8;
+        coinState.vy += 1.6 + Math.random() * 1.4;
+      }
+    }
+
+    if (slapHeat >= 4) {
+      slapCooldown = true; pulling = false; pullRatio = 0; leverKnob.style.top = '0px';
+      document.getElementById('horror-flash').style.opacity = '1'; setFxShake(true); playCreepyLaugh();
+      showToast("「……こら、台を叩くんじゃないよ……」", 'horror'); redGlow.intensity = 2.5;
+      setTimeout(() => {
+        document.getElementById('horror-flash').style.opacity = '0'; setFxShake(false);
+        redGlow.intensity = 0; slapHeat = 0; slapCooldown = false;
+      }, 2600);
+    } else if (slapHeat === 3) {
+      showToast("警告：これ以上揺らすとエラーになるぞ…", 'horror');
+    }
+  });
+
+  document.getElementById('btn-start').addEventListener('click', () => {
+    initAudio(); document.getElementById('title-screen').style.display = 'none';
+    document.getElementById('hud').style.display = 'flex'; document.getElementById('controls').style.display = 'flex';
+    isPlaying = true; resetCoin(); updateHUD();
+  });
+  window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+
+  const clock = new THREE.Clock();
+  function animate() {
+    requestAnimationFrame(animate);
+    const dt = Math.min(0.033, clock.getDelta());
+
+    if (postDisturbBonus > 0) postDisturbBonus = Math.max(0, postDisturbBonus - dt);
+    if (gazeFlashTimer > 0) {
+      gazeFlashTimer = Math.max(0, gazeFlashTimer - dt);
+      if (gazeFlashTimer <= 0) setFxGaze(false);
+    }
+
+    if (isPlaying && !isDisturbed && !prizeModalOpen) {
+      nextDisturbIn -= dt;
+      if (nextDisturbIn <= 0) {
+        isDisturbed = true; disturbTimer = 3.2; setFxGaze(false); setFxShake(true); playCreepyLaugh();
+        document.getElementById('horror-shadow').style.opacity = '1';
+        showToast("後ろから誰かが台をガタガタ揺らしている…！", 'horror');
+      }
+    }
+    if (isDisturbed) {
+      disturbTimer -= dt; shakeAmount = Math.max(shakeAmount, 0.24);
+      redGlow.intensity = 1.1 + Math.sin(performance.now() * 0.02) * 0.7;
+      if (coinState.active) coinState.vx += (Math.random() - 0.5) * 9.5 * dt;
+      if (disturbTimer <= 0) {
+        isDisturbed = false; postDisturbBonus = 6.0; setFxShake(false);
+        document.getElementById('horror-shadow').style.opacity = '0'; redGlow.intensity = 0;
+        nextDisturbIn = 16 + Math.random() * 12;
+        triggerGazeFlash(1.8);
+        showToast("揺れたあとの台…猫がこっちを向いてる？", 'bonus');
+      }
+    }
+
+    if (shakeAmount > 0.005 && gazeFlashTimer <= 0) {
+      cabinet.position.x = (Math.random() - 0.5) * shakeAmount;
+      cabinet.position.y = (Math.random() - 0.5) * shakeAmount * 0.7;
+      shakeAmount *= 0.88;
+    } else {
+      cabinet.position.set(0, 0, 0);
+    }
+
+    if (!slapCooldown && slapHeat > 0) slapHeat = Math.max(0, slapHeat - dt * 0.22);
+
+    if (coinState.active) {
+      coinState.elapsed += dt;
+      coinState.vy -= 8.8 * dt;
+      coinState.x += coinState.vx * dt;
+      coinState.y += coinState.vy * dt;
+
+      const gdx = GOAL_X - coinState.x;
+      const gdy = GOAL_Y - coinState.y;
+      const gdist = Math.hypot(gdx, gdy);
+      const attractChance = postDisturbBonus > 0 ? 0.16 : 0.06;
+      if (!coinState.pulled && gdist < 1.65 && gdist > 0.05 && Math.random() < attractChance) {
+        coinState.pulled = true;
+        coinState.vx = (gdx / gdist) * 4.8;
+        coinState.vy = (gdy / gdist) * 4.8;
+        lamp.intensity = 2.4;
+        playMetalPing(1950, 0.07, 0.14);
+        showToast("猫が10円玉を引き寄せた…！", 'bonus');
+      }
+
+      const minX = -BOARD_W / 2 + 0.26;
+      const maxX = BOARD_W / 2 - 0.26;
+      if (coinState.x < minX) { coinState.x = minX; coinState.vx = Math.abs(coinState.vx) * 0.65; playMetalPing(1350, 0.05, 0.08); }
+      if (coinState.x > maxX) { coinState.x = maxX; coinState.vx = -Math.abs(coinState.vx) * 0.65; playMetalPing(1350, 0.05, 0.08); }
+
+      if (coinState.y > BOARD_H / 2 - 0.35) {
+        coinState.y = BOARD_H / 2 - 0.35;
+        coinState.vy = -Math.abs(coinState.vy) * 0.52;
+        if (coinState.x > 0.2) coinState.vx -= 3.8;
+        playMetalPing(1700, 0.06, 0.09);
+      }
+
+      if (coinState.y < 2.1 && Math.abs(coinState.x - 1.92) < 0.28) {
+        if (coinState.x > 1.92) { coinState.x = 2.2; coinState.vx = Math.abs(coinState.vx) * 0.5; }
+        else { coinState.x = 1.64; coinState.vx = -Math.abs(coinState.vx) * 0.5; }
+      }
+
+      pins.forEach(p => {
+        const dx = coinState.x - p.x;
+        const dy = coinState.y - p.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 0.35 && dist > 0.001) {
+          const nx = dx / dist, ny = dy / dist;
+          coinState.x = p.x + nx * 0.36;
+          coinState.y = p.y + ny * 0.36;
+          const dot = coinState.vx * nx + coinState.vy * ny;
+          coinState.vx = (coinState.vx - 2 * dot * nx) * 0.72;
+          coinState.vy = (coinState.vy - 2 * dot * ny) * 0.72;
+          playMetalPing(1450 + Math.random() * 450, 0.06, 0.09);
+        }
+      });
+
+      if (gdist < 0.68) {
+        coinState.active = false;
+        givePrize();
+      }
+
+      holes.forEach(h => {
+        if (coinState.active && Math.hypot(coinState.x - h.x, coinState.y - h.y) < h.r * 0.88) {
+          playMetalPing(760, 0.07, 0.16);
+          showToast(coins > 0 ? "ハズレ穴に落ちてしまった…" : "10円玉がなくなった。右上の「＋10枚」で補充できるよ。");
+          resetCoin();
+        }
+      });
+
+      if (coinState.active && coinState.y < -BOARD_H / 2 + 0.25 && coinState.x < 1.85) {
+        playMetalPing(800, 0.06, 0.14);
+        showToast(coins > 0 ? "下まで落ちた…もう1回！" : "10円玉がなくなった。右上の「＋10枚」で補充できるよ。");
+        resetCoin();
+      }
+
+      if (coinState.active && coinState.elapsed > 9.0) {
+        showToast("引っかかった10円玉を戻したよ。");
+        resetCoin();
+      }
+    }
+
+    coinMesh.position.set(coinState.x, coinState.y, 0.14);
+    renderer.render(scene, camera);
+  }
+
+  preloadFixedAssets(); updateLabels(); animate();
+})();
+</script>
+</body>
+</html>
